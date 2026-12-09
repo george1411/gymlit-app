@@ -53,17 +53,62 @@ export const Ring = ({ size, r, stroke, pct, children }) => {
 };
 
 export function Sheet({ title, children }) {
+  const ref = useRef(null);
+  const drag = useRef(null);
+  const [dy, setDy] = useState(0);
+  const [phase, setPhase] = useState('open'); // open | dragging | settling | closing
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, []);
+
+  const close = () => {
+    if (phase === 'closing') return;
+    setPhase('closing');
+    setTimeout(() => history.back(), 180);
+  };
+
+  // swipe down to close: from the handle/title anywhere, or from the content when it's scrolled to the top
+  const onTouchStart = e => {
+    const el = ref.current;
+    const onHandle = !!e.target.closest('.sheet-head');
+    if (!onHandle && (el.scrollTop > 0 || e.target.closest('input, textarea, select'))) return;
+    drag.current = { y: e.touches[0].clientY, t: Date.now(), onHandle, active: false };
+  };
+  const onTouchMove = e => {
+    const d = drag.current;
+    if (!d) return;
+    const delta = e.touches[0].clientY - d.y;
+    if (!d.active) {
+      if (delta < -4) { drag.current = null; return; }   // swiping up = normal scroll
+      if (delta > 6) { d.active = true; setPhase('dragging'); }
+    }
+    if (d.active) setDy(Math.max(0, delta));
+  };
+  const onTouchEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !d.active) return;
+    const v = dy / Math.max(1, Date.now() - d.t);
+    if (dy > 110 || (dy > 40 && v > 0.6)) close();
+    else { setPhase('settling'); setDy(0); setTimeout(() => setPhase('open'), 200); }
+  };
+
+  const style = phase === 'closing'
+    ? { transform: 'translateY(100%)', transition: 'transform .18s ease-in' }
+    : phase === 'dragging' ? { transform: `translateY(${dy}px)`, transition: 'none' }
+    : phase === 'settling' ? { transform: 'translateY(0)', transition: 'transform .2s ease' } : undefined;
+
   return (
     <>
-      <div className="sheet-backdrop" onClick={() => history.back()} />
-      <div className="sheet" role="dialog">
-        <div className="grab" />
-        {title && <div className="sheet-title">{title}</div>}
+      <div className="sheet-backdrop" onClick={close} style={phase === 'closing' ? { opacity: 0, transition: 'opacity .18s' } : dy ? { opacity: Math.max(0.2, 1 - dy / 400) } : undefined} />
+      <div className="sheet" role="dialog" ref={ref} style={style}
+        onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+        <div className="sheet-head">
+          <div className="grab" />
+          {title && <div className="sheet-title" style={{ marginTop: 12 }}>{title}</div>}
+        </div>
         {children}
       </div>
     </>
