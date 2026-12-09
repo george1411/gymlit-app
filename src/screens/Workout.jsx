@@ -234,60 +234,33 @@ function RestTimer() {
 }
 
 /* ---------------- Exercise detail ---------------- */
+/** History only — sets are logged in the Train list, never here. */
 export function ExerciseDetail({ name, from, today }) {
   const s = useData();
   const info = dayInfo(s, today, today);
-  const target = from === 'workout' && info.kind === 'train' ? info.day.ex.find(e => e.name === name) : null;
+  const target = info.kind === 'train' ? info.day.ex.find(e => e.name === name) : null;
   const hist = exerciseHistory(s, name);
-
-  const n = target ? (parseInt(target.sets, 10) || 3) : 0;
-  const logged = s.logs[today]?.sets[name] || [];
-  const sets = Array.from({ length: n }, (_, i) => logged[i] || { w: '', r: '', done: false });
-  const meta = info.kind === 'train' ? { plan: info.plan.name, label: info.day.label } : {};
-  const patch = (i, p) => s.setSet(today, meta, name, n, i, p);
-  const toggle = i => {
-    const cur = sets[i];
-    const p = { done: !cur.done };
-    if (!cur.done) {
-      if (cur.w === '') { const prevW = i > 0 ? sets[i - 1].w : ''; if (prevW || target.kg) p.w = prevW || target.kg; }
-      if (cur.r === '' && /^\d+$/.test(target.reps)) p.r = target.reps;
-      useUI.getState().restRestart();
-    }
-    patch(i, p);
-  };
+  const last = hist[hist.length - 1];
 
   return (
     <div className="screen">
       <div style={{ paddingTop: 6 }}>
         <div className="between" style={{ marginBottom: 14 }}>
-          {from === 'workout' && info.kind === 'train' ? <span className="badge">{badgeText(info)}</span> : <span className="badge">{muscleOf(s, name) || 'Exercise'}</span>}
-          <Back label={from === 'progress' ? 'Progress' : 'Workout'} />
+          <span className="badge">{muscleOf(s, name) || 'Exercise'}</span>
+          <Back label={from === 'progress' ? 'Stats' : 'Train'} />
         </div>
-        <div className="h1x">{name}</div>
-        {target && <div className="sub" style={{ marginTop: 4 }}>{target.sets} × {target.reps}{target.kg && <> @ <span style={{ color: '#d4ff3a' }}>{target.kg} kg</span></>}</div>}
+        <div className="eyebrow">Exercise history</div>
+        <div className="h1x" style={{ marginTop: 4 }}>{name}</div>
+        {target && <div className="sub" style={{ marginTop: 4 }}>Today's target: {target.sets} × {target.reps}{target.kg ? ' @ ' + target.kg + ' kg' : ''}</div>}
       </div>
 
-      {target && (
-        <Card className="compact">
-          <div style={{ display: 'grid', gridTemplateColumns: '34px 1fr 1fr 34px', gap: 10, alignItems: 'center' }}>
-            <span className="colhead">SET</span>
-            <span className="colhead" style={{ textAlign: 'center' }}>WEIGHT</span>
-            <span className="colhead" style={{ textAlign: 'center' }}>REPS</span><span />
-          </div>
-          {sets.map((st, i) => (
-            <div key={i} style={{ display: 'grid', gridTemplateColumns: '34px 1fr 1fr 34px', gap: 10, alignItems: 'center', marginTop: 12 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#9a9a92' }}>{i + 1}</span>
-              <input className="input num" inputMode="decimal" placeholder={target.kg || '-'} value={st.w} style={{ color: st.done ? '#666' : '#f4f4f0' }}
-                onChange={e => patch(i, { w: e.target.value.replace(',', '.') })} />
-              <input className="input num" inputMode="numeric" placeholder={target.reps || '-'} value={st.r} style={{ color: st.done ? '#666' : '#f4f4f0' }}
-                onChange={e => patch(i, { r: e.target.value })} />
-              <CheckCircle on={st.done} onClick={() => toggle(i)} />
-            </div>
-          ))}
-          <div className="note" style={{ marginTop: 12 }}>Tick a set to log it — empty fields use the target, and the rest timer restarts.</div>
-        </Card>
+      {last && (
+        <div className="statrow">
+          <div><div className="statval">{fmtKg(Math.max(...hist.map(h => h.top)))}</div><div className="statlbl">BEST KG</div></div>
+          <div><div className="statval">{fmtKg(last.top)}</div><div className="statlbl">LAST TIME</div></div>
+          <div><div className="statval">{hist.length}</div><div className="statlbl">SESSIONS</div></div>
+        </div>
       )}
-      {target && <RestTimer />}
 
       <HistoryCard hist={hist} today={today} />
     </div>
@@ -336,11 +309,11 @@ function HistoryCard({ hist, today }) {
   return (
     <Card className="compact">
       <div className="between" style={{ alignItems: 'baseline' }}>
-        <span className="label" style={{ color: '#d4ff3a' }}>Exercise history</span>
+        <span className="label">Top set weight</span>
         {pr != null && <span style={{ fontSize: 11, color: '#9a9a92' }}>PR <span style={{ color: '#f4f4f0', fontWeight: 700 }}>{fmtKg(pr)} kg</span></span>}
       </div>
-      <div style={{ fontSize: 11, color: '#6d6d66', marginTop: 2 }}>Last 30 days · top set weight</div>
-      {chart || <div className="empty">No sets logged yet. Finish a set to start your history.</div>}
+      <div style={{ fontSize: 11, color: '#6d6d66', marginTop: 2 }}>Last 30 days</div>
+      {chart || <div className="empty">No sets logged yet — tick sets in Train and they'll show up here.</div>}
       {logRows.length > 0 && (
         <div className="hair" style={{ marginTop: 14, paddingTop: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1.2fr .8fr 1fr 1fr', gap: 8 }}>
