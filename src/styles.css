@@ -101,11 +101,12 @@ input::placeholder { color: #6d6d66; }
 
 .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
-.tabbar { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; display: flex; padding: 8px 6px; border-radius: 999px; background: rgba(27,27,24,0.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid #2a2a26; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 20; }
-.tabbar button { flex: 1; text-align: center; padding: 8px 0; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #8a8a82; transition: background .15s, color .15s; }
-.tabbar button.on { background: var(--lime); color: #0b0b0b; }
+.tabbar { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; display: flex; padding: 6px; border-radius: 999px; background: #1b1b18; border: 1px solid #2a2a26; box-shadow: 0 8px 24px rgba(0,0,0,0.6); z-index: 20; }
+.tabbar button { position: relative; z-index: 1; flex: 1; text-align: center; padding: 10px 0; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #8a8a82; transition: color .2s; }
+.tabbar button.on { color: #0b0b0b; }
+.tabpill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 5); border-radius: 999px; background: var(--lime); transition: transform .3s cubic-bezier(.2,.8,.2,1); will-change: transform; }
 
-.sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); z-index: 50; animation: fade .2s ease; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; animation: fade .2s ease; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; background: #1b1b18; border-radius: 24px 24px 0 0; border-top: 1px solid rgba(255,255,255,0.1); padding: 14px 20px calc(30px + env(safe-area-inset-bottom)); z-index: 51; animation: up .26s cubic-bezier(.2,.8,.2,1); max-height: 90dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .grab { width: 40px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.2); margin: 0 auto; flex-shrink: 0; }
 .sheet-title { font-family: var(--cond); font-size: 28px; font-weight: 800; text-transform: uppercase; line-height: 1; }
@@ -141,15 +142,12 @@ input.muscle-edit { color: #f4f4f0; }
 
 /* ---------- motion ---------- */
 .swipe-area { min-height: 100dvh; touch-action: pan-y; overflow-x: clip; width: 100%; }
-.view { will-change: transform, opacity; }
-.view.push, .view.tab-next { animation: inFromRight .26s cubic-bezier(.2,.8,.2,1); }
-.view.pop, .view.tab-prev { animation: inFromLeft .26s cubic-bezier(.2,.8,.2,1); }
-.view.none { animation: fadeIn .2s ease; }
-@keyframes inFromRight { from { transform: translateX(36px); opacity: 0; } }
-@keyframes inFromLeft { from { transform: translateX(-36px); opacity: 0; } }
+.pager-side { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; overflow: hidden; background: var(--bg); pointer-events: none; z-index: 5; }
+.view.push, .view.tab-next { animation: inFromRight .22s cubic-bezier(.2,.8,.2,1); }
+.view.pop, .view.tab-prev { animation: inFromLeft .22s cubic-bezier(.2,.8,.2,1); }
+@keyframes inFromRight { from { transform: translate3d(28px,0,0); opacity: .6; } }
+@keyframes inFromLeft { from { transform: translate3d(-28px,0,0); opacity: .6; } }
 .check.on svg { animation: pop .28s cubic-bezier(.3,1.6,.5,1); }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 .seglist > div { transition: background .3s ease; }
-.mega { animation: rise .35s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes rise { from { transform: translateY(10px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .view, .mega, .check.on svg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .view, .check.on svg, .tabpill { animation: none !important; transition: none !important; } }

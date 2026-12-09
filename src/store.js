@@ -198,12 +198,12 @@ export const useUI = create((setS, getS) => ({
     else if (s.strengthOpen) setS({ strengthOpen: false, lastNav: 'pop' });
     else if (s.tab !== 'home') setS({ tab: 'home', lastNav: 'tab-prev' });
   },
-  setTab: t => {
+  setTab: (t, opts = {}) => {
     const s = getS();
     if (t === s.tab && !s.openEx && s.openDay == null && !s.openPlan && !s.strengthOpen) { window.scrollTo(0, 0); return; }
     if (s.tab === 'home' && t !== 'home') history.pushState({ gl: 1 }, '');
     const order = ['home', 'workout', 'nutrition', 'schedule', 'progress'];
-    setS({ lastNav: order.indexOf(t) > order.indexOf(s.tab) ? 'tab-next' : 'tab-prev', tab: t, expandEx: s.expandEx, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
+    setS({ lastNav: opts.instant ? 'none' : order.indexOf(t) > order.indexOf(s.tab) ? 'tab-next' : 'tab-prev', tab: t, expandEx: s.expandEx, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
     window.scrollTo(0, 0);
   },
 
