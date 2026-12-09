@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useData, useUI } from './store';
 import { useToday } from './ui';
 import { resolveMuscles, allExerciseNames } from './muscles';
@@ -53,32 +53,34 @@ export default function App() {
   const ui = useUI();
   const tab = ui.tab;
   const pager = usePager(ui);
+  const viewKeyEarly = [ui.tab, ui.workoutView, ui.openEx, ui.openPlan, ui.openDay, ui.strengthOpen].join('|');
+  // once the new screen is in place (before it paints), drop the swipe transforms
+  useLayoutEffect(() => { if (pager.busy.current) pager.clear(); }, [viewKeyEarly]);
 
   if (!ready) return <div className="splash" />;
 
   // a new key per view restarts its entrance animation
   const viewKey = [tab, ui.workoutView, ui.openEx, ui.openPlan, ui.openDay, ui.strengthOpen].join('|');
-  const idx = ORDER.indexOf(tab);
-  const pillIdx = pager.progress != null ? idx + pager.progress : idx;
+  const pillIdx = ORDER.indexOf(ui.pillTab || tab);
 
   return (
     <>
       <div className="swipe-area" {...pager.handlers}>
-        <div style={pager.curStyle}>
+        <div ref={pager.curRef}>
           <div key={viewKey} className={'view ' + ui.lastNav}>
             <Screen tab={tab} today={today} />
           </div>
         </div>
       </div>
       {pager.side && (
-        <div className="pager-side" style={pager.sideStyle} aria-hidden="true">
+        <div className="pager-side" ref={pager.sideRef} style={{ transform: 'translate3d(100vw,0,0)' }} aria-hidden="true">
           <Screen tab={pager.side} today={today} />
         </div>
       )}
       <nav className="tabbar">
-        <div className="tabpill" style={{ transform: `translateX(${pillIdx * 100}%)`, transition: pager.dragging ? 'none' : undefined }} />
+        <div className="tabpill" style={{ transform: `translateX(${pillIdx * 100}%)` }} />
         {TABS.map(([id, label]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => ui.setTab(id)}>{label}</button>
+          <button key={id} className={(ui.pillTab || tab) === id ? 'on' : ''} onClick={() => ui.setTab(id)}>{label}</button>
         ))}
       </nav>
       <Sheets today={today} />
@@ -88,32 +90,39 @@ export default function App() {
 
 /**
  * Swipe between tabs like a carousel: the neighbouring tab is rendered beside the current one
- * and both follow the finger 1:1. On deeper screens a right swipe goes back.
+ * and both follow the finger 1:1. Transforms are written straight to the DOM (no React render
+ * per finger move) so it stays smooth. On deeper screens a right swipe goes back.
  */
 function usePager(ui) {
   const st = useRef(null);
-  const [d, setD] = useState(null); // { dx, side, phase: 'drag' | 'settle' }
-  const dRef = useRef(null);
-  dRef.current = d;
+  const curRef = useRef(null);
+  const sideRef = useRef(null);
+  const [side, setSide] = useState(null);
+  const busy = useRef(false);
   const deep = !!(ui.openEx || ui.openPlan || ui.strengthOpen || ui.openDay != null);
-  const W = typeof window !== 'undefined' ? window.innerWidth : 400;
   const idx = ORDER.indexOf(ui.tab);
 
-  const finish = (target, after) => {
-    setD(cur => cur && { ...cur, dx: target, phase: 'settle' });
-    setTimeout(() => { after?.(); setD(null); }, 260);
+  const apply = (dx, animate) => {
+    const W = window.innerWidth;
+    const tr = animate ? 'transform .26s cubic-bezier(.2,.8,.2,1)' : 'none';
+    if (curRef.current) { curRef.current.style.transition = tr; curRef.current.style.transform = dx ? `translate3d(${dx}px,0,0)` : ''; }
+    if (sideRef.current) { sideRef.current.style.transition = tr; sideRef.current.style.transform = `translate3d(${dx + (st.current?.dir < 0 ? W : -W)}px,0,0)`; }
+  };
+  const clear = () => {
+    if (curRef.current) { curRef.current.style.transition = ''; curRef.current.style.transform = ''; }
+    st.current = null; busy.current = false; setSide(null);
   };
 
   const handlers = {
     onTouchStart: e => {
-      if (e.touches.length !== 1 || dRef.current) return;
+      if (e.touches.length !== 1 || busy.current) return;
       if (e.target.closest('input, textarea, select, .grip, .no-swipe')) return;
       const x = e.touches[0].clientX;
-      st.current = { x, y: e.touches[0].clientY, lock: null, lastX: x, lastT: Date.now(), v: 0 };
+      st.current = { x, y: e.touches[0].clientY, lock: null, lastX: x, lastT: Date.now(), v: 0, dx: 0, dir: 0, raf: 0 };
     },
     onTouchMove: e => {
       const s = st.current;
-      if (!s) return;
+      if (!s || busy.current) return;
       const x = e.touches[0].clientX, mx = x - s.x, my = e.touches[0].clientY - s.y;
       if (!s.lock) {
         if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
@@ -122,36 +131,36 @@ function usePager(ui) {
       }
       const now = Date.now();
       s.v = (x - s.lastX) / Math.max(1, now - s.lastT); s.lastX = x; s.lastT = now;
-      let side = null, dx = mx;
-      if (deep) dx = Math.max(0, mx);
+      if (deep) { s.dx = Math.max(0, mx); s.dir = 0; }
       else {
-        side = mx < 0 ? ORDER[idx + 1] : ORDER[idx - 1];
-        if (!side) dx = mx * 0.15;   // rubber band at the ends
+        const dir = mx < 0 ? -1 : 1;
+        const next = ORDER[idx - dir];
+        if (dir !== s.dir) { s.dir = dir; setSide(next || null); }
+        s.dx = next ? mx : mx * 0.15;   // rubber band at the ends
       }
-      setD({ dx, side: side || null, phase: 'drag' });
+      if (!s.raf) s.raf = requestAnimationFrame(() => { s.raf = 0; if (st.current === s) apply(s.dx, false); });
     },
     onTouchEnd: () => {
       const s = st.current;
-      st.current = null;
-      const cur = dRef.current;
-      if (!s || !cur || cur.phase !== 'drag') return;
-      const go = Math.abs(cur.dx) > W * 0.28 || (Math.abs(s.v) > 0.45 && Math.sign(s.v) === Math.sign(cur.dx) && Math.abs(cur.dx) > 24);
+      if (!s || s.lock !== 'x') { st.current = null; return; }
+      cancelAnimationFrame(s.raf);
+      const W = window.innerWidth;
+      const go = Math.abs(s.dx) > W * 0.28 || (Math.abs(s.v) > 0.45 && Math.sign(s.v) === Math.sign(s.dx) && Math.abs(s.dx) > 24);
+      busy.current = true;
       if (deep) {
-        if (go && cur.dx > 0) finish(W, () => history.back()); else finish(0);
+        if (go && s.dx > 0) { apply(W, true); setTimeout(() => { history.back(); setTimeout(() => busy.current && clear(), 700); }, 260); }
+        else { apply(0, true); setTimeout(clear, 260); }
         return;
       }
-      if (go && cur.side) {
-        const side = cur.side;
+      const next = ORDER[idx - s.dir];
+      if (go && next) {
         if (navigator.vibrate) navigator.vibrate(8);
-        finish(cur.dx < 0 ? -W : W, () => useUI.getState().setTab(side, { instant: true }));
-      } else finish(0);
+        useUI.setState({ pillTab: next });            // slide the tab pill once, as the page settles
+        apply(s.dir < 0 ? -W : W, true);
+        setTimeout(() => { useUI.getState().setTab(next, { instant: true }); setTimeout(() => busy.current && clear(), 700); }, 260);
+      } else { apply(0, true); setTimeout(clear, 260); }
     }
   };
   handlers.onTouchCancel = handlers.onTouchEnd;
-
-  const ease = 'transform .26s cubic-bezier(.2,.8,.2,1)';
-  const curStyle = d ? { transform: `translate3d(${d.dx}px,0,0)`, transition: d.phase === 'settle' ? ease : 'none', willChange: 'transform' } : undefined;
-  const sideStyle = d?.side ? { transform: `translate3d(${d.dx + (d.dx < 0 ? W : -W)}px,0,0)`, transition: d.phase === 'settle' ? ease : 'none' } : undefined;
-  const progress = d?.side ? -d.dx / W : null;
-  return { handlers, curStyle, side: d?.side || null, sideStyle, progress, dragging: d?.phase === 'drag' };
+  return { handlers, curRef, sideRef, side, clear, busy };
 }

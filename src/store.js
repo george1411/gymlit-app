@@ -182,7 +182,8 @@ export const useUI = create((setS, getS) => ({
   calSel: null,        // selected date key in schedule
   rest: { start: null, acc: 0 },
 
-  lastNav: 'none',     // drives screen transition: push | pop | tab-next | tab-prev | none
+  lastNav: 'none',
+  pillTab: null,       // tab pill target while a swipe settles
   nav: patch => {
     history.pushState({ gl: 1 }, '');
     const onlySheet = Object.keys(patch).every(k => k === 'sheet' || k === 'sheetData');
@@ -203,7 +204,7 @@ export const useUI = create((setS, getS) => ({
     if (t === s.tab && !s.openEx && s.openDay == null && !s.openPlan && !s.strengthOpen) { window.scrollTo(0, 0); return; }
     if (s.tab === 'home' && t !== 'home') history.pushState({ gl: 1 }, '');
     const order = ['home', 'workout', 'nutrition', 'schedule', 'progress'];
-    setS({ lastNav: opts.instant ? 'none' : order.indexOf(t) > order.indexOf(s.tab) ? 'tab-next' : 'tab-prev', tab: t, expandEx: s.expandEx, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
+    setS({ pillTab: null, lastNav: opts.instant ? 'none' : order.indexOf(t) > order.indexOf(s.tab) ? 'tab-next' : 'tab-prev', tab: t, expandEx: s.expandEx, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
     window.scrollTo(0, 0);
   },
 
