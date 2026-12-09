@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useData, useUI } from './store';
 import { useToday } from './ui';
 import { resolveMuscles, allExerciseNames } from './muscles';
@@ -99,6 +100,7 @@ function usePager(ui) {
   const sideRef = useRef(null);
   const [side, setSide] = useState(null);
   const busy = useRef(false);
+  const pending = useRef(null);   // finishes a settling swipe right away if a new one starts
   const deep = !!(ui.openEx || ui.openPlan || ui.strengthOpen || ui.openDay != null);
   const idx = ORDER.indexOf(ui.tab);
 
@@ -110,13 +112,26 @@ function usePager(ui) {
   };
   const clear = () => {
     if (curRef.current) { curRef.current.style.transition = ''; curRef.current.style.transform = ''; }
-    st.current = null; busy.current = false; setSide(null);
+    st.current = null; busy.current = false; pending.current = null; setSide(null);
+  };
+  // run a step once: either when its timer fires or when a new swipe interrupts it
+  const later = (fn, ms) => {
+    let done = false;
+    const run = () => { if (done) return; done = true; clearTimeout(id); fn(); };
+    const id = setTimeout(run, ms);
+    pending.current = run;
   };
 
   const handlers = {
     onTouchStart: e => {
-      if (e.touches.length !== 1 || busy.current) return;
-      if (e.target.closest('input, textarea, select, .grip, .no-swipe')) return;
+      if (e.touches.length !== 1) return;
+      if (busy.current) {                       // previous swipe still settling: finish it now
+        const run = pending.current;
+        if (!run) return;
+        flushSync(run);
+        if (busy.current) flushSync(clear);
+      }
+      if (e.target.closest('textarea, select, .grip, .no-swipe')) return;
       const x = e.touches[0].clientX;
       st.current = { x, y: e.touches[0].clientY, lock: null, lastX: x, lastT: Date.now(), v: 0, dx: 0, dir: 0, raf: 0 };
     },
@@ -142,14 +157,15 @@ function usePager(ui) {
     },
     onTouchEnd: () => {
       const s = st.current;
-      if (!s || s.lock !== 'x') { st.current = null; return; }
+      st.current = null;
+      if (!s || s.lock !== 'x') return;
       cancelAnimationFrame(s.raf);
       const W = window.innerWidth;
       const go = Math.abs(s.dx) > W * 0.28 || (Math.abs(s.v) > 0.45 && Math.sign(s.v) === Math.sign(s.dx) && Math.abs(s.dx) > 24);
       busy.current = true;
       if (deep) {
-        if (go && s.dx > 0) { apply(W, true); setTimeout(() => { history.back(); setTimeout(() => busy.current && clear(), 700); }, 260); }
-        else { apply(0, true); setTimeout(clear, 260); }
+        if (go && s.dx > 0) { apply(W, true); later(() => { history.back(); setTimeout(() => busy.current && clear(), 700); }, 260); }
+        else { apply(0, true); later(clear, 260); }
         return;
       }
       const next = ORDER[idx - s.dir];
@@ -157,8 +173,8 @@ function usePager(ui) {
         if (navigator.vibrate) navigator.vibrate(8);
         useUI.setState({ pillTab: next });            // slide the tab pill once, as the page settles
         apply(s.dir < 0 ? -W : W, true);
-        setTimeout(() => { useUI.getState().setTab(next, { instant: true }); setTimeout(() => busy.current && clear(), 700); }, 260);
-      } else { apply(0, true); setTimeout(clear, 260); }
+        later(() => { flushSync(() => useUI.getState().setTab(next, { instant: true })); if (busy.current) clear(); }, 260);
+      } else { apply(0, true); later(clear, 260); }
     }
   };
   handlers.onTouchCancel = handlers.onTouchEnd;
