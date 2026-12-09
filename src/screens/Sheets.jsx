@@ -87,7 +87,7 @@ function WaterSheet({ today }) {
   const goal = useData(s => s.waterGoal);
   return (
     <Sheet title="Water today">
-      <div className="small"><span style={{ color: '#f0f0f0', fontWeight: 700 }}>{water}</span> / {goal} glasses — tap a glass to set your count.</div>
+      <div className="small"><span style={{ color: '#f4f4f0', fontWeight: 700 }}>{water}</span> / {goal} glasses — tap a glass to set your count.</div>
       <Glasses today={today} />
       <button className="btn" onClick={close}>Done</button>
     </Sheet>
@@ -183,10 +183,10 @@ function NewPlanSheet() {
       {types.map(([t, label, desc]) => (
         <button key={t} onClick={() => setType(t)} style={{
           padding: '13px 14px', borderRadius: 12, transition: 'all .15s',
-          background: type === t ? 'rgba(129,140,248,0.12)' : '#0d0d0d',
-          border: '1px solid ' + (type === t ? 'rgba(129,140,248,0.5)' : 'rgba(255,255,255,0.08)')
+          background: type === t ? 'rgba(212,255,58,0.12)' : '#0b0b0b',
+          border: '1px solid ' + (type === t ? 'rgba(212,255,58,0.5)' : 'rgba(255,255,255,0.08)')
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#a5b4fc' : '#f0f0f0' }}>{label}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#d4ff3a' : '#f4f4f0' }}>{label}</div>
           <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{desc}</div>
         </button>
       ))}
@@ -282,10 +282,10 @@ function GoalsSheet() {
         <div><span className="fieldlabel">SEX</span><Pills options={[['male', 'MALE'], ['female', 'FEMALE']]} value={gi.sex} onChange={v => set({ sex: v })} /></div>
         <div><span className="fieldlabel">ACTIVITY LEVEL</span><Pills options={[['sedentary', 'SEDENTARY'], ['light', 'LIGHTLY ACTIVE'], ['moderate', 'MODERATELY ACTIVE'], ['very', 'VERY ACTIVE']]} value={gi.activity} onChange={v => set({ activity: v })} /></div>
         <div><span className="fieldlabel">FITNESS GOAL</span><Pills options={[['lose', 'LOSE WEIGHT'], ['maintain', 'MAINTAIN'], ['gain', 'GAIN MUSCLE']]} value={gi.aim} onChange={v => set({ aim: v })} /></div>
-        <div style={{ background: '#0d0d0d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '12px 14px' }}>
+        <div style={{ background: '#0b0b0b', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '12px 14px' }}>
           <div className="between">
             <span className="small">BMR {fmt(p.bmr)} → TDEE {fmt(p.tdee)} kcal</span>
-            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? '#a5b4fc' : '#888' }}><Info size={15} /></button>
+            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? '#d4ff3a' : '#9a9a92' }}><Info size={15} /></button>
           </div>
           {info && <div className="note" style={{ marginTop: 8 }}>
             <b>BMR</b> is what your body burns at complete rest. <b>TDEE</b> adds your daily activity — it's roughly what you burn in a normal day. Your target is TDEE minus 500 to lose, plus 400 to gain.
@@ -349,7 +349,7 @@ function SettingsSheet({ today }) {
           <button className="btn2 outline flex" style={{ justifyContent: 'center', gap: 6 }} onClick={() => fileRef.current?.click()}><Upload size={14} />Restore</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
         </div>
-        {msg && <div className="small" style={{ marginTop: 8, color: '#a5b4fc' }}>{msg}</div>}
+        {msg && <div className="small" style={{ marginTop: 8, color: '#d4ff3a' }}>{msg}</div>}
       </div>
       <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => {
         if (confirm('Erase ALL data in GymLit? This cannot be undone.')) { s.resetAll(); close(); }

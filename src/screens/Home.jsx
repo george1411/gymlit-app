@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Flame, Settings, Moon, Download, X } from 'lucide-react';
+import { Flame, Settings, Download, X, Play, Check, Moon } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
-import { musclesOf } from '../muscles';
-import { Card, Chev, Bar, Ring } from '../ui';
-import { fmtEyebrow, fromKey, DOW_SHORT, addDays, diffDays, fmtShort } from '../dates';
-import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, fmtKg } from '../logic';
+import { muscleList, weeklyMuscleSets } from '../muscles';
+import { Card, Chev } from '../ui';
+import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
+import { dayInfo, badgeText, upcoming, streak, sumMeals, fmt, todayRows } from '../logic';
+
+const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
 export default function Home({ today }) {
   const s = useData();
@@ -15,133 +17,152 @@ export default function Home({ today }) {
   const hasData = Object.keys(s.logs).length + Object.keys(s.meals).length + s.weights.length >= 3;
   const backupDue = hasData && (!s.lastBackup || diffDays(s.lastBackup, today) >= 14) && (!s.backupSnooze || s.backupSnooze <= today);
 
-  // workout progress
-  let doneCount = 0, total = 0;
-  if (info.kind === 'train') {
-    total = info.day.ex.length;
-    const log = s.logs[today];
-    doneCount = info.day.ex.filter(e => {
-      const sets = log?.sets[e.name];
-      const need = parseInt(e.sets, 10) || 3;
-      return sets && sets.filter(x => x.done).length >= need;
-    }).length;
-  }
-
   const eaten = sumMeals(s.meals[today] || []);
-  const goal = s.goals.kcal;
-  const left = Math.max(0, goal - eaten.kcal);
-  const next = upcoming(s, today, 3);
-
+  const left = Math.max(0, s.goals.kcal - eaten.kcal);
   const water = s.water[today] || 0;
-  const ws = s.weights;
-  const lastW = ws[ws.length - 1];
-  const weekAgo = [...ws].reverse().find(w => w.date <= addDays(today, -7));
-  const wDelta = lastW && weekAgo ? lastW.kg - weekAgo.kg : null;
   const stepsToday = s.steps[today] || 0;
+  const next = upcoming(s, today, 3);
+  const weekly = weeklyMuscleSets(s, weekStart(today), today);
+
+  const openExercise = name => { useUI.setState({ expandEx: name, workoutView: 'today' }); setTab('workout'); };
 
   return (
     <div className="screen">
-      <div className="between" style={{ paddingTop: 6 }}>
-        <span className="eyebrow">{fmtEyebrow(today)}</span>
-        <div className="flex" style={{ gap: 10 }}>
-          <button className="streak" onClick={() => setStreakInfo(x => !x)}><Flame size={13} />{n ? `${n} day streak` : 'Start a streak'}</button>
-          <button className="iconbtn" style={{ color: '#888' }} onClick={() => nav({ sheet: 'settings' })} aria-label="Settings"><Settings size={18} /></button>
+      <div className="between">
+        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#9a9a92' }}>{condDate(today)}</span>
+        <div className="flex" style={{ gap: 14 }}>
+          <button className="streak" onClick={() => setStreakInfo(x => !x)} aria-label="Streak"><Flame size={16} fill="currentColor" />{n ? `${n} DAY${n === 1 ? '' : 'S'}` : 'START A STREAK'}</button>
+          <button className="iconbtn" style={{ color: '#9a9a92' }} onClick={() => nav({ sheet: 'settings' })} aria-label="Settings"><Settings size={19} /></button>
         </div>
       </div>
-      {streakInfo && <div className="note" style={{ marginTop: -6, textAlign: 'right' }}>Days in a row you trained or had a rest day. Missing a planned workout resets it.</div>}
-      <div className="h1">Welcome back, {s.name || 'friend'}</div>
+      {streakInfo && <div className="note" style={{ marginTop: -8, textAlign: 'right' }}>Your streak: days in a row you trained or had a rest day. Missing a planned workout resets it.</div>}
+
+      <TodayBlock s={s} today={today} info={info} onOpen={openExercise} />
+
+      <div className="statrow">
+        <button onClick={() => setTab('nutrition')}><div className="statval">{fmt(left)}</div><div className="statlbl">KCAL LEFT</div></button>
+        <button onClick={() => nav({ sheet: 'water' })}><div className="statval">{water}/{s.waterGoal}</div><div className="statlbl">WATER</div></button>
+        <button onClick={() => nav({ sheet: 'steps' })}><div className="statval">{stepsToday >= 1000 ? (stepsToday / 1000).toFixed(1) + 'K' : stepsToday}</div><div className="statlbl">STEPS</div></button>
+      </div>
+
       {backupDue && (
-        <Card className="compact" style={{ borderColor: 'rgba(129,140,248,0.3)' }}>
+        <Card style={{ border: '1px solid rgba(212,255,58,0.35)' }}>
           <div className="between" style={{ alignItems: 'flex-start' }}>
             <div className="grow">
-              <div style={{ fontSize: 13.5, fontWeight: 700 }}>Back up your data</div>
-              <div className="note" style={{ marginTop: 2 }}>Everything is saved only on this phone. {s.lastBackup ? `Last backup: ${fmtShort(s.lastBackup)}.` : 'You haven\'t made a backup yet.'}</div>
+              <div style={{ fontSize: 14, fontWeight: 800 }}>Back up your data</div>
+              <div className="note" style={{ marginTop: 2 }}>Everything is saved only on this phone. {s.lastBackup ? `Last backup: ${fmtShort(s.lastBackup)}.` : "You haven't made a backup yet."}</div>
             </div>
             <button className="xbtn" style={{ margin: 0 }} aria-label="Remind me later" onClick={() => s.setSettings({ backupSnooze: addDays(today, 7) })}><X size={14} /></button>
           </div>
-          <button className="btn2 tint flex" style={{ marginTop: 12, width: '100%', justifyContent: 'center', gap: 6 }} onClick={downloadBackup}><Download size={14} />Download backup</button>
+          <button className="btn2 solid flex" style={{ marginTop: 12, width: '100%', justifyContent: 'center', gap: 6 }} onClick={downloadBackup}><Download size={14} />DOWNLOAD BACKUP</button>
         </Card>
       )}
 
-      <Card onClick={() => setTab('workout')}>
-        <div className="between">
-          <span className="label">Today's workout</span>
-          {info.kind === 'train' && <span className="badge">{badgeText(info)}</span>}
-          {info.kind === 'rest' && <span className="badge grey">Rest</span>}
+      <div>
+        <div className="section-head">
+          <span className="label">Coming up</span>
+          <button className="linkbtn" onClick={() => setTab('schedule')}>Full schedule</button>
         </div>
-        {info.kind === 'train' && <>
-          <div className="upper" style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.01em', marginTop: 12 }}>{dayTitle(info.day.label)}</div>
-          <div className="sub" style={{ marginTop: 3 }}>{doneCount} of {total} exercises done</div>
-          <div style={{ marginTop: 14 }}><Bar pct={total ? doneCount / total * 100 : 0} /></div>
-          <div className="between" style={{ marginTop: 14 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#a5b4fc' }}>{doneCount ? (doneCount === total ? 'Workout complete' : 'Continue workout') : 'Start workout'}</span>
-            <Chev color="#a5b4fc" />
-          </div>
-        </>}
-        {info.kind === 'rest' && <div className="flex" style={{ gap: 12, marginTop: 12 }}>
-          <Moon size={18} color="#888" />
-          <div><div style={{ fontSize: 17, fontWeight: 800 }}>REST DAY</div><div className="sub">Recover — back at it tomorrow</div></div>
-        </div>}
-        {(info.kind === 'none' || info.kind === 'finished') && <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 17, fontWeight: 800 }}>{info.kind === 'finished' ? 'Program finished' : 'No active plan'}</div>
-          <div className="between" style={{ marginTop: 10 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#a5b4fc' }}>Choose a plan</span><Chev color="#a5b4fc" />
-          </div>
-        </div>}
-      </Card>
-
-      <Card onClick={() => setTab('nutrition')} className="flex" style={{ gap: 16, display: 'flex' }}>
-        <Ring size={62} r={26} stroke={7} pct={goal ? eaten.kcal / goal : 0} />
-        <div className="grow">
-          <div className="label">Calories</div>
-          <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-.02em', marginTop: 3 }}>{fmt(left)} <span style={{ fontSize: 12, fontWeight: 600, color: '#888' }}>kcal left</span></div>
-          <div className="small" style={{ marginTop: 2 }}>{fmt(eaten.kcal)} consumed · {fmt(goal)} goal</div>
+        <div className="card" style={{ marginTop: 10, padding: '0 14px' }}>
+          {next.length === 0 && <div className="empty">Nothing planned — pick a plan in Train › Plans.</div>}
+          {next.map((ev, i) => (
+            <button key={ev.key} className="flex" style={{ width: '100%', gap: 12, padding: '11px 0', borderBottom: i < next.length - 1 ? '1px solid #262622' : 0 }}
+              onClick={() => { useUI.setState({ calSel: ev.key }); setTab('schedule'); }}>
+              <span style={{ width: 52, fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: '#9a9a92' }}>{condDate(ev.key).slice(0, 6)}</span>
+              <span className="cond grow ellipsis" style={{ fontSize: 22, lineHeight: 1, textTransform: 'uppercase' }}>{ev.day.label}</span>
+              <span className="ellipsis" style={{ fontSize: 12, color: '#9a9a92', maxWidth: '45%' }}>{muscleList(s, ev.day.ex, 2).join(' · ') || 'No exercises yet'}</span>
+              <Chev size={14} color="#6d6d66" />
+            </button>
+          ))}
         </div>
-        <Chev />
-      </Card>
+      </div>
 
-      <Card onClick={() => setTab('schedule')}>
-        <div className="between"><span className="label">Upcoming</span><Chev size={14} /></div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
-          {next.length === 0 && <div className="small">Nothing planned — pick or build a plan in Workout › Plans.</div>}
-          {next.map(ev => {
-            const d = fromKey(ev.key);
-            return (
-              <div key={ev.key} className="flex" style={{ gap: 12 }}>
-                <div style={{ width: 38, textAlign: 'center', flexShrink: 0 }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.08em', color: '#818CF8' }}>{DOW_SHORT[d.getDay()]}</div>
-                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{d.getDate()}</div>
-                </div>
-                <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.08)' }} />
-                <div className="grow">
-                  <div className="ellipsis" style={{ fontSize: 13.5, fontWeight: 600 }}>{dayTitle(ev.day.label)}</div>
-                  <div className="ellipsis" style={{ fontSize: 11.5, color: '#888', marginTop: 1 }}>{ev.day.ex.length ? musclesOf(s, ev.day.ex) : 'No exercises yet'}</div>
-                </div>
+      <div>
+        <div className="section-head">
+          <span className="label">Muscles this week</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#6d6d66' }}>SETS / GOAL 10</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+          {weekly.map(([name, sets]) => (
+            <div key={name} className="flex" style={{ gap: 10 }}>
+              <span style={{ width: 74, fontSize: 13, fontWeight: 700, color: sets ? '#f4f4f0' : '#9a9a92' }}>{name}</span>
+              <div style={{ flex: 1, position: 'relative', height: 12, borderRadius: 4, background: '#1d1d1a' }}>
+                <div style={{ width: Math.min(100, sets / 20 * 100) + '%', height: '100%', borderRadius: 4, background: sets >= 10 ? '#d4ff3a' : '#5d6b1f', transition: 'width .6s ease' }} />
+                <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6d6d66' }} />
               </div>
-            );
-          })}
+              <span className="cond" style={{ width: 34, textAlign: 'right', fontSize: 18, color: sets >= 10 ? '#d4ff3a' : sets ? '#f4f4f0' : '#6d6d66' }}>{sets}</span>
+            </div>
+          ))}
         </div>
-      </Card>
-
-      <Card style={{ padding: '16px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-        <Stat label="Water" onClick={() => nav({ sheet: 'water' })} value={water} unit={'/' + s.waterGoal} sub="glasses"
-          bar={<Bar h={4} pct={water / s.waterGoal * 100} grad="linear-gradient(90deg,#1e3a5f,#38bdf8)" />} />
-        <Stat label="Weight" border onClick={() => nav({ sheet: 'weight' })} value={lastW ? fmtKg(lastW.kg) : '–'} unit=" kg"
-          sub={wDelta == null ? (lastW ? 'tap to update' : 'tap to log') : (wDelta >= 0 ? '+' : '') + fmtKg(wDelta) + ' this week'} bar={<div style={{ height: 4 }} />} />
-        <Stat label="Steps" border onClick={() => nav({ sheet: 'steps' })} value={stepsToday >= 1000 ? (stepsToday / 1000).toFixed(1) : stepsToday} unit={stepsToday >= 1000 ? 'k' : ''}
-          sub={`of ${s.stepGoal / 1000}k goal`} bar={<Bar h={4} pct={stepsToday / s.stepGoal * 100} />} />
-      </Card>
+      </div>
     </div>
   );
 }
 
-function Stat({ label, value, unit, sub, bar, border, onClick }) {
+function TodayBlock({ s, today, info, onOpen }) {
+  const { setTab } = useUI.getState();
+  if (info.kind !== 'train') {
+    const none = info.kind === 'none' || info.kind === 'finished';
+    return (
+      <div>
+        <div className="eyebrow">{none ? (info.kind === 'finished' ? 'Program finished' : 'No plan in use') : 'Today'}</div>
+        <h1 className="mega">{none ? 'NO PLAN' : 'REST'}</h1>
+        <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
+        {none
+          ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); }}>GO TO PLANS</button>
+          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6d6d66' }}><Moon size={16} /><span className="small">{info.restMarked ? 'You chose to rest today' : 'Planned rest day'}</span></div>}
+      </div>
+    );
+  }
+
+  const { rows, doneCount, current } = todayRows(s, today, info);
+  const pct = rows.length ? Math.round(doneCount / rows.length * 100) : 0;
   return (
-    <div onClick={onClick} style={border ? { borderLeft: '1px solid rgba(255,255,255,0.06)', paddingLeft: 16, cursor: 'pointer' } : { cursor: 'pointer' }}>
-      <div className="label-sm">{label}</div>
-      <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-.02em', marginTop: 6 }}>{value}<span style={{ fontSize: 12, fontWeight: 600, color: '#888' }}>{unit}</span></div>
-      <div className="ellipsis" style={{ fontSize: 10.5, color: '#555', marginTop: 2 }}>{sub}</div>
-      <div style={{ marginTop: 8 }}>{bar}</div>
-    </div>
+    <>
+      <div>
+        <div className="eyebrow">Today's session · {badgeText(info)}</div>
+        <h1 className="mega">{info.day.label}</h1>
+        <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, info.day.ex).join(' · ')}</div>
+      </div>
+
+      <div>
+        <div className="seglist" style={{ gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
+          {rows.map(r => <div key={r.i} className={r.done ? 'on' : ''} />)}
+        </div>
+        <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>
+          <span>{doneCount} OF {rows.length} EXERCISES</span><span style={{ color: '#d4ff3a' }}>{pct}%</span>
+        </div>
+      </div>
+
+      <div>
+        <div className="label">Today's exercises</div>
+        <div className="card list" style={{ marginTop: 10 }}>
+          {rows.length === 0 && <div className="empty">No exercises on this day yet.</div>}
+          {rows.map(r => {
+            if (current && r.i === current.i) return (
+              <div key={r.i} className="flex" style={{ gap: 12, padding: 14, background: 'rgba(212,255,58,0.08)', borderBottom: '1px solid #222220' }}>
+                <span className="rownum" style={{ color: '#d4ff3a' }}>{String(r.i + 1).padStart(2, '0')}</span>
+                <div className="grow">
+                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{r.nDone ? `UP NEXT · SET ${r.nDone + 1} OF ${r.need}` : 'UP NEXT'}</div>
+                  <div style={{ fontSize: 17, fontWeight: 800, marginTop: 2 }}>{r.e.name}</div>
+                  <div style={{ fontSize: 12.5, color: '#c9c9c0', marginTop: 1 }}>{r.e.sets} × {r.e.reps}</div>
+                </div>
+                <button className="roundbtn lime" onClick={() => onOpen(r.e.name)} aria-label={'Start ' + r.e.name}><Play size={18} fill="currentColor" /></button>
+              </div>
+            );
+            return (
+              <button key={r.i} className="row" style={{ width: '100%' }} onClick={() => onOpen(r.e.name)}>
+                <span className="rownum">{String(r.i + 1).padStart(2, '0')}</span>
+                <div className="grow">
+                  <div className="rowtitle" style={{ color: r.done ? '#8a8a82' : '#f4f4f0' }}>{r.e.name}</div>
+                  <div className="rowsub" style={{ color: r.done ? '#6d6d66' : '#9a9a92' }}>{r.e.extra ? 'Logged today' : `${r.e.sets} × ${r.e.reps}`}</div>
+                </div>
+                <div className={'check' + (r.done ? ' on' : '')}><Check size={13} strokeWidth={3.5} /></div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 }

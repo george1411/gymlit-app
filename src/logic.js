@@ -132,3 +132,20 @@ export function calcGoals(g) {
 
 export const fmt = n => Math.round(n).toLocaleString('en-US');
 export const fmtKg = n => (Math.round(n * 10) / 10).toString();
+
+/** Today's exercise rows for the active plan, incl. exercises logged today but since removed from the plan. */
+export function todayRows(s, today, info) {
+  const log = s.logs[today];
+  const planNames = new Set(info.day.ex.map(e => e.name));
+  const extras = Object.entries(log?.sets || {})
+    .filter(([n, a]) => !planNames.has(n) && a.some(x => x.done))
+    .map(([name, a]) => ({ name, sets: String(a.length), reps: '', kg: '', extra: true }));
+  const rows = [...info.day.ex, ...extras].map((e, i) => {
+    const sets = log?.sets[e.name] || [];
+    const need = e.extra ? sets.length : (parseInt(e.sets, 10) || 3);
+    const nDone = sets.filter(x => x.done).length;
+    return { e, i, need, nDone, done: nDone >= need, sets };
+  });
+  const current = rows.find(r => !r.done) || null;
+  return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan.name, label: info.day.label } };
+}

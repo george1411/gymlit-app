@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useData, useUI } from '../store';
-import { Card, Chev } from '../ui';
 import { MONTHS, DOW_SHORT, fromKey, toKey, fmtShort, addDays } from '../dates';
 import { dayInfo, dayTitle, workedOn, activePlan } from '../logic';
 import { muscleOf } from '../muscles';
@@ -26,7 +25,7 @@ export default function Schedule({ today }) {
 
   const horizon = addDays(today, 90);
   const dot = k => {
-    if (k <= today && workedOn(s, k)) return '#818CF8';
+    if (k <= today && workedOn(s, k)) return '#d4ff3a';
     if (k >= today && k <= horizon && !workedOn(s, k) && dayInfo(s, k, today).kind === 'train') return 'rgba(255,255,255,0.22)';
     return 'transparent';
   };
@@ -48,7 +47,7 @@ export default function Schedule({ today }) {
     } else if (sel < today) {
       const restish = s.restMarks[sel] || (plan && plan.type !== 'split' && dayInfo(s, sel, today).kind === 'rest');
       card = restish ? { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: 'No workout scheduled.' }
-        : { badge: 'NOT LOGGED', tone: 'grey', title: 'No workout logged', sub: 'You didn’t log a workout or mark a rest on this day.' };
+        : { badge: 'NOT LOGGED', tone: 'grey', title: 'No workout', sub: 'You didn’t log a workout or mark a rest on this day.' };
     } else if (sel <= horizon) {
       const info = dayInfo(s, sel, today);
       if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` })) };
@@ -68,80 +67,65 @@ export default function Schedule({ today }) {
     }
   }
 
+  const yearCount = Object.keys(s.logs).filter(k => k.startsWith(String(y)) && workedOn(s, k)).length;
+  const goToday = () => { setYm({ y: t.getFullYear(), m: t.getMonth() }); useUI.setState({ calSel: today }); setOpen(false); };
+  const shown = card || (next && { badge: next.k === today ? 'TODAY' : next.k === addDays(today, 1) ? 'TOMORROW' : 'UP NEXT', tone: 'grey', dateKey: next.k, title: next.info.day.label, rows: next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}` })) });
+  const shownKey = card ? sel : next?.k;
+  const muscles = shown?.rows ? [...new Set(shown.rows.map(r => r.muscle).filter(Boolean))].slice(0, 3).join(' · ') : '';
+
   return (
     <div className="screen">
-      <div style={{ paddingTop: 6, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <div className="between" style={{ alignItems: 'flex-end' }}>
         <div>
-          <span className="eyebrow">{MONTHS[m]} {y}</span>
-          <div className="h1" style={{ marginTop: 4 }}>Schedule</div>
+          <div className="eyebrow">{y} · {yearCount} workout{yearCount === 1 ? '' : 's'}</div>
+          <h1 className="mega" style={{ fontSize: MONTHS[m].length > 7 ? 64 : 72 }}>{MONTHS[m]}</h1>
         </div>
-        <button onClick={() => { setYm({ y: t.getFullYear(), m: t.getMonth() }); useUI.setState({ calSel: today }); setOpen(false); }}
-          style={{ background: '#f0f0f0', color: '#000', fontSize: 12, fontWeight: 700, padding: '6px 12px', borderRadius: 999 }}>Today</button>
+        <div className="flex" style={{ gap: 6, paddingBottom: 6 }}>
+          <button onClick={() => shift(-1)} className="roundbtn" style={{ width: 36, height: 36, background: '#161614', color: '#c9c9c0' }} aria-label="Previous month"><ChevronLeft size={16} /></button>
+          <button onClick={() => shift(1)} className="roundbtn" style={{ width: 36, height: 36, background: '#161614', color: '#c9c9c0' }} aria-label="Next month"><ChevronRight size={16} /></button>
+        </div>
       </div>
 
-      <Card style={{ padding: 14 }}>
-        <div className="between" style={{ padding: '0 4px 10px' }}>
-          <button onClick={() => shift(-1)} style={{ padding: 6, color: '#888' }} aria-label="Previous month"><ChevronLeft size={16} /></button>
-          <span style={{ fontSize: 13, fontWeight: 700 }}>{MONTHS[m]} {y}</span>
-          <button onClick={() => shift(1)} style={{ padding: 6, color: '#888' }} aria-label="Next month"><ChevronRight size={16} /></button>
-        </div>
-        <div className="cal">
-          {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(n => <div key={n} className="colhead" style={{ textAlign: 'center', letterSpacing: '.08em', padding: '6px 0' }}>{n}</div>)}
-        </div>
-        <div className="cal" style={{ marginTop: 2 }}>
+      <div className="card" style={{ padding: '14px 10px' }}>
+        <div className="cal" style={{ gap: 4 }}>
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((n, i) => <div key={i} style={{ textAlign: 'center', fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em', color: '#6d6d66', paddingBottom: 6 }}>{n}</div>)}
           {cells.map((c, i) => {
-            if (c.other) return <div key={i} className="calday"><span style={{ color: '#333' }}>{c.n}</span><span className="dot" /></div>;
+            if (c.other) return <div key={i} className="calday"><span style={{ color: '#33332e' }}>{c.n}</span><span className="dot" /></div>;
             const isToday = c.key === today, isSel = c.key === sel;
+            const d = dot(c.key);
             return (
               <button key={i} className="calday" onClick={() => pick(c.key)} style={{
-                background: isToday ? '#f0f0f0' : isSel ? 'rgba(129,140,248,0.12)' : 'transparent',
-                borderColor: isSel && !isToday ? 'rgba(129,140,248,0.5)' : 'transparent'
+                background: isToday ? '#d4ff3a' : 'transparent', borderWidth: 1.5,
+                borderColor: isSel && !isToday ? '#d4ff3a' : 'transparent', transition: 'border-color .15s'
               }}>
-                <span style={{ color: isToday ? '#000' : c.key < today ? '#777' : '#d0d0d0' }}>{c.n}</span>
-                <span className="dot" style={{ background: dot(c.key) }} />
+                <span style={{ color: isToday ? '#0b0b0b' : c.key < today ? '#8a8a82' : '#f4f4f0' }}>{c.n}</span>
+                <span className="dot" style={{ background: isToday && d !== 'transparent' ? '#0b0b0b' : d }} />
               </button>
             );
           })}
         </div>
-        <div className="flex" style={{ gap: 16, justifyContent: 'center', marginTop: 10, fontSize: 10.5, color: '#888', fontWeight: 600 }}>
-          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#818CF8' }} />Done</span>
-          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: 'rgba(255,255,255,0.35)' }} />Planned</span>
-          <span style={{ color: '#555' }}>Tap a day for details</span>
+        <div className="flex" style={{ gap: 18, justifyContent: 'center', marginTop: 12, fontSize: 11, color: '#9a9a92', fontWeight: 700 }}>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#d4ff3a' }} />Done</span>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#6d6d66' }} />Planned</span>
+          <button className="flex" style={{ gap: 6 }} onClick={goToday}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#d4ff3a' }} />Today</button>
         </div>
-      </Card>
+      </div>
 
-      {card && (
-        <Card>
-          <div onClick={() => card.rows?.length && setOpen(o => !o)} style={{ cursor: card.rows?.length ? 'pointer' : 'default' }}>
+      {shown && (
+        <div className="card">
+          <div>
             <div className="between">
-              <span className="label">{fmtShort(sel).toUpperCase()}</span>
-              <span className={'badge ' + card.tone}>{card.badge}</span>
+              <span className="label">{fmtShort(shownKey).toUpperCase()}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', padding: '3px 8px', borderRadius: 6, background: shown.badge === 'COMPLETED' ? 'rgba(212,255,58,0.14)' : '#262622', color: shown.badge === 'COMPLETED' ? '#d4ff3a' : '#c9c9c0' }}>{shown.badge}</span>
             </div>
-            <div className="between" style={{ marginTop: 10 }}>
-              <div>
-                <div style={{ fontSize: 17, fontWeight: 800, color: card.badge === 'REST' ? '#888' : '#f0f0f0' }}>{card.title}</div>
-                <div className="small" style={{ marginTop: 2 }}>{card.sub}</div>
-              </div>
-              {card.rows?.length > 0 && <Chev rotate={open ? 90 : 0} />}
+            <div className="flex" style={{ gap: 10, marginTop: 4, alignItems: 'baseline' }}>
+              <span className="cond" style={{ fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: shown.badge === 'REST' || shown.badge === 'NOT LOGGED' ? '#9a9a92' : '#f4f4f0' }}>{shown.title.replace(/ Day$/, '')}</span>
+              {muscles && <span className="ellipsis" style={{ fontSize: 13, color: '#c9c9c0' }}>{muscles}</span>}
             </div>
+            {shown.sub && !shown.rows && <div className="small" style={{ marginTop: 4 }}>{shown.sub}</div>}
           </div>
-          {open && card.rows && <ExList rows={card.rows} />}
-        </Card>
-      )}
-
-      {!card && next && (
-        <Card>
-          <div className="flex" style={{ gap: 14, cursor: 'pointer' }} onClick={() => setOpen(o => !o)}>
-            <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(129,140,248,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a5b4fc', flexShrink: 0 }}><Dumbbell size={18} /></div>
-            <div className="grow">
-              <div className="label">Up next</div>
-              <div style={{ fontSize: 15, fontWeight: 700, marginTop: 3 }}>{dayTitle(next.info.day.label)}</div>
-              <div className="small" style={{ marginTop: 1 }}>{next.k === today ? 'Today' : next.k === addDays(today, 1) ? 'Tomorrow' : ''}{next.k === today || next.k === addDays(today, 1) ? ' · ' : ''}{fmtShort(next.k)} · {next.info.day.ex.length} exercises</div>
-            </div>
-            <Chev rotate={open ? 90 : 0} />
-          </div>
-          {open && <ExList rows={next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` }))} />}
-        </Card>
+          {shown.rows && <ExList rows={shown.rows} />}
+        </div>
       )}
     </div>
   );
@@ -149,15 +133,15 @@ export default function Schedule({ today }) {
 
 function ExList({ rows }) {
   return (
-    <div className="hair" style={{ marginTop: 14 }}>
+    <div style={{ marginTop: 10 }}>
       {rows.map((r, i) => (
-        <div key={i} className="flex" style={{ gap: 12, padding: '11px 0', borderBottom: i < rows.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 0 }}>
+        <div key={i} className="flex" style={{ gap: 12, padding: '10px 0', borderTop: '1px solid #222220' }}>
           <span className="rownum">{String(i + 1).padStart(2, '0')}</span>
           <div className="grow">
-            <div className="ellipsis" style={{ fontSize: 13.5, fontWeight: 600 }}>{r.name}</div>
-            {r.muscle && <div style={{ fontSize: 11.5, color: '#888', marginTop: 1 }}>{r.muscle}</div>}
+            <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
+            {r.muscle && <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 1 }}>{r.muscle}</div>}
           </div>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#a5b4fc', whiteSpace: 'nowrap' }}>{r.detail}</span>
+          <span className="cond" style={{ fontSize: 17, fontWeight: 700, color: '#d4ff3a', whiteSpace: 'nowrap' }}>{r.detail}</span>
         </div>
       ))}
     </div>

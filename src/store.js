@@ -169,6 +169,7 @@ export const useUI = create((setS, getS) => ({
   tab: 'home',
   workoutView: 'today',
   openEx: null,        // exercise name
+  expandEx: null,      // exercise expanded inline on Today
   exFrom: null,        // 'workout' | 'progress'
   openPlan: null,      // plan id
   openDay: null,       // day index
@@ -178,22 +179,28 @@ export const useUI = create((setS, getS) => ({
   calSel: null,        // selected date key in schedule
   rest: { start: null, acc: 0 },
 
-  nav: patch => { history.pushState({ gl: 1 }, ''); setS(patch); },
+  lastNav: 'none',     // drives screen transition: push | pop | tab-next | tab-prev | none
+  nav: patch => {
+    history.pushState({ gl: 1 }, '');
+    const onlySheet = Object.keys(patch).every(k => k === 'sheet' || k === 'sheetData');
+    setS(onlySheet ? patch : { ...patch, lastNav: 'push' });
+  },
   back: () => history.back(),
   popOne: () => {
     const s = getS();
     if (s.sheet) setS({ sheet: null, sheetData: null });
-    else if (s.openEx) setS({ openEx: null });
-    else if (s.openDay != null) setS({ openDay: null });
-    else if (s.openPlan) setS({ openPlan: null });
-    else if (s.strengthOpen) setS({ strengthOpen: false });
-    else if (s.tab !== 'home') setS({ tab: 'home' });
+    else if (s.openEx) setS({ openEx: null, lastNav: 'pop' });
+    else if (s.openDay != null) setS({ openDay: null, lastNav: 'pop' });
+    else if (s.openPlan) setS({ openPlan: null, lastNav: 'pop' });
+    else if (s.strengthOpen) setS({ strengthOpen: false, lastNav: 'pop' });
+    else if (s.tab !== 'home') setS({ tab: 'home', lastNav: 'tab-prev' });
   },
   setTab: t => {
     const s = getS();
     if (t === s.tab && !s.openEx && s.openDay == null && !s.openPlan && !s.strengthOpen) { window.scrollTo(0, 0); return; }
     if (s.tab === 'home' && t !== 'home') history.pushState({ gl: 1 }, '');
-    setS({ tab: t, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
+    const order = ['home', 'workout', 'nutrition', 'schedule', 'progress'];
+    setS({ lastNav: order.indexOf(t) > order.indexOf(s.tab) ? 'tab-next' : 'tab-prev', tab: t, expandEx: s.expandEx, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
     window.scrollTo(0, 0);
   },
 

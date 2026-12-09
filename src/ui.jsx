@@ -21,7 +21,7 @@ export const Back = ({ label }) => (
   <button className="back" onClick={() => history.back()}><ChevronLeft size={15} />{label}</button>
 );
 
-export const Chev = ({ color = '#555', size = 15, rotate = 0 }) => (
+export const Chev = ({ color = '#6d6d66', size = 15, rotate = 0 }) => (
   <ChevronRight size={size} color={color} style={{ flexShrink: 0, transition: 'transform .2s', transform: `rotate(${rotate}deg)` }} />
 );
 
@@ -43,7 +43,7 @@ export const Ring = ({ size, r, stroke, pct, children }) => {
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={c} cy={c} r={r} fill="none" stroke="#222" strokeWidth={stroke} />
-        {pct > 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="#818CF8" strokeWidth={stroke} strokeLinecap="round"
+        {pct > 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="#d4ff3a" strokeWidth={stroke} strokeLinecap="round"
           transform={`rotate(-90 ${c} ${c})`} strokeDasharray={`${(C * Math.min(1, pct)).toFixed(1)} ${C.toFixed(1)}`}
           style={{ transition: 'stroke-dasharray .6s ease' }} />}
       </svg>

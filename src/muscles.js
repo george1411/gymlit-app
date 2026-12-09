@@ -67,3 +67,30 @@ export function musclesOf(s, ex) {
   if (m.length === 1) return m[0];
   return m.slice(0, -1).join(', ') + ' & ' + m[m.length - 1].toLowerCase();
 }
+
+const GROUP = {
+  Back: 'Back', Lats: 'Back', Traps: 'Back',
+  Chest: 'Chest', 'Upper chest': 'Chest',
+  Shoulders: 'Shoulders', 'Side delts': 'Shoulders', 'Rear delts': 'Shoulders',
+  Biceps: 'Arms', Triceps: 'Arms', Forearms: 'Arms',
+  Quads: 'Legs', Hamstrings: 'Legs', Glutes: 'Legs', Calves: 'Legs', Legs: 'Legs',
+  Core: 'Core'
+};
+
+/** Done sets per muscle group from Monday of this week to today. */
+export function weeklyMuscleSets(s, fromKey, toKey) {
+  const out = { Back: 0, Arms: 0, Chest: 0, Shoulders: 0, Legs: 0, Core: 0 };
+  for (const [date, l] of Object.entries(s.logs)) {
+    if (date < fromKey || date > toKey) continue;
+    for (const [name, sets] of Object.entries(l.sets)) {
+      const g = GROUP[muscleOf(s, name)];
+      if (g) out[g] += sets.filter(x => x.done).length;
+    }
+  }
+  return Object.entries(out).filter(([g, n]) => g !== 'Core' || n > 0).sort((a, b) => b[1] - a[1]);
+}
+
+/** Up to 3 distinct muscles for a list of exercises, e.g. ['Chest', 'Shoulders', 'Triceps']. */
+export function muscleList(s, ex, max = 3) {
+  return [...new Set(ex.map(e => muscleOf(s, e.name)).filter(Boolean))].slice(0, max);
+}

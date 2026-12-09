@@ -1,29 +1,55 @@
-import { SlidersHorizontal, Plus } from 'lucide-react';
+import { SlidersHorizontal, Plus, Sparkles } from 'lucide-react';
 import { useData, useUI } from '../store';
-import { Card, Ring, Bar, Chev } from '../ui';
-import { fmtEyebrow } from '../dates';
+import { Bar, Chev } from '../ui';
+import { fromKey, DOW_SHORT, MONTHS } from '../dates';
 import { sumMeals, fmt } from '../logic';
 
-const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'];
+
 
 export function Glasses({ today }) {
   const water = useData(s => s.water[today] || 0);
   const goal = useData(s => s.waterGoal);
   const setWater = useData(s => s.setWater);
   return (
-    <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14 }}>
       {Array.from({ length: goal }, (_, i) => {
         const full = i < water;
         return (
           <button key={i} aria-label={`${i + 1} glasses`} onClick={() => setWater(today, i + 1 === water ? i : i + 1)}
-            style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '4px 0', color: full ? '#38bdf8' : 'rgba(255,255,255,0.2)', transition: 'color .15s' }}>
-            <svg width="22" height="30" viewBox="0 0 22 30">
-              <path d="M4.5 9 L17.5 9 L16.2 27 Q16.1 28.5 14.6 28.5 L7.4 28.5 Q5.9 28.5 5.8 27 Z" fill={full ? 'rgba(56,189,248,0.45)' : 'transparent'} stroke="none" />
-              <path d="M2.5 2 L19.5 2 L17.2 27 Q17 29 15 29 L7 29 Q5 29 4.8 27 Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+            style={{ color: full ? '#d4ff3a' : '#3a3a36', transition: 'color .15s', padding: '2px 0' }}>
+            <svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true">
+              <path d="M6.2 13 L23.8 13 L22.1 35.5 Q21.9 37.5 19.9 37.5 L10.1 37.5 Q8.1 37.5 7.9 35.5 Z" fill={full ? 'rgba(212,255,58,0.55)' : 'transparent'} style={{ transition: 'fill .2s' }} />
+              <path d="M3 3 L27 3 L23.6 35.8 Q23.3 38.5 20.6 38.5 L9.4 38.5 Q6.7 38.5 6.4 35.8 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
             </svg>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'];
+const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
+
+export function WaterCard({ today }) {
+  const water = useData(s => s.water[today] || 0);
+  const goal = useData(s => s.waterGoal);
+  const setWater = useData(s => s.setWater);
+  const litres = (water * 0.25).toFixed(2).replace(/\.?0+$/, '');
+  return (
+    <div className="card">
+      <div className="flex" style={{ gap: 12 }}>
+        <div className="grow">
+          <div className="label">Water</div>
+          <div className="flex" style={{ gap: 8, alignItems: 'baseline', marginTop: 2 }}>
+            <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: '#d4ff3a' }}>{litres || 0} L</span>
+            <span style={{ fontSize: 13, color: '#9a9a92' }}>of {goal * 0.25} L · {water} / {goal} glasses</span>
+          </div>
+        </div>
+        <button className="roundbtn" style={{ width: 44, height: 44, background: 'rgba(212,255,58,0.14)', color: '#d4ff3a' }} aria-label="Add a glass of water"
+          onClick={() => { setWater(today, Math.min(goal, water + 1)); if (navigator.vibrate) navigator.vibrate(10); }}><Plus size={18} strokeWidth={3} /></button>
+      </div>
+      <Glasses today={today} />
     </div>
   );
 }
@@ -35,91 +61,66 @@ export default function Nutrition({ today }) {
   const eaten = sumMeals(items);
   const g = s.goals;
   const left = Math.max(0, g.kcal - eaten.kcal);
-  const water = s.water[today] || 0;
-  const macros = [
-    ['PROTEIN', eaten.protein, g.protein, 'linear-gradient(90deg,#334,#a5b4fc)'],
-    ['CARBS', eaten.carbs, g.carbs, 'linear-gradient(90deg,#334,#a5b4fc)'],
-    ['FAT', eaten.fat, g.fat, 'linear-gradient(90deg,#1e3a5f,#38bdf8)']
-  ];
+  const macros = [['PROTEIN', eaten.protein, g.protein], ['CARBS', eaten.carbs, g.carbs], ['FAT', eaten.fat, g.fat]];
 
   return (
     <div className="screen">
-      <div style={{ paddingTop: 6, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <div>
-          <span className="eyebrow">{fmtEyebrow(today)}</span>
-          <div className="h1" style={{ marginTop: 4 }}>Nutrition</div>
-        </div>
+      <div className="between">
+        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#9a9a92' }}>{condDate(today)}</span>
         <button className="pillbtn" onClick={() => nav({ sheet: 'goals' })}><SlidersHorizontal size={13} />Goals</button>
       </div>
 
-      <Card style={{ padding: '20px 18px' }}>
-        <div className="flex" style={{ gap: 18 }}>
-          <Ring size={116} r={50} stroke={8} pct={g.kcal ? eaten.kcal / g.kcal : 0}>
-            <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.1 }}>{fmt(left)}</span>
-            <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '.1em', color: '#888' }}>KCAL LEFT</span>
-          </Ring>
-          <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            {macros.map(([label, val, max, grad]) => (
-              <div key={label}>
-                <div className="between" style={{ alignItems: 'baseline' }}>
-                  <span className="label-sm">{label}</span>
-                  <span style={{ fontSize: 11, color: '#888' }}><span style={{ color: '#f0f0f0', fontWeight: 700 }}>{Math.round(val)}</span>/{max}g</span>
+      <div>
+        <div className="eyebrow">Calories left</div>
+        <h1 className="mega">{fmt(left)}</h1>
+        <div className="between" style={{ marginTop: 10, fontSize: 13, color: '#c9c9c0' }}>
+          <span><b style={{ color: '#f4f4f0' }}>{fmt(eaten.kcal)}</b> eaten</span><span><b style={{ color: '#f4f4f0' }}>{fmt(g.kcal)}</b> goal</span>
+        </div>
+        <div style={{ marginTop: 8 }}><Bar h={10} pct={g.kcal ? eaten.kcal / g.kcal * 100 : 0} /></div>
+      </div>
+
+      <div className="statrow">
+        {macros.map(([label, val, max]) => (
+          <div key={label}>
+            <div className="statlbl" style={{ marginTop: 0 }}>{label}</div>
+            <div className="cond" style={{ fontSize: 30, lineHeight: 1, marginTop: 6 }}>{Math.round(val)}<span style={{ fontSize: 16, color: '#6d6d66' }}>/{max}g</span></div>
+            <div style={{ marginTop: 8, width: '86%' }}><Bar h={4} pct={max ? val / max * 100 : 0} /></div>
+          </div>
+        ))}
+      </div>
+
+      <WaterCard today={today} />
+
+      <button className="flex" onClick={() => nav({ sheet: 'food' })}
+        style={{ gap: 12, padding: '14px 16px', borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)', width: '100%' }}>
+        <Sparkles size={18} color="#d4ff3a" />
+        <span className="grow" style={{ fontSize: 14, color: '#9a9a92', textAlign: 'left' }}>Describe a meal — “3 eggs and toast”</span>
+        <span style={{ width: 34, height: 34, borderRadius: '50%', background: '#d4ff3a', color: '#0b0b0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={16} strokeWidth={3} /></span>
+      </button>
+
+      {!items.length && <div className="empty">Nothing logged yet today.</div>}
+      {MEALS.map(meal => {
+        const its = items.filter(m => m.meal === meal);
+        if (!its.length) return null;
+        return (
+          <div key={meal} className="card" style={{ padding: '4px 14px' }}>
+            <div className="between" style={{ alignItems: 'baseline', padding: '10px 0 4px' }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.12em', color: '#d4ff3a' }}>{meal}</span>
+              <span className="cond" style={{ fontSize: 18 }}>{fmt(sumMeals(its).kcal)} <span style={{ color: '#6d6d66', fontSize: 14 }}>KCAL</span></span>
+            </div>
+            {its.map(m => (
+              <button key={m.id} className="flex" style={{ width: '100%', gap: 10, padding: '10px 0', borderTop: '1px solid #222220' }} onClick={() => nav({ sheet: 'meal', sheetData: m.id })}>
+                <div className="grow">
+                  <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{m.name}</div>
+                  <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 1 }}>{m.qty}{m.protein ? ` · P ${Math.round(m.protein)}g` : ''}</div>
                 </div>
-                <div style={{ marginTop: 5 }}><Bar h={4} pct={max ? val / max * 100 : 0} grad={grad} /></div>
-              </div>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#c9c9c0' }}>{fmt(m.kcal)}</span>
+                <Chev size={14} color="#6d6d66" />
+              </button>
             ))}
           </div>
-        </div>
-        <div className="hair small" style={{ textAlign: 'center', marginTop: 14, paddingTop: 12 }}>
-          <span style={{ color: '#f0f0f0', fontWeight: 700 }}>{fmt(eaten.kcal)}</span> consumed · <span style={{ color: '#f0f0f0', fontWeight: 700 }}>{fmt(g.kcal)}</span> kcal goal
-        </div>
-      </Card>
-
-      <Card>
-        <div className="between" style={{ alignItems: 'baseline' }}>
-          <span className="label">Water</span>
-          <span className="small"><span style={{ color: '#f0f0f0', fontWeight: 700 }}>{water}</span> / {s.waterGoal} glasses</span>
-        </div>
-        <Glasses today={today} />
-        <div className="note" style={{ marginTop: 8, textAlign: 'center' }}>Tap a glass to set how many you've had.</div>
-      </Card>
-
-      <Card>
-        <div className="between">
-          <span className="label">Today's meals</span>
-          <div className="flex" style={{ gap: 10 }}>
-            {items.length > 0 && <span style={{ fontSize: 10.5, fontWeight: 700, color: '#888', background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: 6 }}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>}
-            <button className="iconbtn" onClick={() => nav({ sheet: 'food' })} aria-label="Add food"><Plus size={18} strokeWidth={2.5} /></button>
-          </div>
-        </div>
-        <div style={{ marginTop: 8 }}>
-          {!items.length && <div className="empty">Nothing logged yet — tap + to add a meal.</div>}
-          {items.length > 0 && <div className="note" style={{ marginTop: 4 }}>Tap an item to edit or remove it.</div>}
-          {MEALS.map(meal => {
-            const its = items.filter(m => m.meal === meal);
-            if (!its.length) return null;
-            return (
-              <div key={meal}>
-                <div className="between" style={{ alignItems: 'baseline', marginTop: 10 }}>
-                  <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', color: '#818CF8' }}>{meal}</span>
-                  <span style={{ fontSize: 11, color: '#555' }}>{fmt(sumMeals(its).kcal)} kcal</span>
-                </div>
-                {its.map(m => (
-                  <div key={m.id} className="between tap" style={{ padding: '8px 0 12px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}
-                    onClick={() => nav({ sheet: 'meal', sheetData: m.id })}>
-                    <div className="grow">
-                      <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{m.name}</div>
-                      <div className="small" style={{ marginTop: 1 }}>{m.qty}{m.protein ? ` · P ${Math.round(m.protein)}g` : ''}</div>
-                    </div>
-                    <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(m.kcal)} <span style={{ fontWeight: 500, color: '#888' }}>kcal</span></span>
-                    <Chev size={14} />
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+        );
+      })}
     </div>
   );
 }
