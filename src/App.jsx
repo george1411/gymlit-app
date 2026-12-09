@@ -74,7 +74,7 @@ export default function App() {
         </div>
       </div>
       {pager.side && (
-        <div className="pager-side" ref={pager.sideRef} style={{ transform: 'translate3d(100vw,0,0)' }} aria-hidden="true">
+        <div className="pager-side" ref={pager.sideRef} aria-hidden="true">
           <Screen tab={pager.side} today={today} />
         </div>
       )}
@@ -98,21 +98,27 @@ function usePager(ui) {
   const st = useRef(null);
   const curRef = useRef(null);
   const sideRef = useRef(null);
-  const [side, setSide] = useState(null);
+  const [side, setSide] = useState(null);   // { tab, dir } — dir -1: next tab comes from the right, +1: from the left
+  const pos = useRef({ dx: 0, dir: 0 });     // last applied offset, kept after the finger lifts
   const busy = useRef(false);
   const pending = useRef(null);   // finishes a settling swipe right away if a new one starts
   const deep = !!(ui.openEx || ui.openPlan || ui.strengthOpen || ui.openDay != null);
   const idx = ORDER.indexOf(ui.tab);
 
+  const sideX = (dx, dir) => dx + (dir < 0 ? window.innerWidth : -window.innerWidth);
   const apply = (dx, animate) => {
-    const W = window.innerWidth;
+    pos.current.dx = dx;
     const tr = animate ? 'transform .26s cubic-bezier(.2,.8,.2,1)' : 'none';
     if (curRef.current) { curRef.current.style.transition = tr; curRef.current.style.transform = dx ? `translate3d(${dx}px,0,0)` : ''; }
-    if (sideRef.current) { sideRef.current.style.transition = tr; sideRef.current.style.transform = `translate3d(${dx + (st.current?.dir < 0 ? W : -W)}px,0,0)`; }
+    if (sideRef.current) { sideRef.current.style.transition = tr; sideRef.current.style.transform = `translate3d(${sideX(dx, pos.current.dir)}px,0,0)`; }
   };
+  // a freshly mounted neighbour gets its position before it is ever painted
+  useLayoutEffect(() => {
+    if (side && sideRef.current) { sideRef.current.style.transition = 'none'; sideRef.current.style.transform = `translate3d(${sideX(pos.current.dx, side.dir)}px,0,0)`; }
+  }, [side]);
   const clear = () => {
     if (curRef.current) { curRef.current.style.transition = ''; curRef.current.style.transform = ''; }
-    st.current = null; busy.current = false; pending.current = null; setSide(null);
+    st.current = null; busy.current = false; pending.current = null; pos.current = { dx: 0, dir: 0 }; setSide(null);
   };
   // run a step once: either when its timer fires or when a new swipe interrupts it
   const later = (fn, ms) => {
@@ -150,7 +156,7 @@ function usePager(ui) {
       else {
         const dir = mx < 0 ? -1 : 1;
         const next = ORDER[idx - dir];
-        if (dir !== s.dir) { s.dir = dir; setSide(next || null); }
+        if (dir !== s.dir) { s.dir = dir; pos.current.dir = dir; setSide(next ? { tab: next, dir } : null); }
         s.dx = next ? mx : mx * 0.15;   // rubber band at the ends
       }
       if (!s.raf) s.raf = requestAnimationFrame(() => { s.raf = 0; if (st.current === s) apply(s.dx, false); });
@@ -178,5 +184,5 @@ function usePager(ui) {
     }
   };
   handlers.onTouchCancel = handlers.onTouchEnd;
-  return { handlers, curRef, sideRef, side, clear, busy };
+  return { handlers, curRef, sideRef, side: side?.tab || null, sideDir: side?.dir || 0, clear, busy };
 }

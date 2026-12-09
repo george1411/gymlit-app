@@ -142,7 +142,7 @@ input.muscle-edit { color: #f4f4f0; }
 
 /* ---------- motion ---------- */
 .swipe-area { min-height: 100dvh; touch-action: pan-y; overflow-x: clip; width: 100%; }
-.pager-side { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; overflow: hidden; background: var(--bg); pointer-events: none; z-index: 5; }
+.pager-side { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; overflow: hidden; background: var(--bg); pointer-events: none; z-index: 5; transform: translate3d(200vw,0,0); will-change: transform; }
 .view.push, .view.tab-next { animation: inFromRight .22s cubic-bezier(.2,.8,.2,1); }
 .view.pop, .view.tab-prev { animation: inFromLeft .22s cubic-bezier(.2,.8,.2,1); }
 @keyframes inFromRight { from { transform: translate3d(28px,0,0); opacity: .6; } }
