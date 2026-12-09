@@ -4,6 +4,7 @@ import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt } from '../logic';
 import { Glasses } from './Nutrition';
+import { syncSteps, connectGoogle } from '../googleSteps';
 
 export default function Sheets({ today }) {
   const sheet = useUI(s => s.sheet);
@@ -149,12 +150,22 @@ function WeightSheet({ today }) {
 function StepsSheet({ today }) {
   const s = useData();
   const [v, setV] = useState(s.steps[today] ? String(s.steps[today]) : '');
+  const [busy, setBusy] = useState(false);
   const save = () => { const n = parseInt(v.replace(/\D/g, ''), 10); if (n >= 0) { s.setSteps(today, n); close(); } };
+  const sync = async () => { setBusy(true); const r = await syncSteps({ force: true }); setBusy(false); if (r.ok) setV(String(useData.getState().steps[today] || 0)); };
   return (
     <Sheet title="Today's steps">
-      <div className="note">Copy today's total from your phone's step counter (e.g. Google Fit).</div>
-      <input className="field" autoFocus inputMode="numeric" placeholder="Steps" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
-      <button className="btn" onClick={save}>Save steps</button>
+      {s.googleRefresh ? <>
+        <div className="flex" style={{ gap: 10 }}>
+          <span className="cond" style={{ fontSize: 44, color: '#d4ff3a', lineHeight: 1 }}>{fmt(s.steps[today] || 0)}</span>
+          <span className="note">from Google Health{s.stepsSyncedAt ? ` · synced ${new Date(s.stepsSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+        </div>
+        {s.googleError && <div className="err">{s.googleError}</div>}
+        <button className="btn" disabled={busy} onClick={sync}>{busy ? 'SYNCING…' : 'SYNC NOW'}</button>
+        <div className="note">Or type a number — it's replaced by Google Health on the next sync.</div>
+      </> : <div className="note">Type today's total, or connect Google Health in Settings to fill this in automatically.</div>}
+      <input className="field" inputMode="numeric" placeholder="Steps" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+      <button className={s.googleRefresh ? 'btn2 outline' : 'btn'} style={s.googleRefresh ? { flex: 'none' } : undefined} onClick={save}>Save steps</button>
     </Sheet>
   );
 }
@@ -341,6 +352,7 @@ function SettingsSheet({ today }) {
         <input className="field" type="password" autoComplete="off" placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} />
         <div className="note" style={{ marginTop: 6 }}>Unlocks "Describe (AI)" meal logging. Your data never leaves this phone — only the meal text is sent.</div>
       </div>
+      <GoogleSection />
       <div className="hair" style={{ paddingTop: 14 }}>
         <span className="fieldlabel">BACKUP</span>
         <div className="note" style={{ marginBottom: 10 }}>Everything is stored only on this phone. Download a backup now and then, so you never lose your history.</div>
@@ -355,5 +367,25 @@ function SettingsSheet({ today }) {
         if (confirm('Erase ALL data in GymLit? This cannot be undone.')) { s.resetAll(); close(); }
       }}>Erase all data</button>
     </Sheet>
+  );
+}
+
+function GoogleSection() {
+  const s = useData();
+  const [busy, setBusy] = useState(false);
+  const connected = !!s.googleRefresh;
+  return (
+    <div className="hair" style={{ paddingTop: 14 }}>
+      <span className="fieldlabel">GOOGLE HEALTH · STEPS</span>
+      {connected
+        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: '#d4ff3a' }}>Connected.</b> Steps sync when you open the app{s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
+        : <div className="note" style={{ marginBottom: 10 }}>Fill in your daily steps automatically from the Google Health app. Needs your AI passcode above and the Google setup on Vercel.</div>}
+      {s.googleError && <div className="err" style={{ marginBottom: 10 }}>{s.googleError}</div>}
+      <div className="btnrow">
+        {connected && <button className="btn2 solid" disabled={busy} onClick={async () => { setBusy(true); await syncSteps({ force: true }); setBusy(false); }}>{busy ? 'SYNCING…' : 'SYNC NOW'}</button>}
+        <button className={'btn2 ' + (connected ? 'outline' : 'solid')} disabled={!s.aiKey} onClick={connectGoogle}>{connected ? 'Reconnect' : 'Connect Google Health'}</button>
+        {connected && <button className="btn2 danger" onClick={() => s.setSettings({ googleRefresh: '', stepsSyncedAt: null, googleError: '' })}>Disconnect</button>}
+      </div>
+    </div>
   );
 }

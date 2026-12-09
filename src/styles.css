@@ -7,6 +7,7 @@
 * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter Variable', 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 body { min-height: 100dvh; }
+html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 ::-webkit-scrollbar { width: 0; height: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 input { font: inherit; }
@@ -139,7 +140,7 @@ input.muscle-edit { color: #f4f4f0; }
 .linkbtn { font-size: 12px; font-weight: 700; color: var(--lime); }
 
 /* ---------- motion ---------- */
-.swipe-area { min-height: 100dvh; touch-action: pan-y; }
+.swipe-area { min-height: 100dvh; touch-action: pan-y; overflow-x: clip; width: 100%; }
 .view { will-change: transform, opacity; }
 .view.push, .view.tab-next { animation: inFromRight .26s cubic-bezier(.2,.8,.2,1); }
 .view.pop, .view.tab-prev { animation: inFromLeft .26s cubic-bezier(.2,.8,.2,1); }

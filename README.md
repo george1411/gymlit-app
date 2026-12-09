@@ -18,6 +18,22 @@ Built with Vite + React, from the GymLit Mobile design.
    Then **Redeploy** so the variables take effect.
 3. Every `git push` to `main` redeploys automatically.
 
+## Steps from the Google Health app (optional)
+
+GymLit reads your daily steps from the Google Health API. This is the same data you see in the Google Health app (the former Fitbit app).
+
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project and enable the **Google Health API**.
+2. Under **Google Auth Platform**, configure the consent screen:
+   - User type: External, publishing status: **Testing**.
+   - Add your own Google account under **Test users**.
+   - Add the scope `https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly`.
+3. Under **Clients**, create an OAuth client of type **Web application** with this authorised redirect URI:
+   `https://<your-app>.vercel.app/api/google/callback`
+4. In Vercel, add the env vars `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy.
+5. In the app, go to **⚙ Settings › Connect Google Health** and sign in. On the "Google hasn't verified this app" warning, tap Continue.
+
+Steps then sync each time you open the app. Google may expire the access while the project is in Testing mode; if so, tap **Reconnect**.
+
 ## Install on Android
 
 1. Open your Vercel URL in **Chrome** on the phone.

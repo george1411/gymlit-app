@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useData, useUI } from './store';
 import { useToday } from './ui';
 import { resolveMuscles, allExerciseNames } from './muscles';
+import { syncSteps, handleGoogleRedirect } from './googleSteps';
 import Home from './screens/Home';
 import Workout from './screens/Workout';
 import Nutrition from './screens/Nutrition';
@@ -26,6 +27,15 @@ export default function App() {
 
   const today = useToday();
   useEffect(() => { if (ready) useData.getState().rollover(today); }, [ready, today]);
+  useEffect(() => {
+    if (!ready) return;
+    handleGoogleRedirect();
+    syncSteps();
+    const onVis = () => { if (document.visibilityState === 'visible') syncSteps(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('hashchange', handleGoogleRedirect);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('hashchange', handleGoogleRedirect); };
+  }, [ready]);
 
   const aiKey = useData(s => s.aiKey);
   useEffect(() => { if (ready) resolveMuscles(allExerciseNames(useData.getState())); }, [ready, aiKey]);

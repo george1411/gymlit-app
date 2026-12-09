@@ -39,7 +39,10 @@ export const initialData = () => {
     lastBackup: null,
     backupSnooze: null,
     waterGoal: 8,
-    aiKey: ''
+    aiKey: '',
+    googleRefresh: '',  // Google Health connection (stays on this phone)
+    stepsSyncedAt: null,
+    googleError: ''
   };
 };
 
