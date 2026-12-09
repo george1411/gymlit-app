@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload } from 'lucide-react';
-import { useData, useUI } from '../store';
+import { Info, Download, Upload, X } from 'lucide-react';
+import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt } from '../logic';
+import { Glasses } from './Nutrition';
 
 export default function Sheets({ today }) {
   const sheet = useUI(s => s.sheet);
   if (!sheet) return null;
-  const C = { food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -80,6 +81,52 @@ function FoodSheet({ today }) {
   );
 }
 
+/* ---------- Water / edit meal ---------- */
+function WaterSheet({ today }) {
+  const water = useData(s => s.water[today] || 0);
+  const goal = useData(s => s.waterGoal);
+  return (
+    <Sheet title="Water today">
+      <div className="small"><span style={{ color: '#f0f0f0', fontWeight: 700 }}>{water}</span> / {goal} glasses — tap a glass to set your count.</div>
+      <Glasses today={today} />
+      <button className="btn" onClick={close}>Done</button>
+    </Sheet>
+  );
+}
+
+function MealSheet({ today }) {
+  const s = useData();
+  const id = useUI(x => x.sheetData);
+  const item = (s.meals[today] || []).find(m => m.id === id);
+  const [m, setM] = useState(() => item ? { ...item, kcal: String(item.kcal), protein: String(Math.round(item.protein || 0)), carbs: String(Math.round(item.carbs || 0)), fat: String(Math.round(item.fat || 0)) } : null);
+  if (!item || !m) return null;
+  const save = () => {
+    if (!m.name.trim()) return;
+    s.updateMeal(today, id, { meal: m.meal, name: m.name.trim(), qty: m.qty.trim() || '1 serving', kcal: Math.max(0, Math.round(+m.kcal || 0)), protein: +m.protein || 0, carbs: +m.carbs || 0, fat: +m.fat || 0 });
+    close();
+  };
+  const F = (k, ph, mode) => (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <span className="fieldlabel">{ph}</span>
+      <input className="field" inputMode={mode} value={m[k]} onChange={e => setM({ ...m, [k]: e.target.value.replace(',', '.') })} />
+    </div>
+  );
+  return (
+    <Sheet title="Edit food">
+      <div style={{ display: 'flex', gap: 6 }}>
+        {['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'].map(x => (
+          <button key={x} className={'pill-opt' + (m.meal === x ? ' on' : '')} style={{ flex: 1, padding: '8px 0', fontSize: 10, textAlign: 'center', borderRadius: 10 }} onClick={() => setM({ ...m, meal: x })}>{x === 'SNACKS' ? 'SNACK' : x}</button>
+        ))}
+      </div>
+      <div className="btnrow">{F('name', 'NAME', 'text')}</div>
+      <div className="btnrow">{F('qty', 'AMOUNT', 'text')}{F('kcal', 'KCAL', 'numeric')}</div>
+      <div className="btnrow">{F('protein', 'PROTEIN G', 'decimal')}{F('carbs', 'CARBS G', 'decimal')}{F('fat', 'FAT G', 'decimal')}</div>
+      <button className="btn" onClick={save}>Save</button>
+      <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => { s.removeMeal(today, id); close(); }}>Remove from today</button>
+    </Sheet>
+  );
+}
+
 /* ---------- Weight / steps ---------- */
 function WeightSheet({ today }) {
   const s = useData();
@@ -116,20 +163,23 @@ function StepsSheet({ today }) {
 function NewPlanSheet() {
   const s = useData();
   const [name, setName] = useState('');
-  const [type, setType] = useState('weekly');
+  const [type, setType] = useState('split');
+  const [len, setLen] = useState('30');
   const types = [
-    ['weekly', 'Weekly template', '7 days, repeats every week'],
-    ['fixed', 'Fixed program', '30 days, day by day'],
-    ['split', 'Rotating split', 'A cycle like Push / Pull / Legs, ignores calendar']
+    ['split', 'Cycle', 'Workouts in order, e.g. Push → Pull → Legs. The next one comes up whenever you train — great if your gym days vary.'],
+    ['weekly', 'Same days every week', 'Monday is always Monday — e.g. Mon Upper, Tue Lower. Best for a fixed weekly routine.'],
+    ['fixed', 'Program', 'A set number of days (Day 1, Day 2…) from start to finish, like a 30-day challenge.']
   ];
+  const n = Math.max(1, Math.min(120, parseInt(len, 10) || 0));
   const create = () => {
     if (!name.trim()) return;
-    const id = s.addPlan(name.trim(), type);
+    const id = s.addPlan(name.trim(), type, n);
     useUI.setState({ sheet: null, openPlan: id, openDay: null });
   };
   return (
     <Sheet title="New plan">
-      <input className="field" autoFocus placeholder="Plan name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} />
+      <input className="field" autoFocus placeholder="Plan name, e.g. My PPL" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} />
+      <span className="fieldlabel" style={{ marginBottom: -6 }}>HOW SHOULD IT WORK?</span>
       {types.map(([t, label, desc]) => (
         <button key={t} onClick={() => setType(t)} style={{
           padding: '13px 14px', borderRadius: 12, transition: 'all .15s',
@@ -137,9 +187,15 @@ function NewPlanSheet() {
           border: '1px solid ' + (type === t ? 'rgba(129,140,248,0.5)' : 'rgba(255,255,255,0.08)')
         }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#a5b4fc' : '#f0f0f0' }}>{label}</div>
-          <div className="small" style={{ marginTop: 2 }}>{desc}</div>
+          <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{desc}</div>
         </button>
       ))}
+      {type === 'fixed' && (
+        <div className="flex" style={{ gap: 12 }}>
+          <span className="small grow">How many days?</span>
+          <input className="field" inputMode="numeric" value={len} onChange={e => setLen(e.target.value.replace(/\D/g, ''))} style={{ width: 90, textAlign: 'center' }} />
+        </div>
+      )}
       <button className="btn" disabled={!name.trim()} onClick={create}>Create plan</button>
     </Sheet>
   );
@@ -148,24 +204,31 @@ function NewPlanSheet() {
 function CopySheet() {
   const s = useData();
   const { openPlan, openDay } = useUI.getState();
-  const items = [
-    ...s.savedWorkouts.map(sw => ({ key: sw.id, title: sw.name, sub: `Saved workout · ${sw.ex.length} exercises`, ex: sw.ex })),
-    ...s.plans.flatMap(p => p.days.map((d, di) => ({ p, d, di })))
-      .filter(x => x.d.ex.length && !(x.p.id === openPlan && x.di === openDay))
-      .map(x => ({ key: x.p.id + x.di, title: x.d.label, sub: `${x.p.name} · ${x.d.ex.length} exercises`, ex: x.d.ex }))
-  ];
+  const days = s.plans.flatMap(p => p.days.map((d, di) => ({ p, d, di })))
+    .filter(x => x.d.ex.length && !(x.p.id === openPlan && x.di === openDay));
+  const copy = ex => { s.patchDay(openPlan, openDay, { ex: ex.map(e => ({ ...e })), rest: false }); close(); };
+  const Row = ({ title, sub, onClick, onDelete }) => (
+    <div className="flex" style={{ gap: 10, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+      <button style={{ flex: 1, padding: '12px 0' }} onClick={onClick}>
+        <div style={{ fontSize: 14, fontWeight: 600 }}>{title}</div>
+        <div className="small" style={{ marginTop: 2 }}>{sub}</div>
+      </button>
+      {onDelete && <button className="xbtn" style={{ margin: 0, padding: 8 }} onClick={onDelete} aria-label="Delete template"><X size={15} /></button>}
+    </div>
+  );
   return (
-    <Sheet title="Copy a saved workout">
-      {!items.length && <div className="empty">Nothing to copy yet.</div>}
+    <Sheet title="Copy exercises from…">
+      <div className="note" style={{ marginTop: -6 }}>This replaces the exercises in the current day.</div>
       <div>
-        {items.map(it => (
-          <button key={it.key} style={{ display: 'block', width: '100%', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}
-            onClick={() => { s.patchDay(openPlan, openDay, { ex: it.ex.map(e => ({ ...e })), rest: false }); close(); }}>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{it.title}</div>
-            <div className="small" style={{ marginTop: 2 }}>{it.sub}</div>
-          </button>
-        ))}
+        <span className="fieldlabel">YOUR TEMPLATES</span>
+        {!s.savedWorkouts.length && <div className="note" style={{ paddingBottom: 8 }}>None yet — use “Save as template” on any day to reuse it later.</div>}
+        {s.savedWorkouts.map(sw => <Row key={sw.id} title={sw.name} sub={`${sw.ex.length} exercises`} onClick={() => copy(sw.ex)}
+          onDelete={() => { if (confirm(`Delete template "${sw.name}"?`)) s.deleteTemplate(sw.id); }} />)}
       </div>
+      {days.length > 0 && <div>
+        <span className="fieldlabel">FROM YOUR PLANS</span>
+        {days.map(x => <Row key={x.p.id + x.di} title={x.d.label} sub={`${x.p.name} · ${x.d.ex.length} exercises`} onClick={() => copy(x.d.ex)} />)}
+      </div>}
     </Sheet>
   );
 }
@@ -178,9 +241,9 @@ function SaveSheet() {
   if (!day) return null;
   const save = () => { if (!name.trim()) return; s.saveWorkout(name.trim(), day.ex); close(); };
   return (
-    <Sheet title="Save workout">
-      <div className="small">{day.ex.length} exercises from {day.label}</div>
-      <input className="field" autoFocus placeholder="Workout name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+    <Sheet title="Save as template">
+      <div className="small">Saves the {day.ex.length} exercises from {day.label} so you can copy them into any plan later.</div>
+      <input className="field" autoFocus placeholder="Template name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
       <button className="btn" onClick={save}>Save</button>
     </Sheet>
   );
@@ -189,12 +252,13 @@ function SaveSheet() {
 /* ---------- Nutrition goals ---------- */
 function GoalsSheet() {
   const s = useData();
-  const gi = s.goalInputs;
-  const set = p => s.setGoalInputs(p);
+  const [gi, setGi] = useState(s.goalInputs);
+  const set = p => setGi(g => ({ ...g, ...p }));
   const [info, setInfo] = useState(false);
   const [c, setC] = useState({ kcal: String(s.goals.kcal), protein: String(s.goals.protein), carbs: String(s.goals.carbs), fat: String(s.goals.fat) });
   const p = calcGoals(gi);
   const apply = () => {
+    s.setGoalInputs(gi);
     s.setGoals(gi.mode === 'auto'
       ? { kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat }
       : { kcal: parseInt(c.kcal, 10) || s.goals.kcal, protein: parseInt(c.protein, 10) || s.goals.protein, carbs: parseInt(c.carbs, 10) || s.goals.carbs, fat: parseInt(c.fat, 10) || s.goals.fat });
@@ -252,15 +316,7 @@ function SettingsSheet({ today }) {
   const s = useData();
   const fileRef = useRef(null);
   const [msg, setMsg] = useState('');
-  const doExport = () => {
-    const blob = new Blob([JSON.stringify(s.exportData())], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `gymlit-backup-${today}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    setMsg('Backup downloaded.');
-  };
+  const doExport = () => { downloadBackup(); setMsg('Backup downloaded.'); };
   const doImport = async e => {
     const f = e.target.files?.[0];
     if (!f) return;

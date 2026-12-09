@@ -1,5 +1,4 @@
 import { addDays, diffDays, weekdayMon0 } from './dates';
-import { MUSCLE } from './data';
 
 export const activePlan = s => s.plans.find(p => p.id === s.activePlanId) || null;
 
@@ -34,7 +33,9 @@ export function dayInfo(s, key, today) {
   let index;
   if (plan.type === 'weekly') index = weekdayMon0(key);
   else if (plan.type === 'fixed') {
-    index = diffDays(start, key);
+    // rest-marked days pause the program
+    const paused = Object.keys(s.restMarks).filter(k => k >= start && k < key).length;
+    index = diffDays(start, key) - paused;
     if (index >= plan.days.length) return { kind: 'finished', plan };
   } else if (key <= today) index = splitIdxUntil(s, plan, key);
   else {
@@ -53,6 +54,15 @@ export function dayInfo(s, key, today) {
   };
 }
 
+/** Badge text: "Monday" · "Day 7 of 30" · "Pull · 2 of 3" */
+export function badgeText(info) {
+  if (!info?.day) return '';
+  const n = info.plan.days.length;
+  if (info.plan.type === 'weekly') return info.day.label;
+  if (info.plan.type === 'fixed') return `Day ${info.index + 1} of ${n}`;
+  return `${info.day.label} · ${info.index + 1} of ${n}`;
+}
+
 export const dayTitle = label => (/day/i.test(label) ? label : label + ' Day');
 
 export function upcoming(s, today, count = 3) {
@@ -64,13 +74,6 @@ export function upcoming(s, today, count = 3) {
     if (info.kind === 'none' || info.kind === 'finished') break;
   }
   return out;
-}
-
-export function musclesOf(ex) {
-  const m = [...new Set(ex.map(e => MUSCLE[e.name]).filter(Boolean))].slice(0, 3);
-  if (!m.length) return ex.length + ' exercises';
-  if (m.length === 1) return m[0];
-  return m.slice(0, -1).join(', ') + ' & ' + m[m.length - 1].toLowerCase();
 }
 
 export function streak(s, today) {

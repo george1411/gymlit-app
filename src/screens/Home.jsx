@@ -1,14 +1,19 @@
-import { Flame, Settings, Moon } from 'lucide-react';
-import { useData, useUI } from '../store';
+import { useState } from 'react';
+import { Flame, Settings, Moon, Download, X } from 'lucide-react';
+import { useData, useUI, downloadBackup } from '../store';
+import { musclesOf } from '../muscles';
 import { Card, Chev, Bar, Ring } from '../ui';
-import { fmtEyebrow, fromKey, DOW_SHORT, addDays } from '../dates';
-import { dayInfo, dayTitle, upcoming, musclesOf, streak, sumMeals, fmt, fmtKg } from '../logic';
+import { fmtEyebrow, fromKey, DOW_SHORT, addDays, diffDays, fmtShort } from '../dates';
+import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, fmtKg } from '../logic';
 
 export default function Home({ today }) {
   const s = useData();
   const { setTab, nav } = useUI.getState();
   const info = dayInfo(s, today, today);
   const n = streak(s, today);
+  const [streakInfo, setStreakInfo] = useState(false);
+  const hasData = Object.keys(s.logs).length + Object.keys(s.meals).length + s.weights.length >= 3;
+  const backupDue = hasData && (!s.lastBackup || diffDays(s.lastBackup, today) >= 14) && (!s.backupSnooze || s.backupSnooze <= today);
 
   // workout progress
   let doneCount = 0, total = 0;
@@ -39,16 +44,29 @@ export default function Home({ today }) {
       <div className="between" style={{ paddingTop: 6 }}>
         <span className="eyebrow">{fmtEyebrow(today)}</span>
         <div className="flex" style={{ gap: 10 }}>
-          <span className="streak"><Flame size={13} />{n} day streak</span>
+          <button className="streak" onClick={() => setStreakInfo(x => !x)}><Flame size={13} />{n ? `${n} day streak` : 'Start a streak'}</button>
           <button className="iconbtn" style={{ color: '#888' }} onClick={() => nav({ sheet: 'settings' })} aria-label="Settings"><Settings size={18} /></button>
         </div>
       </div>
+      {streakInfo && <div className="note" style={{ marginTop: -6, textAlign: 'right' }}>Days in a row you trained or had a rest day. Missing a planned workout resets it.</div>}
       <div className="h1">Welcome back, {s.name || 'friend'}</div>
+      {backupDue && (
+        <Card className="compact" style={{ borderColor: 'rgba(129,140,248,0.3)' }}>
+          <div className="between" style={{ alignItems: 'flex-start' }}>
+            <div className="grow">
+              <div style={{ fontSize: 13.5, fontWeight: 700 }}>Back up your data</div>
+              <div className="note" style={{ marginTop: 2 }}>Everything is saved only on this phone. {s.lastBackup ? `Last backup: ${fmtShort(s.lastBackup)}.` : 'You haven\'t made a backup yet.'}</div>
+            </div>
+            <button className="xbtn" style={{ margin: 0 }} aria-label="Remind me later" onClick={() => s.setSettings({ backupSnooze: addDays(today, 7) })}><X size={14} /></button>
+          </div>
+          <button className="btn2 tint flex" style={{ marginTop: 12, width: '100%', justifyContent: 'center', gap: 6 }} onClick={downloadBackup}><Download size={14} />Download backup</button>
+        </Card>
+      )}
 
       <Card onClick={() => setTab('workout')}>
         <div className="between">
           <span className="label">Today's workout</span>
-          {info.kind === 'train' && <span className="badge">{info.day.label} · Day {info.dayNo}</span>}
+          {info.kind === 'train' && <span className="badge">{badgeText(info)}</span>}
           {info.kind === 'rest' && <span className="badge grey">Rest</span>}
         </div>
         {info.kind === 'train' && <>
@@ -96,8 +114,8 @@ export default function Home({ today }) {
                 </div>
                 <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.08)' }} />
                 <div className="grow">
-                  <div className="ellipsis" style={{ fontSize: 13.5, fontWeight: 600 }}>{ev.day.label} · Day {ev.dayNo}</div>
-                  <div className="ellipsis" style={{ fontSize: 11.5, color: '#888', marginTop: 1 }}>{ev.day.ex.length ? musclesOf(ev.day.ex) : 'No exercises yet'}</div>
+                  <div className="ellipsis" style={{ fontSize: 13.5, fontWeight: 600 }}>{dayTitle(ev.day.label)}</div>
+                  <div className="ellipsis" style={{ fontSize: 11.5, color: '#888', marginTop: 1 }}>{ev.day.ex.length ? musclesOf(s, ev.day.ex) : 'No exercises yet'}</div>
                 </div>
               </div>
             );
@@ -106,10 +124,10 @@ export default function Home({ today }) {
       </Card>
 
       <Card style={{ padding: '16px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-        <Stat label="Water" onClick={() => setTab('nutrition')} value={water} unit={'/' + s.waterGoal} sub="glasses"
+        <Stat label="Water" onClick={() => nav({ sheet: 'water' })} value={water} unit={'/' + s.waterGoal} sub="glasses"
           bar={<Bar h={4} pct={water / s.waterGoal * 100} grad="linear-gradient(90deg,#1e3a5f,#38bdf8)" />} />
-        <Stat label="Weight" border onClick={() => setTab('progress')} value={lastW ? fmtKg(lastW.kg) : '–'} unit=" kg"
-          sub={wDelta == null ? (lastW ? 'logged' : 'tap to log') : (wDelta >= 0 ? '+' : '') + fmtKg(wDelta) + ' this week'} bar={<div style={{ height: 4 }} />} />
+        <Stat label="Weight" border onClick={() => nav({ sheet: 'weight' })} value={lastW ? fmtKg(lastW.kg) : '–'} unit=" kg"
+          sub={wDelta == null ? (lastW ? 'tap to update' : 'tap to log') : (wDelta >= 0 ? '+' : '') + fmtKg(wDelta) + ' this week'} bar={<div style={{ height: 4 }} />} />
         <Stat label="Steps" border onClick={() => nav({ sheet: 'steps' })} value={stepsToday >= 1000 ? (stepsToday / 1000).toFixed(1) : stepsToday} unit={stepsToday >= 1000 ? 'k' : ''}
           sub={`of ${s.stepGoal / 1000}k goal`} bar={<Bar h={4} pct={stepsToday / s.stepGoal * 100} />} />
       </Card>

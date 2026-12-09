@@ -1,10 +1,32 @@
-import { SlidersHorizontal, Plus, X } from 'lucide-react';
+import { SlidersHorizontal, Plus } from 'lucide-react';
 import { useData, useUI } from '../store';
-import { Card, Ring, Bar } from '../ui';
+import { Card, Ring, Bar, Chev } from '../ui';
 import { fmtEyebrow } from '../dates';
 import { sumMeals, fmt } from '../logic';
 
 const MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'];
+
+export function Glasses({ today }) {
+  const water = useData(s => s.water[today] || 0);
+  const goal = useData(s => s.waterGoal);
+  const setWater = useData(s => s.setWater);
+  return (
+    <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+      {Array.from({ length: goal }, (_, i) => {
+        const full = i < water;
+        return (
+          <button key={i} aria-label={`${i + 1} glasses`} onClick={() => setWater(today, i + 1 === water ? i : i + 1)}
+            style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '4px 0', color: full ? '#38bdf8' : 'rgba(255,255,255,0.2)', transition: 'color .15s' }}>
+            <svg width="22" height="30" viewBox="0 0 22 30">
+              <path d="M4.5 9 L17.5 9 L16.2 27 Q16.1 28.5 14.6 28.5 L7.4 28.5 Q5.9 28.5 5.8 27 Z" fill={full ? 'rgba(56,189,248,0.45)' : 'transparent'} stroke="none" />
+              <path d="M2.5 2 L19.5 2 L17.2 27 Q17 29 15 29 L7 29 Q5 29 4.8 27 Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+            </svg>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Nutrition({ today }) {
   const s = useData();
@@ -58,20 +80,8 @@ export default function Nutrition({ today }) {
           <span className="label">Water</span>
           <span className="small"><span style={{ color: '#f0f0f0', fontWeight: 700 }}>{water}</span> / {s.waterGoal} glasses</span>
         </div>
-        <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
-          {Array.from({ length: s.waterGoal }, (_, i) => {
-            const full = i < water;
-            return (
-              <button key={i} aria-label={`${i + 1} glasses`} onClick={() => s.setWater(today, i + 1 === water ? i : i + 1)}
-                style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '4px 0', color: full ? '#38bdf8' : 'rgba(255,255,255,0.2)', transition: 'color .15s' }}>
-                <svg width="22" height="30" viewBox="0 0 22 30">
-                  <path d="M4.5 9 L17.5 9 L16.2 27 Q16.1 28.5 14.6 28.5 L7.4 28.5 Q5.9 28.5 5.8 27 Z" fill={full ? 'rgba(56,189,248,0.45)' : 'transparent'} stroke="none" />
-                  <path d="M2.5 2 L19.5 2 L17.2 27 Q17 29 15 29 L7 29 Q5 29 4.8 27 Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                </svg>
-              </button>
-            );
-          })}
-        </div>
+        <Glasses today={today} />
+        <div className="note" style={{ marginTop: 8, textAlign: 'center' }}>Tap a glass to set how many you've had.</div>
       </Card>
 
       <Card>
@@ -84,6 +94,7 @@ export default function Nutrition({ today }) {
         </div>
         <div style={{ marginTop: 8 }}>
           {!items.length && <div className="empty">Nothing logged yet — tap + to add a meal.</div>}
+          {items.length > 0 && <div className="note" style={{ marginTop: 4 }}>Tap an item to edit or remove it.</div>}
           {MEALS.map(meal => {
             const its = items.filter(m => m.meal === meal);
             if (!its.length) return null;
@@ -94,13 +105,14 @@ export default function Nutrition({ today }) {
                   <span style={{ fontSize: 11, color: '#555' }}>{fmt(sumMeals(its).kcal)} kcal</span>
                 </div>
                 {its.map(m => (
-                  <div key={m.id} className="between" style={{ padding: '8px 0 12px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                  <div key={m.id} className="between tap" style={{ padding: '8px 0 12px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+                    onClick={() => nav({ sheet: 'meal', sheetData: m.id })}>
                     <div className="grow">
                       <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{m.name}</div>
                       <div className="small" style={{ marginTop: 1 }}>{m.qty}{m.protein ? ` · P ${Math.round(m.protein)}g` : ''}</div>
                     </div>
                     <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(m.kcal)} <span style={{ fontWeight: 500, color: '#888' }}>kcal</span></span>
-                    <button className="xbtn" style={{ marginLeft: 6 }} onClick={() => s.removeMeal(today, m.id)} aria-label="Remove"><X size={14} /></button>
+                    <Chev size={14} />
                   </div>
                 ))}
               </div>

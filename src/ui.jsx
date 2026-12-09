@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, Pencil } from 'lucide-react';
 import { todayKey } from './dates';
 
 export function useToday() {
@@ -168,4 +168,21 @@ export function useDragSort(count, onMove) {
   };
 
   return { handle, style, ref: i => el => { els.current[i] = el; }, dragging: drag?.from ?? null };
+}
+
+/** Title that shows as text with a pencil; tap to rename. */
+export function EditableTitle({ value, onChange, className = 'h1x', label = 'name' }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const done = () => { const v = draft.trim(); if (v) onChange(v); else setDraft(value); setEditing(false); };
+  if (editing) return (
+    <input className={'title-input ' + className} autoFocus value={draft} aria-label={'Edit ' + label}
+      onChange={e => setDraft(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(value); setEditing(false); } }} />
+  );
+  return (
+    <button className={'flex ' + className} style={{ gap: 10, maxWidth: '100%', textAlign: 'left' }} onClick={() => { setDraft(value); setEditing(true); }} aria-label={'Rename ' + label}>
+      <span className="ellipsis">{value}</span>
+      <Pencil size={15} color="#555" style={{ flexShrink: 0 }} />
+    </button>
+  );
 }

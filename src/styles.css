@@ -117,3 +117,6 @@ input::placeholder { color: #555; }
 .note { font-size: 11.5px; color: var(--sec); line-height: 1.45; }
 .splash { min-height: 100dvh; background: #000; }
 .grip { display: flex; align-items: center; justify-content: center; padding: 8px 6px 8px 0; margin: -8px 0; flex-shrink: 0; }
+.muscle-edit { font-size: 11.5px; color: #888; margin-top: 1px; font-weight: 500; }
+.muscle-edit svg { width: 11px; height: 11px; }
+input.muscle-edit { color: #f0f0f0; }

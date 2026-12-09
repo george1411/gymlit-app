@@ -62,8 +62,14 @@ export const seedPlans = () => [
   }
 ];
 
-export const TYPE_LABEL = { weekly: 'WEEKLY', fixed: '30 DAYS', split: 'SPLIT' };
+export const TYPE_LABEL = { weekly: 'WEEKLY', fixed: 'PROGRAM', split: 'CYCLE' };
+export const TYPE_NAME = { weekly: 'Same days every week', fixed: 'Program', split: 'Cycle' };
+export const TYPE_HELP = {
+  weekly: 'Each weekday has its own workout, and it repeats every week. Resting today just skips today.',
+  fixed: 'Goes day by day from Day 1 to the last day, starting the day you begin. Resting today pauses it — tomorrow picks up where you left off.',
+  split: 'Workouts go in order (e.g. Push → Pull → Legs). The next one only comes up after you log a workout, so skipped days never mess up the order.'
+};
 export const planMeta = p => p.type === 'weekly'
-  ? '7 days · ' + p.days.filter(d => !d.rest).length + ' training'
-  : p.type === 'fixed' ? p.days.length + ' days, day by day'
-  : p.days.length + '-day rotating cycle';
+  ? 'Same days every week · ' + p.days.filter(d => !d.rest).length + ' training'
+  : p.type === 'fixed' ? p.days.length + '-day program'
+  : p.days.length + '-workout cycle';

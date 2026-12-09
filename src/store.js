@@ -34,6 +34,10 @@ export const initialData = () => {
     goalInputs: { mode: 'auto', age: '25', height: '178', weight: '71', sex: 'male', activity: 'moderate', aim: 'maintain' },
     weightGoal: 64,
     stepGoal: 10000,
+    restTarget: 90,
+    customMuscles: {},  // { exerciseName: muscle } from AI or set by hand
+    lastBackup: null,
+    backupSnooze: null,
     waterGoal: 8,
     aiKey: ''
   };
@@ -51,6 +55,11 @@ export const useData = create(persist((setS, getS) => ({
     while (cur.length < nSets) cur.push({ w: '', r: '', done: false });
     cur[i] = { ...cur[i], ...patch };
     return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, sets: { ...log.sets, [exName]: cur } } } };
+  }),
+
+  setSets: (date, meta, exName, arr) => setS(s => {
+    const log = s.logs[date] || { plan: meta.plan, label: meta.label, sets: {} };
+    return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, sets: { ...log.sets, [exName]: arr } } } };
   }),
 
   // keeps split-cycle computation cheap: move anchor to today
@@ -71,11 +80,11 @@ export const useData = create(persist((setS, getS) => ({
     const today = todayKey();
     return { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today } };
   }),
-  addPlan: (name, type) => {
+  addPlan: (name, type, len = 30) => {
     const days = type === 'weekly'
       ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(l => ({ label: l, rest: false, ex: [] }))
-      : type === 'fixed' ? Array.from({ length: 30 }, (_, i) => ({ label: 'Day ' + (i + 1), rest: false, ex: [] }))
-      : ['Day A', 'Day B', 'Day C'].map(l => ({ label: l, rest: false, ex: [] }));
+      : type === 'fixed' ? Array.from({ length: len }, (_, i) => ({ label: 'Day ' + (i + 1), rest: false, ex: [] }))
+      : ['Workout A', 'Workout B', 'Workout C'].map(l => ({ label: l, rest: false, ex: [] }));
     const id = uid();
     setS(s => ({ plans: s.plans.concat([{ id, name, type, days }]) }));
     return id;
@@ -93,18 +102,30 @@ export const useData = create(persist((setS, getS) => ({
       return { ...p, days };
     })
   })),
-  addSplitDay: id => setS(s => ({
-    plans: s.plans.map(p => p.id === id ? { ...p, days: p.days.concat([{ label: 'Day ' + String.fromCharCode(65 + p.days.length), rest: false, ex: [] }]) } : p)
+  addDay: id => setS(s => ({
+    plans: s.plans.map(p => {
+      if (p.id !== id) return p;
+      const label = p.type === 'fixed' ? 'Day ' + (p.days.length + 1) : 'Workout ' + String.fromCharCode(65 + p.days.length);
+      return { ...p, days: p.days.concat([{ label, rest: false, ex: [] }]) };
+    })
   })),
   removeDay: (id, di) => setS(s => ({
-    plans: s.plans.map(p => p.id === id ? { ...p, days: p.days.filter((_, j) => j !== di) } : p)
+    plans: s.plans.map(p => {
+      if (p.id !== id) return p;
+      let days = p.days.filter((_, j) => j !== di);
+      if (p.type === 'fixed') days = days.map((d, i) => (/^Day \d+$/.test(d.label) ? { ...d, label: 'Day ' + (i + 1) } : d));
+      return { ...p, days };
+    })
   })),
+  deleteTemplate: id => setS(s => ({ savedWorkouts: s.savedWorkouts.filter(w => w.id !== id) })),
+  setMuscle: (name, muscle) => setS(s => ({ customMuscles: { ...s.customMuscles, [name]: muscle } })),
   saveWorkout: (name, ex) => setS(s => ({ savedWorkouts: s.savedWorkouts.concat([{ id: uid(), name, ex: ex.map(e => ({ ...e })) }]) })),
 
   // ---------- nutrition ----------
   addMeals: (date, items) => setS(s => ({
     meals: { ...s.meals, [date]: (s.meals[date] || []).concat(items.map(it => ({ id: uid(), ...it }))) }
   })),
+  updateMeal: (date, id, patch) => setS(s => ({ meals: { ...s.meals, [date]: (s.meals[date] || []).map(m => m.id === id ? { ...m, ...patch } : m) } })),
   removeMeal: (date, id) => setS(s => ({ meals: { ...s.meals, [date]: (s.meals[date] || []).filter(m => m.id !== id) } })),
   setWater: (date, n) => setS(s => ({ water: { ...s.water, [date]: n } })),
   setGoals: goals => setS({ goals }),
@@ -131,6 +152,17 @@ export const useData = create(persist((setS, getS) => ({
   partialize: s => Object.fromEntries(DATA_KEYS.map(k => [k, s[k]]))
 }));
 
+export function downloadBackup() {
+  const s = useData.getState();
+  const blob = new Blob([JSON.stringify(s.exportData())], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `gymlit-backup-${todayKey()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  s.setSettings({ lastBackup: todayKey(), backupSnooze: null });
+}
+
 // ---------- UI / navigation (not persisted) ----------
 // Every "deeper" view pushes a history entry so Android's back gesture closes it.
 export const useUI = create((setS, getS) => ({
@@ -141,6 +173,7 @@ export const useUI = create((setS, getS) => ({
   openPlan: null,      // plan id
   openDay: null,       // day index
   strengthOpen: false,
+  sheetData: null,
   sheet: null,         // 'food' | 'weight' | 'plan' | 'copy' | 'save' | 'goals' | 'steps' | 'settings'
   calSel: null,        // selected date key in schedule
   rest: { start: null, acc: 0 },
@@ -149,7 +182,7 @@ export const useUI = create((setS, getS) => ({
   back: () => history.back(),
   popOne: () => {
     const s = getS();
-    if (s.sheet) setS({ sheet: null });
+    if (s.sheet) setS({ sheet: null, sheetData: null });
     else if (s.openEx) setS({ openEx: null });
     else if (s.openDay != null) setS({ openDay: null });
     else if (s.openPlan) setS({ openPlan: null });

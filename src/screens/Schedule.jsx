@@ -4,7 +4,7 @@ import { useData, useUI } from '../store';
 import { Card, Chev } from '../ui';
 import { MONTHS, DOW_SHORT, fromKey, toKey, fmtShort, addDays } from '../dates';
 import { dayInfo, dayTitle, workedOn, activePlan } from '../logic';
-import { MUSCLE } from '../data';
+import { muscleOf } from '../muscles';
 
 export default function Schedule({ today }) {
   const s = useData();
@@ -42,16 +42,16 @@ export default function Schedule({ today }) {
       const rows = Object.entries(log.sets).filter(([, a]) => a.some(x => x.done)).map(([name, a]) => {
         const done = a.filter(x => x.done);
         const top = Math.max(...done.map(x => parseFloat(x.w) || 0));
-        return { name, muscle: MUSCLE[name] || '', detail: `${done.length} sets${top ? ' · top ' + top + ' kg' : ''}` };
+        return { name, muscle: muscleOf(s, name), detail: `${done.length} sets${top ? ' · top ' + top + ' kg' : ''}` };
       });
       card = { badge: 'COMPLETED', tone: 'green', title: dayTitle(log.label || 'Workout'), sub: `${rows.length} exercises · completed`, rows };
     } else if (sel < today) {
       const restish = s.restMarks[sel] || (plan && plan.type !== 'split' && dayInfo(s, sel, today).kind === 'rest');
       card = restish ? { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: 'No workout scheduled.' }
-        : { badge: 'NOT LOGGED', tone: 'grey', title: 'No workout logged', sub: 'Nothing was recorded this day.' };
+        : { badge: 'NOT LOGGED', tone: 'grey', title: 'No workout logged', sub: 'You didn’t log a workout or mark a rest on this day.' };
     } else if (sel <= horizon) {
       const info = dayInfo(s, sel, today);
-      if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: MUSCLE[e.name] || '', detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` })) };
+      if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` })) };
       else if (info.kind === 'rest') card = { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: 'No workout scheduled.' };
     }
   }
@@ -103,6 +103,11 @@ export default function Schedule({ today }) {
             );
           })}
         </div>
+        <div className="flex" style={{ gap: 16, justifyContent: 'center', marginTop: 10, fontSize: 10.5, color: '#888', fontWeight: 600 }}>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#818CF8' }} />Done</span>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: 'rgba(255,255,255,0.35)' }} />Planned</span>
+          <span style={{ color: '#555' }}>Tap a day for details</span>
+        </div>
       </Card>
 
       {card && (
@@ -130,12 +135,12 @@ export default function Schedule({ today }) {
             <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(129,140,248,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a5b4fc', flexShrink: 0 }}><Dumbbell size={18} /></div>
             <div className="grow">
               <div className="label">Up next</div>
-              <div style={{ fontSize: 15, fontWeight: 700, marginTop: 3 }}>{next.info.day.label} · Day {next.info.dayNo}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, marginTop: 3 }}>{dayTitle(next.info.day.label)}</div>
               <div className="small" style={{ marginTop: 1 }}>{next.k === today ? 'Today' : next.k === addDays(today, 1) ? 'Tomorrow' : ''}{next.k === today || next.k === addDays(today, 1) ? ' · ' : ''}{fmtShort(next.k)} · {next.info.day.ex.length} exercises</div>
             </div>
             <Chev rotate={open ? 90 : 0} />
           </div>
-          {open && <ExList rows={next.info.day.ex.map(e => ({ name: e.name, muscle: MUSCLE[e.name] || '', detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` }))} />}
+          {open && <ExList rows={next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` }))} />}
         </Card>
       )}
     </div>
