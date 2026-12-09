@@ -4,7 +4,7 @@ import { useData, useUI, downloadBackup } from '../store';
 import { muscleList, weeklyMuscleSets } from '../muscles';
 import { Card, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
-import { dayInfo, badgeText, upcoming, streak, sumMeals, fmt, todayRows } from '../logic';
+import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows } from '../logic';
 
 const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
@@ -110,7 +110,7 @@ function TodayBlock({ s, today, info, onOpen }) {
         <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
         {none
           ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); }}>GO TO PLANS</button>
-          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6d6d66' }}><Moon size={16} /><span className="small">{info.restMarked ? 'You chose to rest today' : 'Planned rest day'}</span></div>}
+          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6d6d66' }}><Moon size={16} /><span className="small">{info.restMarked ? (info.plan.type === 'weekly' ? `Skipped today's ${info.day.label}` : `${dayTitle(info.day.label)} moved to tomorrow`) : 'Planned rest day'}</span></div>}
       </div>
     );
   }

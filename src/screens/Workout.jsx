@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check, Info } from 'lucide-react';
 import { useData, useUI } from '../store';
 import { Card, Back, Chev, CheckCircle, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
-import { fmtLong, fmtMD, addDays } from '../dates';
+import { fmtLong, fmtMD, addDays, fmtShort } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
@@ -43,11 +43,15 @@ function Today({ today }) {
         <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
         {info.kind === 'rest' ? <>
           <div>
-            <div className="between"><span className="eyebrow">{info.restMarked ? 'Resting today' : 'Rest · ' + badgeText(info)}</span><PlanLink plan={info.plan} /></div>
+            <div className="between"><span className="eyebrow">{info.restMarked ? (info.plan.type === 'weekly' ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span><PlanLink plan={info.plan} /></div>
             <h1 className="mega">REST</h1>
-            <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{info.restMarked ? (info.plan.type === 'weekly' ? 'Enjoy your recovery!' : 'Your plan is paused — tomorrow continues where you left off.') : 'Planned rest day. Enjoy your recovery!'}</div>
+            <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6, lineHeight: 1.45 }}>{info.restMarked
+              ? (info.plan.type === 'weekly'
+                ? <>Today's <b style={{ color: '#f4f4f0' }}>{info.day.label}</b> workout is skipped. Weekly plans keep fixed days, so tomorrow is its usual workout.</>
+                : <><b style={{ color: '#d4ff3a' }}>{dayTitle(info.day.label)}</b> moves to tomorrow ({fmtShort(addDays(today, 1))}), and the rest of your plan shifts by one day. Nothing is skipped.</>)
+              : 'Planned rest day. Enjoy your recovery!'}</div>
           </div>
-          {info.restMarked && <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>UNDO — TRAIN TODAY</button>}
+          {info.restMarked && <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>UNDO — TRAIN {info.day.label.toUpperCase()} TODAY</button>}
         </> : <>
           <div>
             <div className="eyebrow">{info.kind === 'finished' ? 'Program finished' : 'No plan in use'}</div>
@@ -129,8 +133,9 @@ function Today({ today }) {
 
       <RestTimer />
       {!anyLogged && (
-        <button className="btn2 outline" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>
-          Rest today instead{info.plan.type !== 'weekly' ? ' (plan pauses)' : ''}
+        <button className="btn2 outline" style={{ flex: 'none', padding: '12px 16px' }} onClick={() => s.toggleRestToday(today)}>
+          <div>{info.plan.type === 'weekly' ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#9a9a92', marginTop: 3 }}>{info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
         </button>
       )}
     </div>
