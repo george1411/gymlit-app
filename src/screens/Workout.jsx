@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical } from 'lucide-react';
+import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check } from 'lucide-react';
 import { useData, useUI } from '../store';
 import { Card, Back, Chev, CheckCircle, Bar, Seg, scalePoints, ptsStr, useDragSort } from '../ui';
 import { fmtLong, fmtMD, addDays } from '../dates';
@@ -36,7 +36,7 @@ function Today({ today }) {
         {info.kind === 'rest' ? <>
           <div><span className="badge grey">Rest · Day {info.dayNo}</span>
             <div className="h1x upper" style={{ marginTop: 12 }}>Rest Day</div>
-            <div className="sub" style={{ marginTop: 3 }}>{fmtLong(today)}</div></div>
+            <div className="sub" style={{ marginTop: 3 }}>{fmtLong(today)}</div><PlanLink plan={info.plan} /></div>
           <Card style={{ textAlign: 'center', padding: '28px 18px' }}>
             <Moon size={22} color="#888" />
             <div style={{ fontSize: 14, fontWeight: 700, marginTop: 8 }}>No workout today</div>
@@ -73,6 +73,7 @@ function Today({ today }) {
         <span className="badge">{info.day.label} · Day {info.dayNo}</span>
         <div className="h1x upper" style={{ fontSize: 25, marginTop: 12 }}>Today's Workout</div>
         <div className="sub" style={{ marginTop: 3 }}>{fmtLong(today)} · {doneCount} of {rows.length} done</div>
+        <PlanLink plan={info.plan} />
       </div>
       <Bar pct={rows.length ? doneCount / rows.length * 100 : 0} />
       <Card className="list">
@@ -93,6 +94,15 @@ function Today({ today }) {
         <button className="btn2 outline" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>Rest today instead</button>
       )}
     </div>
+  );
+}
+
+function PlanLink({ plan }) {
+  return (
+    <button className="flex" style={{ gap: 4, marginTop: 8, fontSize: 12, fontWeight: 600, color: '#a5b4fc' }}
+      onClick={() => { useUI.setState({ workoutView: 'plans' }); useUI.getState().nav({ openPlan: plan.id, openDay: null }); }}>
+      From plan: {plan.name} <Chev size={13} color="#a5b4fc" />
+    </button>
   );
 }
 
@@ -265,18 +275,62 @@ function Plans() {
         <div className="h1">Plans</div>
         <button className="iconbtn" onClick={() => nav({ sheet: 'plan' })} aria-label="New plan"><Plus size={20} strokeWidth={2.5} /></button>
       </div>
-      {s.plans.map(p => (
-        <Card key={p.id} className="compact" onClick={() => nav({ openPlan: p.id, openDay: null })} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div className="grow">
-            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{p.name}</div>
-            <div className="small" style={{ marginTop: 3 }}>{s.activePlanId === p.id ? <span style={{ color: '#4ade80', fontWeight: 600 }}>Active · </span> : null}{planMeta(p)}</div>
-          </div>
-          <span className="badge" style={{ fontSize: 10, letterSpacing: '.06em' }}>{TYPE_LABEL[p.type]}</span>
-          <Chev />
-        </Card>
-      ))}
+      <div className="note" style={{ marginTop: -6 }}>Your <b style={{ color: '#4ade80' }}>In use</b> plan decides what shows up in Today's workout.</div>
+      {[...s.plans].sort((a, b) => (b.id === s.activePlanId) - (a.id === s.activePlanId)).map(p => {
+        const active = s.activePlanId === p.id;
+        return (
+          <Card key={p.id} className="compact" onClick={() => nav({ openPlan: p.id, openDay: null })}
+            style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(74,222,128,0.35)' : undefined }}>
+            <div className="grow">
+              <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{p.name}</div>
+              <div className="small" style={{ marginTop: 3 }}>{planMeta(p)}</div>
+            </div>
+            {active
+              ? <span className="badge green" style={{ fontSize: 10, letterSpacing: '.06em' }}>IN USE</span>
+              : <span className="badge" style={{ fontSize: 10, letterSpacing: '.06em' }}>{TYPE_LABEL[p.type]}</span>}
+            <Chev />
+          </Card>
+        );
+      })}
       {s.plans.length === 0 && <div className="empty">No plans yet — tap + to create one.</div>}
     </div>
+  );
+}
+
+function PlanStatus({ plan, isActive, activeName, onUse }) {
+  const [confirming, setConfirming] = useState(false);
+  if (isActive) return (
+    <Card className="compact flex" style={{ display: 'flex', gap: 12, borderColor: 'rgba(74,222,128,0.35)', background: 'rgba(74,222,128,0.05)' }}>
+      <div className="check on" style={{ width: 24, height: 24 }}><Check size={13} strokeWidth={3} /></div>
+      <div className="grow">
+        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#4ade80' }}>In use</div>
+        <div style={{ fontSize: 11.5, color: '#888', marginTop: 2 }}>Today's workout comes from this plan.</div>
+      </div>
+    </Card>
+  );
+  return (
+    <Card className="compact">
+      {!confirming ? (
+        <div className="flex" style={{ gap: 14 }}>
+          <div className="grow">
+            <div style={{ fontSize: 13.5, fontWeight: 700 }}>Not in use</div>
+            <div style={{ fontSize: 11.5, color: '#888', marginTop: 2 }}>{activeName ? <>Today's workout currently comes from <b style={{ color: '#ccc' }}>{activeName}</b>.</> : 'No plan is in use yet.'}</div>
+          </div>
+          <button className="btn2 solid" style={{ flex: 'none', padding: '10px 16px' }} onClick={() => setConfirming(true)}>Use this plan</button>
+        </div>
+      ) : (
+        <div>
+          <div style={{ fontSize: 13.5, fontWeight: 700 }}>Start “{plan.name}” today?</div>
+          <div style={{ fontSize: 11.5, color: '#888', marginTop: 4, lineHeight: 1.45 }}>
+            Today's workout will switch to this plan, starting from its first day.{activeName ? ` “${activeName}” stops being used.` : ''} All your logged workouts stay saved.
+          </div>
+          <div className="btnrow" style={{ marginTop: 12 }}>
+            <button className="btn2 outline" onClick={() => setConfirming(false)}>Cancel</button>
+            <button className="btn2 solid" onClick={() => { onUse(); setConfirming(false); }}>Yes, start today</button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -298,9 +352,7 @@ function PlanEditor({ planId, today }) {
         <input className="title-input h1x" value={plan.name} onChange={e => s.patchPlan(plan.id, { name: e.target.value })} aria-label="Plan name" />
       </div>
 
-      {isActive
-        ? <div className="small" style={{ color: '#4ade80', fontWeight: 600, marginTop: -4 }}>Active plan · Day {info?.dayNo ?? 1}</div>
-        : <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => s.setActivePlan(plan.id)}>Set as active plan</button>}
+      <PlanStatus plan={plan} isActive={isActive} activeName={s.plans.find(p => p.id === s.activePlanId)?.name} onUse={() => s.setActivePlan(plan.id)} />
 
       <Card className="list">
         {plan.days.map((d, i) => (
