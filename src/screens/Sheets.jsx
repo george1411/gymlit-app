@@ -1,0 +1,303 @@
+import { useRef, useState } from 'react';
+import { Info, Download, Upload } from 'lucide-react';
+import { useData, useUI } from '../store';
+import { Sheet, Pills, Seg } from '../ui';
+import { calcGoals, fmt } from '../logic';
+
+export default function Sheets({ today }) {
+  const sheet = useUI(s => s.sheet);
+  if (!sheet) return null;
+  const C = { food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet }[sheet];
+  return C ? <C today={today} /> : null;
+}
+
+const close = () => history.back();
+
+/* ---------- Add food (AI or manual) ---------- */
+function FoodSheet({ today }) {
+  const s = useData();
+  const [meal, setMeal] = useState(() => { const h = new Date().getHours(); return h < 11 ? 'BREAKFAST' : h < 16 ? 'LUNCH' : h < 21 ? 'DINNER' : 'SNACKS'; });
+  const [mode, setMode] = useState(s.aiKey ? 'ai' : 'manual');
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+  const [m, setM] = useState({ name: '', qty: '', kcal: '', protein: '', carbs: '', fat: '' });
+
+  const addAI = async () => {
+    const t = text.trim();
+    if (!t || loading) return;
+    if (!s.aiKey) { setErr('Add your AI passcode in Settings first.'); return; }
+    if (!navigator.onLine) { setErr("You're offline — use Manual for now."); return; }
+    setLoading(true); setErr('');
+    try {
+      const r = await fetch('/api/parse-meal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-key': s.aiKey }, body: JSON.stringify({ text: t }) });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401) throw new Error('Wrong AI passcode — check Settings.');
+      if (!r.ok || !Array.isArray(data.items) || !data.items.length) throw new Error(data.error || "Couldn't understand that meal — try rephrasing.");
+      s.addMeals(today, data.items.map(it => ({
+        meal, name: String(it.name || 'Food'), qty: String(it.qty || '1 serving'),
+        kcal: Math.max(0, Math.round(+it.kcal || 0)), protein: Math.max(0, +it.protein || 0),
+        carbs: Math.max(0, +it.carbs || 0), fat: Math.max(0, +it.fat || 0)
+      })));
+      close();
+    } catch (e) {
+      setErr(e.message && !/fetch|JSON/i.test(e.message) ? e.message : "Couldn't understand that meal — try rephrasing.");
+      setLoading(false);
+    }
+  };
+  const addManual = () => {
+    if (!m.name.trim() || !(+m.kcal >= 0) || m.kcal === '') { setErr('Name and kcal are needed.'); return; }
+    s.addMeals(today, [{ meal, name: m.name.trim(), qty: m.qty.trim() || '1 serving', kcal: Math.round(+m.kcal), protein: +m.protein || 0, carbs: +m.carbs || 0, fat: +m.fat || 0 }]);
+    close();
+  };
+
+  return (
+    <Sheet title="Add food">
+      <div style={{ display: 'flex', gap: 6 }}>
+        {['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'].map(x => (
+          <button key={x} className={'pill-opt' + (meal === x ? ' on' : '')} style={{ flex: 1, padding: '8px 0', fontSize: 10, textAlign: 'center', borderRadius: 10 }} onClick={() => setMeal(x)}>{x === 'SNACKS' ? 'SNACK' : x}</button>
+        ))}
+      </div>
+      <Seg options={[['ai', 'Describe (AI)'], ['manual', 'Manual']]} value={mode} onChange={v => { setMode(v); setErr(''); }} />
+      {mode === 'ai' ? <>
+        <input className="field" autoFocus placeholder="Describe your meal — e.g. 3 boiled eggs" value={text}
+          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addAI(); }} />
+        {err && <div className="err">{err}</div>}
+        <button className="btn" disabled={loading || !text.trim()} onClick={addAI}>{loading ? 'Adding…' : 'Add food'}</button>
+      </> : <>
+        <input className="field" placeholder="Food name" value={m.name} onChange={e => setM({ ...m, name: e.target.value })} />
+        <div className="btnrow">
+          <input className="field" placeholder="Amount (e.g. 200 g)" value={m.qty} onChange={e => setM({ ...m, qty: e.target.value })} />
+          <input className="field" inputMode="numeric" placeholder="kcal" value={m.kcal} onChange={e => setM({ ...m, kcal: e.target.value })} style={{ width: 110, flexShrink: 0 }} />
+        </div>
+        <div className="btnrow">
+          {['protein', 'carbs', 'fat'].map(k => <input key={k} className="field" inputMode="decimal" placeholder={k + ' g'} value={m[k]} onChange={e => setM({ ...m, [k]: e.target.value.replace(',', '.') })} />)}
+        </div>
+        {err && <div className="err">{err}</div>}
+        <button className="btn" onClick={addManual}>Add food</button>
+      </>}
+    </Sheet>
+  );
+}
+
+/* ---------- Weight / steps ---------- */
+function WeightSheet({ today }) {
+  const s = useData();
+  const [v, setV] = useState('');
+  const [err, setErr] = useState('');
+  const save = () => {
+    const w = parseFloat(v.replace(',', '.'));
+    if (!w || w < 20 || w > 400) { setErr('Enter a weight between 20 and 400 kg.'); return; }
+    s.addWeight(today, Math.round(w * 10) / 10); close();
+  };
+  return (
+    <Sheet title="Log weight">
+      <input className="field" autoFocus inputMode="decimal" placeholder="Weight in kg" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+      {err && <div className="err">{err}</div>}
+      <button className="btn" onClick={save}>Log weight</button>
+    </Sheet>
+  );
+}
+
+function StepsSheet({ today }) {
+  const s = useData();
+  const [v, setV] = useState(s.steps[today] ? String(s.steps[today]) : '');
+  const save = () => { const n = parseInt(v.replace(/\D/g, ''), 10); if (n >= 0) { s.setSteps(today, n); close(); } };
+  return (
+    <Sheet title="Today's steps">
+      <div className="note">Copy today's total from your phone's step counter (e.g. Google Fit).</div>
+      <input className="field" autoFocus inputMode="numeric" placeholder="Steps" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+      <button className="btn" onClick={save}>Save steps</button>
+    </Sheet>
+  );
+}
+
+/* ---------- Plans ---------- */
+function NewPlanSheet() {
+  const s = useData();
+  const [name, setName] = useState('');
+  const [type, setType] = useState('weekly');
+  const types = [
+    ['weekly', 'Weekly template', '7 days, repeats every week'],
+    ['fixed', 'Fixed program', '30 days, day by day'],
+    ['split', 'Rotating split', 'A cycle like Push / Pull / Legs, ignores calendar']
+  ];
+  const create = () => {
+    if (!name.trim()) return;
+    const id = s.addPlan(name.trim(), type);
+    useUI.setState({ sheet: null, openPlan: id, openDay: null });
+  };
+  return (
+    <Sheet title="New plan">
+      <input className="field" autoFocus placeholder="Plan name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} />
+      {types.map(([t, label, desc]) => (
+        <button key={t} onClick={() => setType(t)} style={{
+          padding: '13px 14px', borderRadius: 12, transition: 'all .15s',
+          background: type === t ? 'rgba(129,140,248,0.12)' : '#0d0d0d',
+          border: '1px solid ' + (type === t ? 'rgba(129,140,248,0.5)' : 'rgba(255,255,255,0.08)')
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#a5b4fc' : '#f0f0f0' }}>{label}</div>
+          <div className="small" style={{ marginTop: 2 }}>{desc}</div>
+        </button>
+      ))}
+      <button className="btn" disabled={!name.trim()} onClick={create}>Create plan</button>
+    </Sheet>
+  );
+}
+
+function CopySheet() {
+  const s = useData();
+  const { openPlan, openDay } = useUI.getState();
+  const items = [
+    ...s.savedWorkouts.map(sw => ({ key: sw.id, title: sw.name, sub: `Saved workout · ${sw.ex.length} exercises`, ex: sw.ex })),
+    ...s.plans.flatMap(p => p.days.map((d, di) => ({ p, d, di })))
+      .filter(x => x.d.ex.length && !(x.p.id === openPlan && x.di === openDay))
+      .map(x => ({ key: x.p.id + x.di, title: x.d.label, sub: `${x.p.name} · ${x.d.ex.length} exercises`, ex: x.d.ex }))
+  ];
+  return (
+    <Sheet title="Copy a saved workout">
+      {!items.length && <div className="empty">Nothing to copy yet.</div>}
+      <div>
+        {items.map(it => (
+          <button key={it.key} style={{ display: 'block', width: '100%', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}
+            onClick={() => { s.patchDay(openPlan, openDay, { ex: it.ex.map(e => ({ ...e })), rest: false }); close(); }}>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{it.title}</div>
+            <div className="small" style={{ marginTop: 2 }}>{it.sub}</div>
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+function SaveSheet() {
+  const s = useData();
+  const { openPlan, openDay } = useUI.getState();
+  const day = s.plans.find(p => p.id === openPlan)?.days[openDay];
+  const [name, setName] = useState(day?.label || '');
+  if (!day) return null;
+  const save = () => { if (!name.trim()) return; s.saveWorkout(name.trim(), day.ex); close(); };
+  return (
+    <Sheet title="Save workout">
+      <div className="small">{day.ex.length} exercises from {day.label}</div>
+      <input className="field" autoFocus placeholder="Workout name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+      <button className="btn" onClick={save}>Save</button>
+    </Sheet>
+  );
+}
+
+/* ---------- Nutrition goals ---------- */
+function GoalsSheet() {
+  const s = useData();
+  const gi = s.goalInputs;
+  const set = p => s.setGoalInputs(p);
+  const [info, setInfo] = useState(false);
+  const [c, setC] = useState({ kcal: String(s.goals.kcal), protein: String(s.goals.protein), carbs: String(s.goals.carbs), fat: String(s.goals.fat) });
+  const p = calcGoals(gi);
+  const apply = () => {
+    s.setGoals(gi.mode === 'auto'
+      ? { kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat }
+      : { kcal: parseInt(c.kcal, 10) || s.goals.kcal, protein: parseInt(c.protein, 10) || s.goals.protein, carbs: parseInt(c.carbs, 10) || s.goals.carbs, fat: parseInt(c.fat, 10) || s.goals.fat });
+    close();
+  };
+  const Field = ({ label, k, val, onChange }) => (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <span className="fieldlabel">{label}</span>
+      <input className="field" inputMode="decimal" value={val} onChange={onChange} style={{ textAlign: 'center', padding: '11px 4px' }} />
+    </div>
+  );
+  return (
+    <Sheet title="Nutrition goals">
+      <Seg options={[['auto', 'Calculate for me'], ['custom', 'Set my own']]} value={gi.mode} onChange={v => set({ mode: v })} />
+      {gi.mode === 'auto' ? <>
+        <div className="btnrow">
+          {Field({ label: 'AGE', val: gi.age, onChange: e => set({ age: e.target.value }) })}
+          {Field({ label: 'HEIGHT (CM)', val: gi.height, onChange: e => set({ height: e.target.value }) })}
+          {Field({ label: 'WEIGHT (KG)', val: gi.weight, onChange: e => set({ weight: e.target.value }) })}
+        </div>
+        <div><span className="fieldlabel">SEX</span><Pills options={[['male', 'MALE'], ['female', 'FEMALE']]} value={gi.sex} onChange={v => set({ sex: v })} /></div>
+        <div><span className="fieldlabel">ACTIVITY LEVEL</span><Pills options={[['sedentary', 'SEDENTARY'], ['light', 'LIGHTLY ACTIVE'], ['moderate', 'MODERATELY ACTIVE'], ['very', 'VERY ACTIVE']]} value={gi.activity} onChange={v => set({ activity: v })} /></div>
+        <div><span className="fieldlabel">FITNESS GOAL</span><Pills options={[['lose', 'LOSE WEIGHT'], ['maintain', 'MAINTAIN'], ['gain', 'GAIN MUSCLE']]} value={gi.aim} onChange={v => set({ aim: v })} /></div>
+        <div style={{ background: '#0d0d0d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '12px 14px' }}>
+          <div className="between">
+            <span className="small">BMR {fmt(p.bmr)} → TDEE {fmt(p.tdee)} kcal</span>
+            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? '#a5b4fc' : '#888' }}><Info size={15} /></button>
+          </div>
+          {info && <div className="note" style={{ marginTop: 8 }}>
+            <b>BMR</b> is what your body burns at complete rest. <b>TDEE</b> adds your daily activity — it's roughly what you burn in a normal day. Your target is TDEE minus 500 to lose, plus 400 to gain.
+          </div>}
+          <div className="flex" style={{ gap: 0, marginTop: 10, justifyContent: 'space-between' }}>
+            {[['KCAL', fmt(p.kcal)], ['PROTEIN', p.protein + 'g'], ['CARBS', p.carbs + 'g'], ['FAT', p.fat + 'g']].map(([l, v]) => (
+              <div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 16, fontWeight: 800 }}>{v}</div><div className="colhead" style={{ marginTop: 2 }}>{l}</div></div>
+            ))}
+          </div>
+        </div>
+      </> : <>
+        <div className="btnrow">
+          {Field({ label: 'KCAL', val: c.kcal, onChange: e => setC({ ...c, kcal: e.target.value }) })}
+          {Field({ label: 'PROTEIN (G)', val: c.protein, onChange: e => setC({ ...c, protein: e.target.value }) })}
+        </div>
+        <div className="btnrow">
+          {Field({ label: 'CARBS (G)', val: c.carbs, onChange: e => setC({ ...c, carbs: e.target.value }) })}
+          {Field({ label: 'FAT (G)', val: c.fat, onChange: e => setC({ ...c, fat: e.target.value }) })}
+        </div>
+      </>}
+      <button className="btn" onClick={apply}>Apply goals</button>
+    </Sheet>
+  );
+}
+
+/* ---------- Settings & backup ---------- */
+function SettingsSheet({ today }) {
+  const s = useData();
+  const fileRef = useRef(null);
+  const [msg, setMsg] = useState('');
+  const doExport = () => {
+    const blob = new Blob([JSON.stringify(s.exportData())], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gymlit-backup-${today}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    setMsg('Backup downloaded.');
+  };
+  const doImport = async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      if (!confirm('Replace everything in the app with this backup?')) return;
+      s.importData(obj);
+      setMsg('Backup restored.');
+    } catch { setMsg("That file isn't a GymLit backup."); }
+    e.target.value = '';
+  };
+  const num = (k, v) => { const n = parseFloat(v); if (n > 0) s.setSettings({ [k]: n }); };
+  return (
+    <Sheet title="Settings">
+      <div><span className="fieldlabel">YOUR NAME</span><input className="field" value={s.name} onChange={e => s.setSettings({ name: e.target.value })} /></div>
+      <div className="btnrow">
+        <div style={{ flex: 1 }}><span className="fieldlabel">WEIGHT GOAL (KG)</span><input className="field" inputMode="decimal" defaultValue={s.weightGoal} onBlur={e => num('weightGoal', e.target.value)} /></div>
+        <div style={{ flex: 1 }}><span className="fieldlabel">DAILY STEPS GOAL</span><input className="field" inputMode="numeric" defaultValue={s.stepGoal} onBlur={e => num('stepGoal', e.target.value)} /></div>
+      </div>
+      <div>
+        <span className="fieldlabel">AI PASSCODE</span>
+        <input className="field" type="password" autoComplete="off" placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} />
+        <div className="note" style={{ marginTop: 6 }}>Unlocks "Describe (AI)" meal logging. Your data never leaves this phone — only the meal text is sent.</div>
+      </div>
+      <div className="hair" style={{ paddingTop: 14 }}>
+        <span className="fieldlabel">BACKUP</span>
+        <div className="note" style={{ marginBottom: 10 }}>Everything is stored only on this phone. Download a backup now and then, so you never lose your history.</div>
+        <div className="btnrow">
+          <button className="btn2 tint flex" style={{ justifyContent: 'center', gap: 6 }} onClick={doExport}><Download size={14} />Download backup</button>
+          <button className="btn2 outline flex" style={{ justifyContent: 'center', gap: 6 }} onClick={() => fileRef.current?.click()}><Upload size={14} />Restore</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
+        </div>
+        {msg && <div className="small" style={{ marginTop: 8, color: '#a5b4fc' }}>{msg}</div>}
+      </div>
+      <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => {
+        if (confirm('Erase ALL data in GymLit? This cannot be undone.')) { s.resetAll(); close(); }
+      }}>Erase all data</button>
+    </Sheet>
+  );
+}

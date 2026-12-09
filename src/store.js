@@ -1,0 +1,177 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { get, set, del } from 'idb-keyval';
+import { seedPlans } from './data';
+import { todayKey } from './dates';
+import { activePlan, splitIdxUntil } from './logic';
+
+// IndexedDB storage — survives app restarts, much roomier than localStorage.
+const idbStorage = {
+  getItem: async name => (await get(name)) ?? null,
+  setItem: (name, value) => set(name, value),
+  removeItem: name => del(name)
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export const initialData = () => {
+  const today = todayKey();
+  return {
+    version: 1,
+    name: 'George',
+    plans: seedPlans(),
+    activePlanId: 'ppl',
+    activeStart: today,
+    splitAnchor: { index: 0, date: today },
+    restMarks: {},
+    savedWorkouts: [],
+    logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
+    meals: {},     // { 'YYYY-MM-DD': [{ id, meal, name, qty, kcal, protein, carbs, fat }] }
+    water: {},     // { 'YYYY-MM-DD': n }
+    weights: [],   // [{ date, kg }]
+    steps: {},     // { 'YYYY-MM-DD': n }
+    goals: { kcal: 2500, protein: 150, carbs: 200, fat: 50 },
+    goalInputs: { mode: 'auto', age: '25', height: '178', weight: '71', sex: 'male', activity: 'moderate', aim: 'maintain' },
+    weightGoal: 64,
+    stepGoal: 10000,
+    waterGoal: 8,
+    aiKey: ''
+  };
+};
+
+const DATA_KEYS = Object.keys(initialData());
+
+export const useData = create(persist((setS, getS) => ({
+  ...initialData(),
+
+  // ---------- workout logging ----------
+  setSet: (date, meta, exName, nSets, i, patch) => setS(s => {
+    const log = s.logs[date] || { plan: meta.plan, label: meta.label, sets: {} };
+    const cur = (log.sets[exName] || []).slice();
+    while (cur.length < nSets) cur.push({ w: '', r: '', done: false });
+    cur[i] = { ...cur[i], ...patch };
+    return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, sets: { ...log.sets, [exName]: cur } } } };
+  }),
+
+  // keeps split-cycle computation cheap: move anchor to today
+  rollover: today => setS(s => {
+    const plan = activePlan(s);
+    if (!plan || plan.type !== 'split' || !s.splitAnchor || s.splitAnchor.date >= today) return {};
+    return { splitAnchor: { index: splitIdxUntil(s, plan, today), date: today } };
+  }),
+
+  toggleRestToday: today => setS(s => {
+    const restMarks = { ...s.restMarks };
+    if (restMarks[today]) delete restMarks[today]; else restMarks[today] = true;
+    return { restMarks };
+  }),
+
+  // ---------- plans ----------
+  setActivePlan: id => setS(() => {
+    const today = todayKey();
+    return { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today } };
+  }),
+  addPlan: (name, type) => {
+    const days = type === 'weekly'
+      ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(l => ({ label: l, rest: false, ex: [] }))
+      : type === 'fixed' ? Array.from({ length: 30 }, (_, i) => ({ label: 'Day ' + (i + 1), rest: false, ex: [] }))
+      : ['Day A', 'Day B', 'Day C'].map(l => ({ label: l, rest: false, ex: [] }));
+    const id = uid();
+    setS(s => ({ plans: s.plans.concat([{ id, name, type, days }]) }));
+    return id;
+  },
+  patchPlan: (id, patch) => setS(s => ({ plans: s.plans.map(p => p.id === id ? { ...p, ...patch } : p) })),
+  deletePlan: id => setS(s => ({
+    plans: s.plans.filter(p => p.id !== id),
+    activePlanId: s.activePlanId === id ? null : s.activePlanId
+  })),
+  patchDay: (id, di, patch) => setS(s => ({
+    plans: s.plans.map(p => {
+      if (p.id !== id) return p;
+      const days = p.days.slice();
+      days[di] = { ...days[di], ...patch };
+      return { ...p, days };
+    })
+  })),
+  addSplitDay: id => setS(s => ({
+    plans: s.plans.map(p => p.id === id ? { ...p, days: p.days.concat([{ label: 'Day ' + String.fromCharCode(65 + p.days.length), rest: false, ex: [] }]) } : p)
+  })),
+  removeDay: (id, di) => setS(s => ({
+    plans: s.plans.map(p => p.id === id ? { ...p, days: p.days.filter((_, j) => j !== di) } : p)
+  })),
+  saveWorkout: (name, ex) => setS(s => ({ savedWorkouts: s.savedWorkouts.concat([{ id: uid(), name, ex: ex.map(e => ({ ...e })) }]) })),
+
+  // ---------- nutrition ----------
+  addMeals: (date, items) => setS(s => ({
+    meals: { ...s.meals, [date]: (s.meals[date] || []).concat(items.map(it => ({ id: uid(), ...it }))) }
+  })),
+  removeMeal: (date, id) => setS(s => ({ meals: { ...s.meals, [date]: (s.meals[date] || []).filter(m => m.id !== id) } })),
+  setWater: (date, n) => setS(s => ({ water: { ...s.water, [date]: n } })),
+  setGoals: goals => setS({ goals }),
+  setGoalInputs: patch => setS(s => ({ goalInputs: { ...s.goalInputs, ...patch } })),
+
+  // ---------- body ----------
+  addWeight: (date, kg) => setS(s => ({
+    weights: s.weights.filter(w => w.date !== date).concat([{ date, kg }]).sort((a, b) => (a.date < b.date ? -1 : 1))
+  })),
+  setSteps: (date, n) => setS(s => ({ steps: { ...s.steps, [date]: n } })),
+
+  // ---------- settings / backup ----------
+  setSettings: patch => setS(patch),
+  exportData: () => { const s = getS(); return Object.fromEntries(DATA_KEYS.map(k => [k, s[k]])); },
+  importData: obj => {
+    if (!obj || typeof obj !== 'object' || !Array.isArray(obj.plans)) throw new Error('Not a GymLit backup');
+    const base = initialData();
+    setS(Object.fromEntries(DATA_KEYS.map(k => [k, obj[k] ?? base[k]])));
+  },
+  resetAll: () => setS(initialData())
+}), {
+  name: 'gymlit',
+  storage: createJSONStorage(() => idbStorage),
+  partialize: s => Object.fromEntries(DATA_KEYS.map(k => [k, s[k]]))
+}));
+
+// ---------- UI / navigation (not persisted) ----------
+// Every "deeper" view pushes a history entry so Android's back gesture closes it.
+export const useUI = create((setS, getS) => ({
+  tab: 'home',
+  workoutView: 'today',
+  openEx: null,        // exercise name
+  exFrom: null,        // 'workout' | 'progress'
+  openPlan: null,      // plan id
+  openDay: null,       // day index
+  strengthOpen: false,
+  sheet: null,         // 'food' | 'weight' | 'plan' | 'copy' | 'save' | 'goals' | 'steps' | 'settings'
+  calSel: null,        // selected date key in schedule
+  rest: { start: null, acc: 0 },
+
+  nav: patch => { history.pushState({ gl: 1 }, ''); setS(patch); },
+  back: () => history.back(),
+  popOne: () => {
+    const s = getS();
+    if (s.sheet) setS({ sheet: null });
+    else if (s.openEx) setS({ openEx: null });
+    else if (s.openDay != null) setS({ openDay: null });
+    else if (s.openPlan) setS({ openPlan: null });
+    else if (s.strengthOpen) setS({ strengthOpen: false });
+    else if (s.tab !== 'home') setS({ tab: 'home' });
+  },
+  setTab: t => {
+    const s = getS();
+    if (t === s.tab && !s.openEx && s.openDay == null && !s.openPlan && !s.strengthOpen) { window.scrollTo(0, 0); return; }
+    if (s.tab === 'home' && t !== 'home') history.pushState({ gl: 1 }, '');
+    setS({ tab: t, openEx: null, openPlan: null, openDay: null, strengthOpen: false, sheet: null, calSel: null });
+    window.scrollTo(0, 0);
+  },
+
+  // rest timer counts up; stored as timestamps so it stays right while the app is in the background
+  restToggle: () => setS(s => s.rest.start
+    ? { rest: { start: null, acc: s.rest.acc + (Date.now() - s.rest.start) / 1000 } }
+    : { rest: { start: Date.now(), acc: s.rest.acc } }),
+  restReset: () => setS({ rest: { start: null, acc: 0 } }),
+  restRestart: () => setS({ rest: { start: Date.now(), acc: 0 } })
+}));
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => useUI.getState().popOne());
+}
