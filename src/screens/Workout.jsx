@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Clock, Play, Pause, RotateCcw, Moon, Plus, X } from 'lucide-react';
+import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical } from 'lucide-react';
 import { useData, useUI } from '../store';
-import { Card, Back, Chev, CheckCircle, Bar, Seg, scalePoints, ptsStr } from '../ui';
+import { Card, Back, Chev, CheckCircle, Bar, Seg, scalePoints, ptsStr, useDragSort } from '../ui';
 import { fmtLong, fmtMD, addDays } from '../dates';
 import { dayInfo, dayTitle, exerciseHistory, fmtKg } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, planMeta } from '../data';
@@ -355,6 +355,12 @@ function DayEditor({ planId, di }) {
   const [custom, setCustom] = useState('');
   const plan = s.plans.find(p => p.id === planId);
   const day = plan?.days[di];
+  const sort = useDragSort(day?.ex.length || 0, (from, to) => {
+    const ex = day.ex.slice();
+    const [moved] = ex.splice(from, 1);
+    ex.splice(to, 0, moved);
+    s.patchDay(plan.id, di, { ex });
+  });
   if (!day) return null;
   const patchDay = p => s.patchDay(plan.id, di, p);
   const patchEx = (ei, p) => { const ex = day.ex.slice(); ex[ei] = { ...ex[ei], ...p }; patchDay({ ex }); };
@@ -386,9 +392,12 @@ function DayEditor({ planId, di }) {
       ) : <>
         <Card style={{ padding: '6px 18px' }}>
           {day.ex.map((e, ei) => (
-            <div key={ei} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+            <div key={ei} ref={sort.ref(ei)} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', ...sort.style(ei) }}>
               <div className="between">
-                <span className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{e.name}</span>
+                <div className="flex grow" style={{ gap: 6 }}>
+                  <button {...sort.handle(ei)} className="grip" style={{ ...sort.handle(ei).style, color: sort.dragging === ei ? '#a5b4fc' : '#555' }}><GripVertical size={16} /></button>
+                  <span className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{e.name}</span>
+                </div>
                 <button className="xbtn" onClick={() => patchDay({ ex: day.ex.filter((_, j) => j !== ei) })} aria-label="Remove"><X size={14} /></button>
               </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>

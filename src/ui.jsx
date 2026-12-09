@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { todayKey } from './dates';
 
@@ -96,3 +96,76 @@ export function scalePoints(vals, w, h, padX, padY, lo, hi) {
   }));
 }
 export const ptsStr = pts => pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+
+/**
+ * Touch-friendly drag-to-reorder for a vertical list.
+ * const sort = useDragSort(items.length, (from, to) => ...);
+ * <div ref={sort.ref(i)} style={sort.style(i)}> … <button {...sort.handle(i)}>⋮⋮</button>
+ */
+export function useDragSort(count, onMove) {
+  const [drag, setDrag] = useState(null); // { from, to, dy, h }
+  const els = useRef([]);
+  const d = useRef(null);
+
+  const recompute = () => {
+    const st = d.current;
+    if (!st) return;
+    const dy = st.pointerY - st.startY + (window.scrollY - st.startScroll);
+    const center = st.rects[st.from].top + st.h / 2 + dy;
+    let to = 0;
+    st.rects.forEach((r, i) => { if (i !== st.from && r.top + r.height / 2 < center) to++; });
+    st.to = to;
+    setDrag({ from: st.from, to, dy, h: st.h });
+  };
+
+  const loop = () => {
+    const st = d.current;
+    if (!st) return;
+    const bottomZone = window.innerHeight - 150; // keep clear of the tab bar
+    if (st.pointerY < 90) window.scrollBy(0, -Math.ceil((90 - st.pointerY) / 6));
+    else if (st.pointerY > bottomZone) window.scrollBy(0, Math.ceil((st.pointerY - bottomZone) / 6));
+    recompute();
+    st.raf = requestAnimationFrame(loop);
+  };
+
+  const end = () => {
+    const st = d.current;
+    if (!st) return;
+    cancelAnimationFrame(st.raf);
+    d.current = null;
+    document.body.style.userSelect = '';
+    setDrag(null);
+    if (st.to !== st.from) onMove(st.from, st.to);
+  };
+
+  const handle = i => ({
+    style: { touchAction: 'none', cursor: 'grab' },
+    'aria-label': 'Drag to reorder',
+    onPointerDown: e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const rects = els.current.slice(0, count).map(el => el.getBoundingClientRect());
+      d.current = { from: i, to: i, startY: e.clientY, pointerY: e.clientY, startScroll: window.scrollY, rects, h: rects[i].height };
+      document.body.style.userSelect = 'none';
+      if (navigator.vibrate) navigator.vibrate(12);
+      setDrag({ from: i, to: i, dy: 0, h: rects[i].height });
+      d.current.raf = requestAnimationFrame(loop);
+    },
+    onPointerMove: e => { if (d.current) d.current.pointerY = e.clientY; },
+    onPointerUp: end,
+    onPointerCancel: end
+  });
+
+  const style = i => {
+    if (!drag) return {};
+    const { from, to, dy, h } = drag;
+    if (i === from) return { transform: `translateY(${dy}px)`, position: 'relative', zIndex: 5, background: '#1a1a1a', borderRadius: 12, boxShadow: '0 10px 28px rgba(0,0,0,.6)', margin: '0 -10px', paddingLeft: 10, paddingRight: 10 };
+    let shift = 0;
+    if (from < to && i > from && i <= to) shift = -h;
+    if (to < from && i >= to && i < from) shift = h;
+    return { transform: `translateY(${shift}px)`, transition: 'transform .18s ease' };
+  };
+
+  return { handle, style, ref: i => el => { els.current[i] = el; }, dragging: drag?.from ?? null };
+}
