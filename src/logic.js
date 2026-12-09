@@ -143,8 +143,9 @@ export function todayRows(s, today, info) {
   const rows = [...info.day.ex, ...extras].map((e, i) => {
     const sets = log?.sets[e.name] || [];
     const need = e.extra ? sets.length : (parseInt(e.sets, 10) || 3);
-    const nDone = sets.filter(x => x.done).length;
-    return { e, i, need, nDone, done: nDone >= need, sets };
+    // a set counts only when both KG and REPS are filled in
+    const nDone = sets.filter(x => String(x.w ?? '').trim() !== '' && String(x.r ?? '').trim() !== '').length;
+    return { e, i, need, nDone, done: need > 0 && nDone >= need, sets };
   });
   const current = rows.find(r => !r.done) || null;
   return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan.name, label: info.day.label } };

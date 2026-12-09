@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check, Info } from 'lucide-react';
 import { useData, useUI } from '../store';
-import { Card, Back, Chev, CheckCircle, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
+import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
 import { fmtLong, fmtMD, addDays, fmtShort } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta } from '../data';
@@ -25,11 +25,6 @@ function WorkoutSeg() {
 }
 
 /* ---------------- Today ---------------- */
-function fillSet(cur, prev, target) {
-  const w = cur.w !== '' ? cur.w : (prev?.w || target?.kg || '');
-  const r = cur.r !== '' ? cur.r : (/^\d+$/.test(target?.reps || '') ? target.reps : '');
-  return { ...cur, w, r, done: true };
-}
 
 function Today({ today }) {
   const s = useData();
@@ -69,19 +64,6 @@ function Today({ today }) {
   const openName = rows.some(r => r.e.name === expandEx) ? expandEx : current?.e.name;
   const log = s.logs[today];
   const anyLogged = Object.values(log?.sets || {}).some(a => a.some(x => x.done));
-
-  const quick = (row, ev) => {
-    ev.stopPropagation();
-    const cur = log?.sets[row.e.name] || [];
-    if (row.done) { s.setSets(today, meta, row.e.name, cur.map(x => ({ ...x, done: false }))); return; }
-    const arr = [];
-    for (let i = 0; i < row.need; i++) {
-      const c = cur[i] || { w: '', r: '', done: false };
-      arr.push(c.done ? c : fillSet(c, arr[i - 1], row.e));
-    }
-    s.setSets(today, meta, row.e.name, arr);
-    if (navigator.vibrate) navigator.vibrate(15);
-  };
 
   let totalSets = 0, volume = 0;
   Object.values(log?.sets || {}).forEach(a => a.forEach(x => { if (x.done) { totalSets++; volume += (parseFloat(x.w) || 0) * (parseInt(x.r, 10) || 0); } }));
@@ -125,11 +107,11 @@ function Today({ today }) {
                 <div className="rowtitle" style={{ color: row.done ? '#8a8a82' : '#f4f4f0' }}>{row.e.name}</div>
                 <div className="rowsub" style={{ color: row.done ? '#6d6d66' : '#9a9a92' }}>{row.e.extra ? 'Logged today · no longer in plan' : `${row.e.sets} × ${row.e.reps}${row.e.kg ? ' · ' + row.e.kg + ' kg' : ''}`}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} sets` : ''}</div>
               </div>
-              <CheckCircle on={row.done} onClick={ev => quick(row, ev)} />
+              <StatusTick on={row.done} />
             </div>
           ))}
       </div>
-      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Tick a set as you finish it, or tap ✓ on a row to log it all at your target.</div>}
+      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled.</div>}
 
       <RestTimer />
       {!anyLogged && (
@@ -142,44 +124,58 @@ function Today({ today }) {
   );
 }
 
+const filled = x => String(x.w).trim() !== '' && String(x.r).trim() !== '';
+
+/** The exercise's tick: shows on its own once every KG and REPS box is filled. Not a button. */
+function StatusTick({ on }) {
+  return <div className={'check' + (on ? ' on' : '')} role="img" aria-label={on ? 'Exercise complete' : 'Not complete yet'}><Check size={13} strokeWidth={3.5} /></div>;
+}
+
 function ExpandedRow({ row, today, meta }) {
   const s = useData();
   const { e, i, need } = row;
   const sets = Array.from({ length: need }, (_, k) => row.sets[k] || { w: '', r: '', done: false });
-  const active = sets.findIndex(x => !x.done);
-  const patch = (k, p) => s.setSet(today, meta, e.name, need, k, p);
-  const toggle = k => {
-    const cur = sets[k];
-    if (!cur.done) {
-      patch(k, fillSet(cur, sets[k - 1], e));
+  const active = sets.findIndex(x => !filled(x));
+  const box = useRef(null);
+  // keep this exercise open while typing; once it's complete and you leave its boxes, move on to the next one
+  const onFocus = () => useUI.setState({ expandEx: e.name });
+  const onBlur = () => setTimeout(() => {
+    if (box.current && box.current.contains(document.activeElement)) return;
+    const cur = useData.getState().logs[today]?.sets[e.name] || [];
+    const complete = Array.from({ length: need }, (_, k) => cur[k] || {}).every(x => filled({ w: x.w ?? '', r: x.r ?? '' }));
+    if (complete && useUI.getState().expandEx === e.name) useUI.setState({ expandEx: null });
+  }, 250);
+  const patch = (k, p) => {
+    const was = filled(sets[k]);
+    const next = { ...sets[k], ...p };
+    const now = filled(next);
+    s.setSet(today, meta, e.name, need, k, { ...p, done: now });
+    if (now && !was) {                         // a set just got both numbers: start the rest timer
       useUI.getState().restRestart();
       if (navigator.vibrate) navigator.vibrate(15);
-    } else patch(k, { done: false });
+    }
   };
   return (
-    <div style={{ padding: 14, background: 'rgba(212,255,58,0.06)', borderBottom: '1px solid #222220' }}>
+    <div ref={box} style={{ padding: 14, background: 'rgba(212,255,58,0.06)', borderBottom: '1px solid #222220' }}>
       <div className="flex" style={{ gap: 12 }}>
         <span className="rownum" style={{ color: '#d4ff3a' }}>{String(i + 1).padStart(2, '0')}</span>
         <div className="grow">
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{row.done ? 'DONE' : `NOW · SET ${active + 1} OF ${need}`}</div>
+          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{active === -1 ? 'DONE' : `NOW · SET ${active + 1} OF ${need}`}</div>
           <div style={{ fontSize: 17, fontWeight: 800, marginTop: 2 }}>{e.name}</div>
         </div>
         <button className="linkbtn" onClick={() => useUI.getState().nav({ openEx: e.name, exFrom: 'workout' })}>History ›</button>
+        <StatusTick on={active === -1} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '34px minmax(0,1fr) minmax(0,1fr) 40px', gap: 8, alignItems: 'center', marginTop: 12 }}>
-        <span className="colhead">SET</span><span className="colhead" style={{ textAlign: 'center' }}>KG</span><span className="colhead" style={{ textAlign: 'center' }}>REPS</span><span />
+      <div style={{ display: 'grid', gridTemplateColumns: '34px minmax(0,1fr) minmax(0,1fr)', gap: 8, alignItems: 'center', marginTop: 12 }}>
+        <span className="colhead">SET</span><span className="colhead" style={{ textAlign: 'center' }}>KG</span><span className="colhead" style={{ textAlign: 'center' }}>REPS</span>
         {sets.map((st, k) => [
-          <span key={'n' + k} className="cond" style={{ fontSize: 20, color: st.done ? '#6d6d66' : k === active ? '#d4ff3a' : '#9a9a92' }}>{k + 1}</span>,
+          <span key={'n' + k} className="cond" style={{ fontSize: 20, color: filled(st) ? '#d4ff3a' : k === active ? '#f4f4f0' : '#6d6d66' }}>{k + 1}</span>,
           <input key={'w' + k} className="input num" inputMode="decimal" placeholder={e.kg || '–'} value={st.w} aria-label={`Set ${k + 1} kg`}
-            style={{ color: st.done ? '#8a8a82' : '#f4f4f0', borderColor: k === active ? 'rgba(212,255,58,0.5)' : undefined }}
-            onChange={ev => patch(k, { w: ev.target.value.replace(',', '.') })} />,
+            style={{ borderColor: k === active ? 'rgba(212,255,58,0.5)' : undefined }}
+            onFocus={onFocus} onBlur={onBlur} onChange={ev => patch(k, { w: ev.target.value.replace(',', '.') })} />,
           <input key={'r' + k} className="input num" inputMode="numeric" placeholder={e.reps || '–'} value={st.r} aria-label={`Set ${k + 1} reps`}
-            style={{ color: st.done ? '#8a8a82' : '#f4f4f0', borderColor: k === active ? 'rgba(212,255,58,0.5)' : undefined }}
-            onChange={ev => patch(k, { r: ev.target.value })} />,
-          <button key={'c' + k} aria-label={st.done ? `Undo set ${k + 1}` : `Finish set ${k + 1}`} onClick={() => toggle(k)}
-            style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: st.done ? '#d4ff3a' : 'transparent', border: '2px solid ' + (st.done ? '#d4ff3a' : '#33332e'), color: '#0b0b0b', transition: 'all .15s' }}>
-            <Check size={15} strokeWidth={3.5} />
-          </button>
+            style={{ borderColor: k === active ? 'rgba(212,255,58,0.5)' : undefined }}
+            onFocus={onFocus} onBlur={onBlur} onChange={ev => patch(k, { r: ev.target.value })} />
         ])}
       </div>
     </div>
