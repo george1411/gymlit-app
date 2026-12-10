@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload, X, Camera } from 'lucide-react';
+import { Info, Download, Upload, X } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt } from '../logic';
 import { Glasses } from './Nutrition';
 import { syncSteps, connectGoogle } from '../googleSteps';
-import { shrinkPhoto } from '../photo';
 
 export default function Sheets({ today }) {
   const sheet = useUI(s => s.sheet);
@@ -20,18 +19,12 @@ const close = () => history.back();
 function FoodSheet({ today }) {
   const s = useData();
   const [meal, setMeal] = useState(() => { const h = new Date().getHours(); return h < 11 ? 'BREAKFAST' : h < 16 ? 'LUNCH' : h < 21 ? 'DINNER' : 'SNACKS'; });
-  const [mode, setMode] = useState(s.aiKey ? 'ai' : 'manual');
+  const [mode, setMode] = useState(s.aiKey || useUI.getState().sheetData?.photo ? 'ai' : 'manual');
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [m, setM] = useState({ name: '', qty: '', kcal: '', protein: '', carbs: '', fat: '' });
   const [photo, setPhoto] = useState(() => useUI.getState().sheetData?.photo || null);
-  const fileRef = useRef(null);
-  const pick = async e => {
-    const f = e.target.files?.[0]; e.target.value = '';
-    if (!f) return;
-    try { setPhoto(await shrinkPhoto(f)); setErr(''); } catch { setErr('That photo could not be opened — try another.'); }
-  };
 
   const addAI = async () => {
     const t = text.trim();
@@ -70,14 +63,11 @@ function FoodSheet({ today }) {
       </div>
       <Seg options={[['ai', 'AI'], ['manual', 'Manual']]} value={mode} onChange={v => { setMode(v); setErr(''); }} />
       {mode === 'ai' ? <>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
-        {photo
-          ? <div className="photoprev">
-              <img src={photo} alt="Your meal" />
-              <button className="xbtn" aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={14} /></button>
-            </div>
-          : <button className="photobtn" onClick={() => fileRef.current?.click()}><Camera size={18} />Take or choose a photo</button>}
-        <input className="field" autoFocus={!photo} placeholder={photo ? 'Add details (optional) — e.g. about 200 g rice' : 'Or describe it — e.g. 3 boiled eggs'} value={text}
+        {photo && <div className="photoprev">
+          <img src={photo} alt="Your meal" />
+          <button className="xbtn" aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={14} /></button>
+        </div>}
+        <input className="field" autoFocus={!photo} placeholder={photo ? 'Add details (optional) — e.g. about 200 g rice' : 'Describe your meal — e.g. 3 boiled eggs'} value={text}
           onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addAI(); }} />
         {err && <div className="err">{err}</div>}
         <button className="btn" disabled={loading || (!text.trim() && !photo)} onClick={addAI}>{loading ? (photo ? 'Looking at your photo…' : 'Adding…') : 'Add food'}</button>

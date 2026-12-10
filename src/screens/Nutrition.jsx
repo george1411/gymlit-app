@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { SlidersHorizontal, Plus, Sparkles, Camera } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { SlidersHorizontal, Plus, Sparkles, Camera, Image as ImageIcon } from 'lucide-react';
 import { shrinkPhoto } from '../photo';
 import { useData, useUI } from '../store';
 import { Bar, Chev } from '../ui';
@@ -59,7 +59,14 @@ export function WaterCard({ today }) {
 export default function Nutrition({ today }) {
   const s = useData();
   const { nav } = useUI.getState();
-  const camRef = useRef(null);
+  const camRef = useRef(null), galRef = useRef(null);
+  const [photoMenu, setPhotoMenu] = useState(false);
+  const onPhoto = async e => {
+    const f = e.target.files?.[0]; e.target.value = ''; setPhotoMenu(false);
+    if (!f) return;
+    let photo = null; try { photo = await shrinkPhoto(f); } catch {}
+    nav({ sheet: 'food', sheetData: photo ? { photo } : null });
+  };
   const items = s.meals[today] || [];
   const eaten = sumMeals(items);
   const g = s.goals;
@@ -94,12 +101,13 @@ export default function Nutrition({ today }) {
 
       <WaterCard today={today} />
 
+      <div style={{ position: 'relative' }}>
       <div className="flex" style={{ gap: 8, padding: '8px 8px 8px 16px', borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)' }}>
         <button className="flex grow" onClick={() => nav({ sheet: 'food' })} style={{ gap: 12, minWidth: 0, padding: '6px 0' }}>
           <Sparkles size={18} color="#d4ff3a" style={{ flexShrink: 0 }} />
           <span className="grow ellipsis" style={{ fontSize: 14, color: '#9a9a92', textAlign: 'left' }}>Describe a meal</span>
         </button>
-        <button onClick={() => camRef.current?.click()} aria-label="Add food from a photo"
+        <button onClick={() => setPhotoMenu(x => !x)} aria-label="Add food from a photo"
           style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', border: '1px solid rgba(212,255,58,0.45)', color: '#d4ff3a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Camera size={18} />
         </button>
@@ -107,12 +115,16 @@ export default function Nutrition({ today }) {
           style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', background: '#d4ff3a', color: '#0b0b0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Plus size={17} strokeWidth={3} />
         </button>
-        <input ref={camRef} type="file" accept="image/*" hidden onChange={async e => {
-          const f = e.target.files?.[0]; e.target.value = '';
-          if (!f) return;
-          let photo = null; try { photo = await shrinkPhoto(f); } catch {}
-          nav({ sheet: 'food', sheetData: photo ? { photo } : null });
-        }} />
+        <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
+        <input ref={galRef} type="file" accept="image/*" hidden onChange={onPhoto} />
+      </div>
+        {photoMenu && <>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 20 }} onClick={() => setPhotoMenu(false)} />
+          <div className="photomenu">
+            <button onClick={() => camRef.current?.click()}><Camera size={18} />Take photo</button>
+            <button onClick={() => galRef.current?.click()}><ImageIcon size={18} />Choose from gallery</button>
+          </div>
+        </>}
       </div>
 
       {!items.length && <div className="empty">Nothing logged yet today.</div>}
