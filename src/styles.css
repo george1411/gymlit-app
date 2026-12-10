@@ -11,7 +11,7 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 ::-webkit-scrollbar { width: 0; height: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 input { font: inherit; }
-input::placeholder { color: #6d6d66; }
+input::placeholder { color: #4a4a44; }
 
 .screen { padding: calc(env(safe-area-inset-top) + 22px) 18px calc(112px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; max-width: 520px; margin: 0 auto; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } }
