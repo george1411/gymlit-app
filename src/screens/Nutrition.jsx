@@ -94,16 +94,18 @@ export default function Nutrition({ today }) {
 
       <WaterCard today={today} />
 
-      <div className="flex" style={{ gap: 8 }}>
-        <button className="flex grow" onClick={() => nav({ sheet: 'food' })}
-          style={{ gap: 12, padding: '14px 16px', borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)', minWidth: 0 }}>
+      <div className="flex" style={{ gap: 8, padding: '8px 8px 8px 16px', borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)' }}>
+        <button className="flex grow" onClick={() => nav({ sheet: 'food' })} style={{ gap: 12, minWidth: 0, padding: '6px 0' }}>
           <Sparkles size={18} color="#d4ff3a" style={{ flexShrink: 0 }} />
-          <span className="grow ellipsis" style={{ fontSize: 14, color: '#9a9a92', textAlign: 'left' }}>Describe a meal — “3 eggs and toast”</span>
-          <span style={{ width: 34, height: 34, flexShrink: 0, borderRadius: '50%', background: '#d4ff3a', color: '#0b0b0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={16} strokeWidth={3} /></span>
+          <span className="grow ellipsis" style={{ fontSize: 14, color: '#9a9a92', textAlign: 'left' }}>Describe a meal</span>
         </button>
         <button onClick={() => camRef.current?.click()} aria-label="Add food from a photo"
-          style={{ width: 62, flexShrink: 0, borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)', color: '#d4ff3a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Camera size={22} />
+          style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', border: '1px solid rgba(212,255,58,0.45)', color: '#d4ff3a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Camera size={18} />
+        </button>
+        <button onClick={() => nav({ sheet: 'food' })} aria-label="Add food"
+          style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', background: '#d4ff3a', color: '#0b0b0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Plus size={17} strokeWidth={3} />
         </button>
         <input ref={camRef} type="file" accept="image/*" hidden onChange={async e => {
           const f = e.target.files?.[0]; e.target.value = '';
