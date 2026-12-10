@@ -1,4 +1,6 @@
-import { SlidersHorizontal, Plus, Sparkles } from 'lucide-react';
+import { useRef } from 'react';
+import { SlidersHorizontal, Plus, Sparkles, Camera } from 'lucide-react';
+import { shrinkPhoto } from '../photo';
 import { useData, useUI } from '../store';
 import { Bar, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS } from '../dates';
@@ -57,6 +59,7 @@ export function WaterCard({ today }) {
 export default function Nutrition({ today }) {
   const s = useData();
   const { nav } = useUI.getState();
+  const camRef = useRef(null);
   const items = s.meals[today] || [];
   const eaten = sumMeals(items);
   const g = s.goals;
@@ -91,12 +94,24 @@ export default function Nutrition({ today }) {
 
       <WaterCard today={today} />
 
-      <button className="flex" onClick={() => nav({ sheet: 'food' })}
-        style={{ gap: 12, padding: '14px 16px', borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)', width: '100%' }}>
-        <Sparkles size={18} color="#d4ff3a" />
-        <span className="grow" style={{ fontSize: 14, color: '#9a9a92', textAlign: 'left' }}>Describe a meal — “3 eggs and toast”</span>
-        <span style={{ width: 34, height: 34, borderRadius: '50%', background: '#d4ff3a', color: '#0b0b0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={16} strokeWidth={3} /></span>
-      </button>
+      <div className="flex" style={{ gap: 8 }}>
+        <button className="flex grow" onClick={() => nav({ sheet: 'food' })}
+          style={{ gap: 12, padding: '14px 16px', borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)', minWidth: 0 }}>
+          <Sparkles size={18} color="#d4ff3a" style={{ flexShrink: 0 }} />
+          <span className="grow ellipsis" style={{ fontSize: 14, color: '#9a9a92', textAlign: 'left' }}>Describe a meal — “3 eggs and toast”</span>
+          <span style={{ width: 34, height: 34, flexShrink: 0, borderRadius: '50%', background: '#d4ff3a', color: '#0b0b0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={16} strokeWidth={3} /></span>
+        </button>
+        <button onClick={() => camRef.current?.click()} aria-label="Add food from a photo"
+          style={{ width: 62, flexShrink: 0, borderRadius: 16, background: '#161614', border: '1px solid rgba(212,255,58,0.35)', color: '#d4ff3a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Camera size={22} />
+        </button>
+        <input ref={camRef} type="file" accept="image/*" hidden onChange={async e => {
+          const f = e.target.files?.[0]; e.target.value = '';
+          if (!f) return;
+          let photo = null; try { photo = await shrinkPhoto(f); } catch {}
+          nav({ sheet: 'food', sheetData: photo ? { photo } : null });
+        }} />
+      </div>
 
       {!items.length && <div className="empty">Nothing logged yet today.</div>}
       {MEALS.map(meal => {
