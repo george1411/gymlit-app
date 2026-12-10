@@ -69,7 +69,8 @@ input::placeholder { color: #6d6d66; }
 
 .input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 0; color: var(--text); font-family: var(--cond); font-size: 20px; font-weight: 700; text-align: center; outline: none; transition: border-color .15s; }
 .input.sm { border-radius: 8px; padding: 6px 0; font-size: 17px; }
-.input:focus, .field:focus { border-color: rgba(212,255,58,0.5); }
+.input:focus { border-color: #4a4a44; }
+.field:focus { border-color: rgba(212,255,58,0.5); }
 .field { width: 100%; background: #0b0b0b; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 13px 14px; color: var(--text); font-size: 15px; outline: none; }
 .fieldlabel { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--sec); margin-bottom: 6px; display: block; }
 .title-input { background: transparent; border: 0; border-bottom: 1px dashed rgba(255,255,255,0.15); color: var(--text); outline: none; padding: 0 0 2px; width: 100%; }
