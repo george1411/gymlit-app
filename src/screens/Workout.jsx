@@ -146,14 +146,8 @@ function ExpandedRow({ row, today, meta }) {
     if (complete && useUI.getState().expandEx === e.name) useUI.setState({ expandEx: null });
   }, 250);
   const patch = (k, p) => {
-    const was = filled(sets[k]);
-    const next = { ...sets[k], ...p };
-    const now = filled(next);
-    s.setSet(today, meta, e.name, need, k, { ...p, done: now });
-    if (now && !was) {                         // a set just got both numbers: start the rest timer
-      useUI.getState().restRestart();
-      if (navigator.vibrate) navigator.vibrate(15);
-    }
+    const now = filled({ ...sets[k], ...p });
+    s.setSet(today, meta, e.name, need, k, { ...p, done: now });   // the rest timer is only started by its own buttons
   };
   return (
     <div ref={box} style={{ padding: 14, background: 'rgba(212,255,58,0.06)', borderBottom: '1px solid #222220' }}>
