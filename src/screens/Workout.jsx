@@ -170,9 +170,9 @@ function ExpandedRow({ row, today, meta }) {
         <span className="colhead">SET</span><span className="colhead" style={{ textAlign: 'center' }}>KG</span><span className="colhead" style={{ textAlign: 'center' }}>REPS</span>
         {sets.map((st, k) => [
           <span key={'n' + k} className="cond" style={{ fontSize: 20, color: filled(st) ? '#d4ff3a' : k === active ? '#f4f4f0' : '#6d6d66' }}>{k + 1}</span>,
-          <input key={'w' + k} className="input num" inputMode="decimal" placeholder={e.kg || '–'} value={st.w} aria-label={`Set ${k + 1} kg`}
+          <input key={'w' + k} className="input num" inputMode="decimal" value={st.w} aria-label={`Set ${k + 1} kg`}
             onFocus={onFocus} onBlur={onBlur} onChange={ev => patch(k, { w: ev.target.value.replace(',', '.') })} />,
-          <input key={'r' + k} className="input num" inputMode="numeric" placeholder={e.reps || '–'} value={st.r} aria-label={`Set ${k + 1} reps`}
+          <input key={'r' + k} className="input num" inputMode="numeric" value={st.r} aria-label={`Set ${k + 1} reps`}
             onFocus={onFocus} onBlur={onBlur} onChange={ev => patch(k, { r: ev.target.value })} />
         ])}
       </div>
