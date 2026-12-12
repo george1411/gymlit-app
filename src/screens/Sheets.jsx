@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload, X, Eye, EyeOff } from 'lucide-react';
+import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt } from '../logic';
@@ -9,7 +9,7 @@ import { syncSteps, connectGoogle } from '../googleSteps';
 export default function Sheets({ today }) {
   const sheet = useUI(s => s.sheet);
   if (!sheet) return null;
-  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -356,6 +356,7 @@ function SettingsSheet({ today }) {
         <div style={{ flex: 1 }}><span className="fieldlabel">WEIGHT GOAL (KG)</span><input className="field" inputMode="decimal" defaultValue={s.weightGoal} onBlur={e => num('weightGoal', e.target.value)} /></div>
         <div style={{ flex: 1 }}><span className="fieldlabel">DAILY STEPS GOAL</span><input className="field" inputMode="numeric" defaultValue={s.stepGoal} onBlur={e => num('stepGoal', e.target.value)} /></div>
       </div>
+      <div><span className="fieldlabel">WEEKLY SETS PER MUSCLE GROUP</span><MuscleGoalStepper /></div>
       <div>
         <span className="fieldlabel">AI PASSCODE</span>
         <div style={{ position: 'relative' }}>
@@ -402,5 +403,39 @@ function GoogleSection() {
         {connected && <button className="btn2 danger" onClick={() => s.setSettings({ googleRefresh: '', stepsSyncedAt: null, googleError: '' })}>Disconnect</button>}
       </div>
     </div>
+  );
+}
+
+/* ---------- Weekly sets goal per muscle group ---------- */
+function MuscleGoalStepper() {
+  const s = useData();
+  const g = s.muscleGoal || 10;
+  const set = n => s.setSettings({ muscleGoal: Math.max(1, Math.min(40, n)) });
+  const b = { width: 48, height: 48, borderRadius: 14, background: '#1d1d1a', border: '1px solid #2e2e2a', color: '#f4f4f0', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  return (
+    <div className="flex" style={{ gap: 12 }}>
+      <button style={b} onClick={() => set(g - 1)} aria-label="Lower goal" disabled={g <= 1}><Minus size={18} /></button>
+      <div className="grow" style={{ textAlign: 'center' }}>
+        <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: '#d4ff3a' }}>{g}</span>
+        <span style={{ fontSize: 13, color: '#9a9a92', marginLeft: 6 }}>sets / week</span>
+      </div>
+      <button style={b} onClick={() => set(g + 1)} aria-label="Raise goal" disabled={g >= 40}><Plus size={18} /></button>
+    </div>
+  );
+}
+
+function MuscleGoalSheet() {
+  const s = useData();
+  return (
+    <Sheet title="Weekly sets goal">
+      <div className="note">How many sets each muscle group should get per week. A bar turns bright lime once it reaches the goal. 10–20 sets is a common range for building muscle.</div>
+      <MuscleGoalStepper />
+      <div className="flex" style={{ gap: 6 }}>
+        {[8, 10, 12, 15, 20].map(n => (
+          <button key={n} className={'pill-opt' + ((s.muscleGoal || 10) === n ? ' on' : '')} style={{ flex: 1, padding: '9px 0', textAlign: 'center', borderRadius: 10 }} onClick={() => s.setSettings({ muscleGoal: n })}>{n}</button>
+        ))}
+      </div>
+      <button className="btn" onClick={close}>Done</button>
+    </Sheet>
   );
 }

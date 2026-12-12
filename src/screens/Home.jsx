@@ -23,6 +23,7 @@ export default function Home({ today }) {
   const stepsToday = s.steps[today] || 0;
   const next = upcoming(s, today, 3);
   const weekly = weeklyMuscleSets(s, weekStart(today), today);
+  const goal = s.muscleGoal || 10;
 
   const openExercise = name => { useUI.setState({ ...(name ? { expandEx: name } : {}), workoutView: 'today' }); setTab('workout'); };
 
@@ -80,17 +81,17 @@ export default function Home({ today }) {
       <div>
         <div className="section-head">
           <span className="label">Muscles this week</span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#6d6d66' }}>SETS / GOAL 10</span>
+          <button className="linkbtn" onClick={() => nav({ sheet: 'musclegoal' })} aria-label="Change weekly sets goal">GOAL {goal} SETS ›</button>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
           {weekly.map(([name, sets]) => (
             <div key={name} className="flex" style={{ gap: 10 }}>
               <span style={{ width: 74, fontSize: 13, fontWeight: 700, color: sets ? '#f4f4f0' : '#9a9a92' }}>{name}</span>
               <div style={{ flex: 1, position: 'relative', height: 12, borderRadius: 4, background: '#1d1d1a' }}>
-                <div style={{ width: Math.min(100, sets / 20 * 100) + '%', height: '100%', borderRadius: 4, background: sets >= 10 ? '#d4ff3a' : '#5d6b1f', transition: 'width .6s ease' }} />
+                <div style={{ width: Math.min(100, sets / (goal * 2) * 100) + '%', height: '100%', borderRadius: 4, background: sets >= goal ? '#d4ff3a' : '#5d6b1f', transition: 'width .6s ease' }} />
                 <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6d6d66' }} />
               </div>
-              <span className="cond" style={{ width: 34, textAlign: 'right', fontSize: 18, color: sets >= 10 ? '#d4ff3a' : sets ? '#f4f4f0' : '#6d6d66' }}>{sets}</span>
+              <span className="cond" style={{ width: 34, textAlign: 'right', fontSize: 18, color: sets >= goal ? '#d4ff3a' : sets ? '#f4f4f0' : '#6d6d66' }}>{sets}</span>
             </div>
           ))}
         </div>

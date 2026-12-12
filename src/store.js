@@ -34,6 +34,7 @@ export const initialData = () => {
     goalInputs: { mode: 'auto', age: '25', height: '178', weight: '71', sex: 'male', activity: 'moderate', aim: 'maintain' },
     weightGoal: 64,
     stepGoal: 10000,
+    muscleGoal: 10,
     restTarget: 90,
     customMuscles: {},  // { exerciseName: muscle } from AI or set by hand
     lastBackup: null,
