@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload, X } from 'lucide-react';
+import { Info, Download, Upload, X, Eye, EyeOff } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt } from '../logic';
@@ -335,6 +335,7 @@ function SettingsSheet({ today }) {
   const s = useData();
   const fileRef = useRef(null);
   const [msg, setMsg] = useState('');
+  const [showKey, setShowKey] = useState(false);
   const doExport = () => { downloadBackup(); setMsg('Backup downloaded.'); };
   const doImport = async e => {
     const f = e.target.files?.[0];
@@ -357,8 +358,14 @@ function SettingsSheet({ today }) {
       </div>
       <div>
         <span className="fieldlabel">AI PASSCODE</span>
-        <input className="field" type="password" autoComplete="off" placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} />
-        <div className="note" style={{ marginTop: 6 }}>Unlocks "Describe (AI)" meal logging. Your data never leaves this phone — only the meal text is sent.</div>
+        <div style={{ position: 'relative' }}>
+          <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} style={{ paddingRight: 52, width: '100%' }} />
+          <button type="button" onClick={() => setShowKey(x => !x)} aria-label={showKey ? 'Hide passcode' : 'Show passcode'}
+            style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? '#d4ff3a' : '#9a9a92' }}>
+            {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
+          </button>
+        </div>
+        <div className="note" style={{ marginTop: 6 }}>Unlocks AI meal logging (text and photos). Your data stays on this phone — only the meal text or photo you add is sent, and it isn't kept.</div>
       </div>
       <GoogleSection />
       <div className="hair" style={{ paddingTop: 14 }}>
