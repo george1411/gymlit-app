@@ -5,12 +5,36 @@
 //   ANTHROPIC_MODEL    – optional, defaults to claude-haiku-5-5
 import { timingSafeEqual } from 'node:crypto';
 
-const SYSTEM = 'You are a nutrition parser. Given a meal description, return ONLY a JSON array of food items, no prose, no code fences. '
-  + 'Each item: {"name": string (short food name), "qty": string (e.g. "3 eggs", "1 slice", "200 g"), '
-  + '"kcal": number, "protein": number (grams), "carbs": number (grams), "fat": number (grams)} — realistic estimates. '
-  + 'The description may be in Greek or English; answer with English food names. '
-  + 'If a photo is given, identify every food on the plate and estimate portion sizes from the photo; use any text as extra detail (e.g. amounts). '
-  + 'If the photo shows no food, return [].';
+const SYSTEM = 'You are a nutrition estimator. Log every food and drink in the user\'s meal with the log_foods tool, with realistic estimates of amount, calories and macros. '
+  + 'The description may be in Greek or English; use short English food names. '
+  + 'If a photo is given, identify every food and drink in it (including packaged items like bread rolls, cans, sauce packets) and estimate portions from the photo; use any text as extra detail. '
+  + 'Plain water has 0 kcal — skip it. If there is no food at all, call the tool with an empty list.';
+
+const TOOL = {
+  name: 'log_foods',
+  description: 'Log the foods in the meal.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', description: 'Short food name' },
+            qty: { type: 'string', description: 'Amount, e.g. "3 skewers", "1 can (330 ml)", "150 g"' },
+            kcal: { type: 'number' }, protein: { type: 'number', description: 'grams' },
+            carbs: { type: 'number', description: 'grams' }, fat: { type: 'number', description: 'grams' }
+          },
+          required: ['name', 'qty', 'kcal', 'protein', 'carbs', 'fat']
+        }
+      }
+    },
+    required: ['items']
+  }
+};
+
+export const maxDuration = 60;
 
 const same = (a, b) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -32,8 +56,9 @@ export default async function handler(req, res) {
     ? [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: text ? 'Extra details: ' + text : 'Estimate the food in this photo.' }]
     : text;
 
+  let r;
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
@@ -42,23 +67,29 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
-        max_tokens: 800,
+        max_tokens: 2000,
         system: SYSTEM,
+        tools: [TOOL],
+        tool_choice: { type: 'tool', name: 'log_foods' },
         messages: [{ role: 'user', content }]
       })
     });
-    if (!r.ok) {
-      console.error('Anthropic error', r.status, await r.text());
-      return res.status(502).json({ error: 'The AI service is unavailable right now — try Manual.' });
-    }
-    const data = await r.json();
-    const raw = (data.content || []).map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
-    const start = raw.indexOf('['), end = raw.lastIndexOf(']');
-    const items = JSON.parse(raw.slice(start, end + 1));
-    if (!Array.isArray(items) || !items.length) return res.status(422).json({ error: m ? "Couldn't spot any food in that photo — try a clearer one or describe it." : "Couldn't understand that meal — try rephrasing." });
-    return res.status(200).json({ items: items.slice(0, 20) });
   } catch (e) {
-    console.error(e);
-    return res.status(422).json({ error: "Couldn't understand that meal — try rephrasing." });
+    console.error('fetch failed', e);
+    return res.status(502).json({ error: "Couldn't reach the AI service — try again." });
   }
+  if (!r.ok) {
+    const body = await r.text();
+    console.error('Anthropic error', r.status, body);
+    let msg = ''; try { msg = JSON.parse(body).error?.message || ''; } catch {}
+    return res.status(502).json({ error: `AI error ${r.status}${msg ? ': ' + msg.slice(0, 140) : ''}` });
+  }
+  const data = await r.json().catch(() => ({}));
+  const use = (data.content || []).find(c => c.type === 'tool_use');
+  const items = (use?.input?.items || []).filter(it => it && it.name);
+  if (!items.length) {
+    console.error('No items', data.stop_reason, JSON.stringify(data.content || []).slice(0, 500));
+    return res.status(422).json({ error: m ? "Couldn't spot any food in that photo — try a clearer one or describe it." : "Couldn't understand that meal — try rephrasing." });
+  }
+  return res.status(200).json({ items: items.slice(0, 20) });
 }

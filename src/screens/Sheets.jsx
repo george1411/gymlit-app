@@ -36,7 +36,9 @@ function FoodSheet({ today }) {
       const r = await fetch('/api/parse-meal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-key': s.aiKey }, body: JSON.stringify(photo ? { text: t, image: photo } : { text: t }) });
       const data = await r.json().catch(() => ({}));
       if (r.status === 401) throw new Error('Wrong AI passcode — check Settings.');
-      if (!r.ok || !Array.isArray(data.items) || !data.items.length) throw new Error(data.error || "Couldn't understand that meal — try rephrasing.");
+      if (r.status === 413) throw new Error('That photo is too big — try another.');
+      if (r.status === 504) throw new Error('The AI took too long — try again.');
+      if (!r.ok || !Array.isArray(data.items) || !data.items.length) throw new Error(data.error || `Something went wrong (error ${r.status}) — try again.`);
       s.addMeals(today, data.items.map(it => ({
         meal, name: String(it.name || 'Food'), qty: String(it.qty || '1 serving'),
         kcal: Math.max(0, Math.round(+it.kcal || 0)), protein: Math.max(0, +it.protein || 0),
@@ -44,7 +46,7 @@ function FoodSheet({ today }) {
       })));
       close();
     } catch (e) {
-      setErr(e.message && !/fetch|JSON/i.test(e.message) ? e.message : "Couldn't understand that meal — try rephrasing.");
+      setErr(e instanceof TypeError ? "Couldn't reach the server — check your connection." : (e.message || 'Something went wrong — try again.'));
       setLoading(false);
     }
   };
