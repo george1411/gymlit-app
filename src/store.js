@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { get, set, del } from 'idb-keyval';
-import { seedPlans } from './data';
 import { todayKey } from './dates';
 import { activePlan, splitIdxUntil } from './logic';
 
@@ -18,9 +17,10 @@ export const initialData = () => {
   const today = todayKey();
   return {
     version: 1,
-    name: 'George',
-    plans: seedPlans(),
-    activePlanId: 'ppl',
+    onboarded: false,   // false → first-run setup is shown
+    name: '',
+    plans: [],
+    activePlanId: null,
     activeStart: today,
     splitAnchor: { index: 0, date: today },
     restMarks: {},
@@ -147,11 +147,14 @@ export const useData = create(persist((setS, getS) => ({
   importData: obj => {
     if (!obj || typeof obj !== 'object' || !Array.isArray(obj.plans)) throw new Error('Not a GymLit backup');
     const base = initialData();
-    setS(Object.fromEntries(DATA_KEYS.map(k => [k, obj[k] ?? base[k]])));
+    setS({ ...Object.fromEntries(DATA_KEYS.map(k => [k, obj[k] ?? base[k]])), onboarded: true });
   },
   resetAll: () => setS(initialData())
 }), {
   name: 'gymlit',
+  version: 2,
+  // installs from before the first-run setup existed are already set up
+  migrate: (p, v) => (v < 2 ? { ...p, onboarded: true } : p),
   storage: createJSONStorage(() => idbStorage),
   partialize: s => Object.fromEntries(DATA_KEYS.map(k => [k, s[k]]))
 }));

@@ -24,7 +24,21 @@ export const LIB = [
   ['Dumbbell Hip Thrust', 'Glutes'],
   ['Dumbbell Calf Raise', 'Calves'],
   ['Push-Up', 'Chest'],
-  ['Plank', 'Core']
+  ['Plank', 'Core'],
+  ['Pull-Up', 'Lats'],
+  ['Barbell Bench Press', 'Chest'],
+  ['Barbell Back Squat', 'Quads'],
+  ['Barbell Row', 'Back'],
+  ['Romanian Deadlift', 'Hamstrings'],
+  ['Lat Pulldown', 'Lats'],
+  ['Seated Cable Row', 'Back'],
+  ['Leg Press', 'Quads'],
+  ['Leg Curl', 'Hamstrings'],
+  ['Hip Thrust', 'Glutes'],
+  ['Standing Calf Raise', 'Calves'],
+  ['Cable Tricep Pushdown', 'Triceps'],
+  ['Barbell Curl', 'Biceps'],
+  ['Face Pull', 'Rear delts']
 ];
 export const MUSCLE = Object.fromEntries(LIB);
 

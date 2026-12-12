@@ -9,6 +9,7 @@ import Workout from './screens/Workout';
 import Nutrition from './screens/Nutrition';
 import Schedule from './screens/Schedule';
 import Progress from './screens/Progress';
+import Onboarding from './screens/Onboarding';
 import Sheets from './screens/Sheets';
 
 const ORDER = ['home', 'workout', 'nutrition', 'schedule', 'progress'];
@@ -49,6 +50,7 @@ export default function App() {
   }, [ready]);
 
   const aiKey = useData(s => s.aiKey);
+  const onboarded = useData(s => s.onboarded);
   useEffect(() => { if (ready) resolveMuscles(allExerciseNames(useData.getState())); }, [ready, aiKey]);
 
   const ui = useUI();
@@ -59,6 +61,7 @@ export default function App() {
   useLayoutEffect(() => { if (pager.busy.current) pager.clear(); }, [viewKeyEarly]);
 
   if (!ready) return <div className="splash" />;
+  if (!onboarded) return <Onboarding />;
 
   // a new key per view restarts its entrance animation
   const viewKey = [tab, ui.workoutView, ui.openEx, ui.openPlan, ui.openDay, ui.strengthOpen].join('|');
