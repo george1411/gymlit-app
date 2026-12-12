@@ -11,6 +11,59 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="crash" hidden style="position:fixed;inset:0;z-index:999;background:#0b0b0b;color:#f4f4f0;font:15px/1.45 system-ui,sans-serif;padding:48px 22px;overflow:auto">
+      <div style="font-size:26px;font-weight:800;color:#d4ff3a;letter-spacing:.02em">GYMLIT HIT A PROBLEM</div>
+      <p style="color:#c9c9c0">Your data is safe on this phone. Take a screenshot of this screen and send it to Claude.</p>
+      <pre id="crash-msg" style="white-space:pre-wrap;word-break:break-word;background:#161614;border:1px solid #333;border-radius:12px;padding:12px;font-size:12px;color:#ff8a7a;max-height:40vh;overflow:auto"></pre>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+        <button id="crash-reload" style="padding:14px;border-radius:14px;border:0;background:#d4ff3a;color:#0b0b0b;font-weight:800;font-size:15px">RELOAD APP</button>
+        <button id="crash-backup" style="padding:14px;border-radius:14px;border:1px solid #d4ff3a;background:none;color:#d4ff3a;font-weight:800;font-size:15px">DOWNLOAD BACKUP OF MY DATA</button>
+        <button id="crash-update" style="padding:14px;border-radius:14px;border:1px solid #444;background:none;color:#c9c9c0;font-weight:700;font-size:14px">FORCE UPDATE (keeps your data)</button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var shown = false, errs = [];
+        window.__glCrash = function (msg) {
+          errs.push(String(msg || 'Unknown error'));
+          var box = document.getElementById('crash');
+          document.getElementById('crash-msg').textContent = errs.slice(-3).join('\n\n') + '\n\n' + navigator.userAgent;
+          if (!shown) { shown = true; box.hidden = false; }
+        };
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target !== window && (e.target.src || e.target.href)) return window.__glCrash('Failed to load ' + (e.target.src || e.target.href));
+          if (!window.__glMounted) window.__glCrash((e.error && e.error.stack) || e.message);
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          if (!window.__glMounted) window.__glCrash((e.reason && e.reason.stack) || e.reason);
+        });
+        setTimeout(function () { if (!window.__glMounted) window.__glCrash('The app did not start within 8 seconds.'); }, 8000);
+        document.getElementById('crash-reload').onclick = function () { location.reload(); };
+        document.getElementById('crash-update').onclick = function () {
+          var jobs = [];
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+        };
+        document.getElementById('crash-backup').onclick = function () {
+          var req = indexedDB.open('keyval-store');
+          req.onsuccess = function () {
+            try {
+              var g = req.result.transaction('keyval').objectStore('keyval').get('gymlit');
+              g.onsuccess = function () {
+                var raw = g.result; if (typeof raw !== 'string') raw = JSON.stringify(raw);
+                var data = raw; try { data = JSON.stringify(JSON.parse(raw).state, null, 2); } catch (e) {}
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+                a.download = 'gymlit-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+                document.body.appendChild(a); a.click(); a.remove();
+              };
+            } catch (e) { alert('Could not read the data: ' + e.message); }
+          };
+          req.onerror = function () { alert('Could not open the data.'); };
+        };
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

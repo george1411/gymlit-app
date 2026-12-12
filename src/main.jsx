@@ -10,4 +10,12 @@ import App from './App';
 // Ask the browser not to evict our data under storage pressure (data lives only on this phone).
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-createRoot(document.getElementById('root')).render(<App />);
+class Guard extends React.Component {
+  state = { err: null };
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) { window.__glCrash?.((err && err.stack || String(err)) + '\n' + (info?.componentStack || '').split('\n').slice(0, 6).join('\n')); }
+  render() { return this.state.err ? null : this.props.children; }
+}
+
+createRoot(document.getElementById('root')).render(<Guard><App /></Guard>);
+requestAnimationFrame(() => { window.__glMounted = true; });
