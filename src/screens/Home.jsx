@@ -135,7 +135,7 @@ function TodayBlock({ s, today, info, onOpen }) {
       </div>
       <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>{doneCount} OF {rows.length} EXERCISES DONE</div>
 
-      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(212,255,58,0.15)' }}>
+      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
         <div className="grow" style={{ minWidth: 0 }}>
           {rows.length === 0
             ? <div style={{ fontSize: 15, fontWeight: 700 }}>No exercises on this day yet</div>
