@@ -62,7 +62,7 @@ export default function Home({ today }) {
       <div>
         <div className="section-head">
           <span className="label">Coming up</span>
-          <button className="linkbtn" onClick={() => setTab('schedule')}>Full schedule</button>
+          <button className="linkbtn" onClick={() => setTab('schedule')}>Full schedule ›</button>
         </div>
         <div className="card" style={{ marginTop: 10, padding: '0 14px' }}>
           {next.length === 0 && <div className="empty">Nothing planned — pick a plan in Train › Plans.</div>}
