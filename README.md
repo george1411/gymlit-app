@@ -56,3 +56,19 @@ npm run build
 - **Weekly:** each weekday maps to a day of the plan.
 - **Fixed (30 days):** day 1 is the day you activated the plan.
 - **Rotating split:** the cycle moves on only after you log a workout. A skipped day or **Rest today** pauses it, so you always pick up where you left off.
+
+## Beta tester (one person)
+
+Lets one friend use the app on their own phone, with their own passcode and a hard monthly AI budget.
+Their data stays on their phone, like yours.
+
+1. **Anthropic Console → Workspaces → Create workspace** "GymLit beta". Open it and set a **monthly limit** (e.g. $5).
+2. In that workspace, **create an API key**.
+3. **Vercel → Project → Settings → Environment Variables**, add:
+   - `BETA_PASSCODE` – a passcode for your friend (different from yours)
+   - `BETA_ANTHROPIC_API_KEY` – the key from step 2
+4. **Redeploy** (Deployments → ⋯ → Redeploy).
+5. Send your friend the link and the passcode. They open it in Chrome → ⋮ → *Add to Home screen*, go through the setup, and enter the passcode in the last step (or later in Settings).
+6. Optional, for Google Health steps: **Google Cloud → Google Auth Platform → Audience → Test users** → add your friend's Gmail.
+
+To end the beta, delete `BETA_PASSCODE` in Vercel and redeploy (or disable the key in the Console).

@@ -1,6 +1,7 @@
 // Returns daily step totals from the Google Health API: { steps: { 'YYYY-MM-DD': 1234 } }
 // Body: { refresh_token, start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' (inclusive) }. Header: x-app-key.
-import { sameSecret, missingConfig } from '../lib/google.js';
+import { missingConfig } from '../lib/google.js';
+import { whoIs } from '../lib/auth.js';
 
 const civil = (y, m, d) => ({ date: { year: y, month: m, day: d }, time: { hours: 0, minutes: 0, seconds: 0, nanos: 0 } });
 const parse = k => k.split('-').map(Number);
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const missing = missingConfig();
   if (missing.length) return res.status(500).json({ error: 'Server is missing ' + missing.join(', ') });
-  if (!sameSecret(req.headers['x-app-key'], process.env.APP_PASSCODE)) return res.status(401).json({ error: 'Wrong passcode' });
+  if (!whoIs(req.headers['x-app-key'])) return res.status(401).json({ error: 'Wrong passcode' });
   const { refresh_token, start, end } = req.body || {};
   if (!refresh_token || !/^\d{4}-\d{2}-\d{2}$/.test(start || '') || !/^\d{4}-\d{2}-\d{2}$/.test(end || '')) return res.status(400).json({ error: 'Bad request' });
 

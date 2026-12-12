@@ -2,8 +2,9 @@
 // Env vars (set in Vercel → Project → Settings → Environment Variables):
 //   ANTHROPIC_API_KEY  – your Anthropic API key
 //   APP_PASSCODE       – any secret phrase; type the same one into the app's Settings
+//   BETA_PASSCODE / BETA_ANTHROPIC_API_KEY – optional, for one beta tester (see lib/auth.js)
 //   ANTHROPIC_MODEL    – optional, defaults to claude-haiku-5-5
-import { timingSafeEqual } from 'node:crypto';
+import { aiCaller } from '../lib/auth.js';
 
 const SYSTEM = 'You are a nutrition estimator. Log every food and drink in the user\'s meal with the log_foods tool, with realistic estimates of amount, calories and macros. '
   + 'The description may be in Greek or English; use short English food names. '
@@ -36,16 +37,10 @@ const TOOL = {
 
 export const maxDuration = 60;
 
-const same = (a, b) => {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && timingSafeEqual(x, y);
-};
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  const pass = process.env.APP_PASSCODE;
-  if (!pass || !process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'Server is missing APP_PASSCODE or ANTHROPIC_API_KEY.' });
-  if (!same(req.headers['x-app-key'] || '', pass)) return res.status(401).json({ error: 'Wrong passcode' });
+  const caller = aiCaller(req, res);
+  if (!caller) return;
 
   const text = String(req.body?.text || '').trim().slice(0, 500);
   const image = String(req.body?.image || '');
@@ -61,7 +56,7 @@ export default async function handler(req, res) {
     r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'x-api-key': caller.key,
         'anthropic-version': '2023-06-01',
         'content-type': 'application/json'
       },
@@ -82,6 +77,7 @@ export default async function handler(req, res) {
     const body = await r.text();
     console.error('Anthropic error', r.status, body);
     let msg = ''; try { msg = JSON.parse(body).error?.message || ''; } catch {}
+    if (caller.who === 'beta' && (r.status === 429 || /limit|credit|billing/i.test(msg))) return res.status(429).json({ error: "This month's AI budget for the beta is used up — use Manual for now." });
     return res.status(502).json({ error: `AI error ${r.status}${msg ? ': ' + msg.slice(0, 140) : ''}` });
   }
   const data = await r.json().catch(() => ({}));
