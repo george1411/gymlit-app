@@ -356,7 +356,6 @@ function SettingsSheet({ today }) {
         <div style={{ flex: 1 }}><span className="fieldlabel">WEIGHT GOAL (KG)</span><input className="field" inputMode="decimal" defaultValue={s.weightGoal} onBlur={e => num('weightGoal', e.target.value)} /></div>
         <div style={{ flex: 1 }}><span className="fieldlabel">DAILY STEPS GOAL</span><input className="field" inputMode="numeric" defaultValue={s.stepGoal} onBlur={e => num('stepGoal', e.target.value)} /></div>
       </div>
-      <div><span className="fieldlabel">WEEKLY SETS PER MUSCLE GROUP</span><MuscleGoalStepper /></div>
       <div>
         <span className="fieldlabel">AI PASSCODE</span>
         <div style={{ position: 'relative' }}>
