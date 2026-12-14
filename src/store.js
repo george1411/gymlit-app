@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { get, set, del } from 'idb-keyval';
-import { todayKey } from './dates';
-import { activePlan, splitIdxUntil, startedToday, makeSwap } from './logic';
+import { todayKey, addDays } from './dates';
+import { activePlan, splitIdxUntil, startedToday, planSkip } from './logic';
 
 // IndexedDB storage — survives app restarts, much roomier than localStorage.
 const idbStorage = {
@@ -24,7 +24,7 @@ export const initialData = () => {
     activeStart: today,
     splitAnchor: { index: 0, date: today },
     restMarks: {},
-    swap: null,         // today's workout swapped with a later one — see logic.js
+    swap: null,         // today's skip ahead to a later workout (how to undo it) — see planSkip in logic.js
     savedWorkouts: [],
     logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
     meals: {},     // { 'YYYY-MM-DD': [{ id, meal, name, qty, kcal, protein, carbs, fat }] }
@@ -49,6 +49,16 @@ export const initialData = () => {
 };
 
 const DATA_KEYS = Object.keys(initialData());
+
+/** State changes that cancel today's skip (if any). */
+function undoSkipPatch(s, today) {
+  const sw = s.swap;
+  if (!sw || sw.date !== today) return {};
+  const out = { swap: null };
+  if (sw.prevAnchor) out.splitAnchor = sw.prevAnchor;
+  if (sw.prevStart) out.activeStart = sw.prevStart;
+  return out;
+}
 
 export const useData = create(persist((setS, getS) => ({
   ...initialData(),
@@ -77,14 +87,19 @@ export const useData = create(persist((setS, getS) => ({
   toggleRestToday: today => setS(s => {
     const restMarks = { ...s.restMarks };
     if (restMarks[today]) delete restMarks[today]; else restMarks[today] = true;
-    return { restMarks, ...(s.swap?.date === today ? { swap: null } : {}) };
+    return { ...undoSkipPatch(s, today), restMarks };
   }),
-  swapToday: (today, target) => setS(s => {
-    if (startedToday(s, today) || s.restMarks[today]) return {};
-    const swap = makeSwap({ ...s, swap: null }, today, target);
-    return swap ? { swap } : {};
+  // jump ahead to a later workout today (see planSkip in logic.js); remembers how to undo it
+  skipTo: (today, target) => setS(s => {
+    if (startedToday(s, today) || s.restMarks[today] || s.swap?.date === today) return {};
+    const sk = planSkip(s, today, target);
+    if (!sk) return {};
+    const swap = { plan: sk.plan.id, date: today };
+    if (sk.plan.type === 'weekly') return { swap: { ...swap, index: sk.to } };
+    if (sk.plan.type === 'fixed') return { swap: { ...swap, prevStart: s.activeStart }, activeStart: addDays(s.activeStart || today, -sk.steps) };
+    return { swap: { ...swap, prevAnchor: s.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
   }),
-  undoSwap: today => setS(s => (s.swap?.date === today && !startedToday(s, today) ? { swap: null } : {})),
+  undoSkip: today => setS(s => (startedToday(s, today) ? {} : undoSkipPatch(s, today))),
 
   // ---------- plans ----------
   setActivePlan: id => setS(() => {

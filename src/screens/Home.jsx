@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { Flame, Settings, Download, X, Play, Moon, ArrowLeftRight } from 'lucide-react';
+import { Flame, Settings, Download, X, Play, Moon, SkipForward } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
 import { muscleList, weeklyMuscleSets } from '../muscles';
 import { Card, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
-import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday } from '../logic';
+import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip, skipText } from '../logic';
 
 const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
@@ -117,7 +117,7 @@ function TodayBlock({ s, today, info, onOpen }) {
   }
 
   const locked = startedToday(s, today);
-  const swapped = s.swap?.date === today && info.swapped;
+  const swapped = s.swap?.date === today && info.skipped;
   const later = !locked && !swapped ? upcoming(s, today, 2) : [];
   return <TodayCarousel s={s} today={today} info={info} later={later} swapped={swapped} locked={locked} onOpen={onOpen} />;
 }
@@ -131,7 +131,7 @@ function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
   const goTo = i => ref.current?.scrollTo({ left: i * step(), behavior: 'smooth' });
   const onScroll = () => { if (ref.current) setAt(Math.round(ref.current.scrollLeft / step())); };
   const doSwap = ev => {
-    s.swapToday(today, ev.key);
+    s.skipTo(today, ev.key);
     if (navigator.vibrate) navigator.vibrate(15);
     const el = ref.current; if (el) el.scrollTo({ left: 0, behavior: 'instant' });
     setAt(0);
@@ -151,9 +151,9 @@ function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
                 {ev.day.ex.length} EXERCISES<span>See all ›</span>
               </button>
               <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
-                <div className="grow small" style={{ lineHeight: 1.4 }}>{info.day.label} moves to {condDate(later[0].key).slice(0, 3).toLowerCase().replace(/^./, c => c.toUpperCase())}{i === 1 ? `, ${later[0].day.label} after it` : ''}. Nothing is skipped.</div>
+                <div className="grow small" style={{ lineHeight: 1.4 }}>{skipText(planSkip(s, today, ev.key), info.day.label)}</div>
                 <button className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 14px' }} onClick={() => doSwap(ev)}>
-                  <ArrowLeftRight size={14} />DO {ev.day.label.toUpperCase()} TODAY
+                  <SkipForward size={14} />DO {ev.day.label.toUpperCase()} TODAY
                 </button>
               </div>
             </div>
@@ -183,9 +183,9 @@ function TodayCard({ s, today, info, swapped, locked, onOpen }) {
       <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, info.day.ex).join(' · ')}</div>
       {swapped && (
         <div className="flex" style={{ gap: 8, marginTop: 10, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>
-          <ArrowLeftRight size={13} color="#d4ff3a" />
-          <span className="grow">SWAPPED FOR TODAY</span>
-          {!locked && <button className="linkbtn" onClick={e => { e.stopPropagation(); s.undoSwap(today); }}>UNDO</button>}
+          <SkipForward size={13} color="#d4ff3a" />
+          <span className="grow">{info.plan.type === 'weekly' ? 'CHANGED FOR TODAY' : 'SKIPPED AHEAD'}</span>
+          {!locked && <button className="linkbtn" onClick={e => { e.stopPropagation(); s.undoSkip(today); }}>UNDO</button>}
         </div>
       )}
 

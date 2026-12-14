@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, ArrowLeftRight } from 'lucide-react';
+import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, SkipForward } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
-import { calcGoals, fmt, dayInfo, upcoming, startedToday } from '../logic';
+import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
 import { muscleOf, muscleList } from '../muscles';
 import { fromKey, DOW_SHORT } from '../dates';
 import { Glasses } from './Nutrition';
@@ -473,9 +473,7 @@ function WorkoutPreviewSheet({ today }) {
   const d = fromKey(key);
   const when = `${DOW_SHORT[d.getDay()]} ${d.getDate()}`;
   const canSwap = todayInfo.kind === 'train' && !startedToday(s, today) && s.swap?.date !== today;
-  const first = upcoming(s, today, 1)[0];
-  const moveTo = first ? DOW_SHORT[fromKey(first.key).getDay()].replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase()) : 'later';
-  const swap = () => { s.swapToday(today, key); if (navigator.vibrate) navigator.vibrate(15); close(); };
+  const swap = () => { s.skipTo(today, key); if (navigator.vibrate) navigator.vibrate(15); close(); };
   return (
     <Sheet title={info.day.label}>
       <div className="eyebrow" style={{ marginTop: -8 }}>{when} · {muscleList(s, info.day.ex).join(' · ')}</div>
@@ -493,8 +491,8 @@ function WorkoutPreviewSheet({ today }) {
         {!info.day.ex.length && <div className="empty">No exercises on this day yet.</div>}
       </div>
       {canSwap && <>
-        <button className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} onClick={swap}><ArrowLeftRight size={16} />DO {info.day.label.toUpperCase()} TODAY</button>
-        <div className="note" style={{ textAlign: 'center', marginTop: -4 }}>{todayInfo.day.label} moves to {moveTo}. Nothing is skipped.</div>
+        <button className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} onClick={swap}><SkipForward size={16} />DO {info.day.label.toUpperCase()} TODAY</button>
+        <div className="note" style={{ textAlign: 'center', marginTop: -4 }}>{skipText(planSkip(s, today, key), todayInfo.day.label)}</div>
       </>}
     </Sheet>
   );

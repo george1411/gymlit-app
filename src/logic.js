@@ -42,35 +42,6 @@ function naturalIndex(s, plan, key, today) {
   return index;
 }
 
-/**
- * "Do a later workout today". Nothing is skipped: the workouts in between move back one place.
- * Cycle plans: s.swap = { plan, date, from, to } — cycle positions. On `date` you do `to`; afterwards each position
- *   from+1 … to shows the one before it, until position `to` has actually been trained (so a missed day never loses one).
- * Weekly / program plans: s.swap = { plan, date, chain:[date0 … dateN] } — dates. date0 does dateN's workout and
- *   every later date in the chain does the one before it.
- */
-function swappedIndex(s, plan, key, today, nat) {
-  const sw = s.swap;
-  if (!sw || sw.plan !== plan.id || key < sw.date) return null;
-  const natAt = d => naturalIndex(s, plan, d, today);
-  if (sw.chain) {
-    const p = sw.chain.indexOf(key);
-    if (p < 0) return null;
-    const src = natAt(sw.chain[p === 0 ? sw.chain.length - 1 : p - 1]);
-    return src < 0 ? null : src;
-  }
-  const n = plan.days.length;
-  if (key === sw.date) return nat === sw.from ? sw.to : null;
-  // a swap day that was never trained (and is over) changes nothing
-  if (sw.date < today && !workedOn(s, sw.date)) return null;
-  const done = d => (d < today ? workedOn(s, d) : !s.restMarks[d]);
-  for (let d = addDays(sw.date, 1), g = 0; d < key && g < 60; d = addDays(d, 1), g++) {
-    if (natAt(d) === sw.to && done(d)) return null;   // the moved workouts are all done: back to normal
-  }
-  const rel = k => (k - sw.from + n) % n;
-  return rel(nat) >= 1 && rel(nat) <= rel(sw.to) ? (nat - 1 + n) % n : null;
-}
-
 /** What the active plan says for a date. kind: none | finished | rest | train */
 export function dayInfo(s, key, today) {
   const plan = activePlan(s);
@@ -79,13 +50,14 @@ export function dayInfo(s, key, today) {
   if (key < start) return { kind: 'none', plan };
   const nat = naturalIndex(s, plan, key, today);
   if (nat < 0) return { kind: 'finished', plan };
-  const sw = swappedIndex(s, plan, key, today, nat);
-  const index = sw ?? nat;
+  // weekly plans: a skip only changes today
+  const sw = s.swap && s.swap.plan === plan.id && s.swap.date === key ? s.swap : null;
+  const index = sw && sw.index != null ? sw.index : nat;
   const day = plan.days[index];
   const restMarked = !!s.restMarks[key];
   return {
     kind: restMarked || day.rest ? 'rest' : 'train',
-    restMarked, day, index, plan, swapped: sw != null && sw !== nat,
+    restMarked, day, index, plan, skipped: !!sw,
     dayNo: diffDays(start, key) + 1
   };
 }
@@ -94,20 +66,33 @@ export function dayInfo(s, key, today) {
 export const startedToday = (s, today) =>
   Object.values(s.logs[today]?.sets || {}).some(a => a.some(x => String(x.w ?? '').trim() || String(x.r ?? '').trim()));
 
-/** Builds the swap that brings the workout planned for `target` to today. */
-export function makeSwap(s, today, target) {
+/**
+ * "Do a later workout today": jump ahead to it, and the plan carries on from there.
+ *   Cycle:   the cycle position jumps (Push → Legs today, then Push, Pull, Legs…). The ones in between are skipped.
+ *   Program: the program jumps ahead the same number of days.
+ *   Weekly:  only today changes; the rest of the week stays as it is.
+ * Returns what would happen, for the button's explanation, or null if it can't.
+ */
+export function planSkip(s, today, target) {
   const plan = activePlan(s);
   if (!plan || target <= today) return null;
-  if (plan.type === 'split') {
-    const from = naturalIndex(s, plan, today, today), to = naturalIndex(s, plan, target, today);
-    return from === to ? null : { plan: plan.id, date: today, from, to };
-  }
-  const chain = [today];
-  for (let d = addDays(today, 1), g = 0; d <= target && g < 30; d = addDays(d, 1), g++) {
-    const info = dayInfo({ ...s, swap: null }, d, today);
-    if (info.kind === 'train') chain.push(d);
-  }
-  return chain[chain.length - 1] === target ? { plan: plan.id, date: today, chain } : null;
+  const from = naturalIndex(s, plan, today, today), to = naturalIndex(s, plan, target, today);
+  if (from < 0 || to < 0 || from === to) return null;
+  const n = plan.days.length;
+  if (plan.type === 'weekly') return { plan, from, to, skipped: [], next: null };
+  const steps = plan.type === 'split' ? (to - from + n) % n : to - from;
+  const skipped = [];
+  for (let k = 0; k < steps; k++) { const d = plan.days[(from + k) % n]; if (!d.rest) skipped.push(d.label); }
+  const nextDay = plan.type === 'split' ? plan.days[(to + 1) % n] : plan.days[to + 1];
+  return { plan, from, to, steps, skipped, next: nextDay?.label || null };
+}
+
+/** One line explaining a skip, e.g. "Skips Push & Pull. After Legs: Push." */
+export function skipText(sk, todayLabel) {
+  if (!sk) return '';
+  if (sk.plan.type === 'weekly') return `Just for today — ${todayLabel} is skipped and the rest of the week stays the same.`;
+  const list = sk.skipped.length <= 2 ? sk.skipped.join(' & ') : `${sk.skipped.length} workouts`;
+  return `Skips ${list || 'nothing'}.` + (sk.next ? ` Then the plan continues: ${sk.next} next.` : '');
 }
 
 /** Badge text: "Monday" · "Day 7 of 30" · "Pull · 2 of 3" */
