@@ -9,7 +9,7 @@ import { syncSteps, connectGoogle } from '../googleSteps';
 export default function Sheets({ today }) {
   const sheet = useUI(s => s.sheet);
   if (!sheet) return null;
-  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -435,6 +435,28 @@ function MuscleGoalSheet() {
         ))}
       </div>
       <button className="btn" onClick={close}>Done</button>
+    </Sheet>
+  );
+}
+
+/* ---------- Day editor: rarely used actions ---------- */
+function DayOptionsSheet() {
+  const s = useData();
+  const { openPlan, openDay } = useUI.getState();
+  const day = s.plans.find(p => p.id === openPlan)?.days[openDay];
+  if (!day) return null;
+  // swap to the chosen sheet in place, so closing it returns straight to the day
+  const go = sheet => useUI.setState({ sheet });
+  const Row = ({ title, sub, onClick }) => (
+    <button onClick={onClick} style={{ width: '100%', textAlign: 'left', padding: '14px 16px', borderRadius: 14, background: '#1d1d1a', border: '1px solid #2a2a26' }}>
+      <div style={{ fontSize: 15, fontWeight: 700 }}>{title}</div>
+      <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{sub}</div>
+    </button>
+  );
+  return (
+    <Sheet title="More options">
+      <Row title="Copy exercises from…" sub="Replace this day's exercises with another day's or a saved template." onClick={() => go('copy')} />
+      {day.ex.length > 0 && <Row title="Save as template" sub={`Keep these ${day.ex.length} exercises to reuse in another plan later.`} onClick={() => go('save')} />}
     </Sheet>
   );
 }

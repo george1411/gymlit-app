@@ -28,7 +28,8 @@ export const guessMuscle = name => {
 };
 
 /** Known muscle for an exercise: library → your choice/AI → keyword guess. */
-export const muscleOf = (s, name) => MUSCLE[name] || s.customMuscles?.[name] || guessMuscle(name);
+// your own choice wins, then the built-in library, then a keyword guess
+export const muscleOf = (s, name) => s.customMuscles?.[name] || MUSCLE[name] || guessMuscle(name);
 
 const tried = new Set();
 

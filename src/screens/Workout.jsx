@@ -519,9 +519,7 @@ function DayEditor({ planId, di }) {
                   <button {...sort.handle(ei)} className="grip" style={{ ...sort.handle(ei).style, color: sort.dragging === ei ? '#d4ff3a' : '#6d6d66' }}><GripVertical size={16} /></button>
                   <div className="grow">
                     <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{e.name}</div>
-                    {MUSCLE[e.name]
-                      ? <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 1 }}>{MUSCLE[e.name]}</div>
-                      : <EditableTitle className="muscle-edit" label="muscle group" value={muscleOf(s, e.name) || 'Set muscle group'} onChange={v => s.setMuscle(e.name, v)} />}
+                    <EditableTitle className="muscle-edit" label="muscle group" value={muscleOf(s, e.name) || 'Set muscle group'} onChange={v => s.setMuscle(e.name, v)} />
                   </div>
                 </div>
                 <button className="xbtn" onClick={() => patchDay({ ex: day.ex.filter((_, j) => j !== ei) })} aria-label="Remove"><X size={14} /></button>
@@ -543,10 +541,7 @@ function DayEditor({ planId, di }) {
           {canCopyPrev ? <button className="btn2 tint" onClick={() => patchDay({ ex: prev.ex.map(x => ({ ...x })) })}>Copy previous {unit}</button> : null}
           <button className="btn2 solid" onClick={() => { setAdding(a => !a); setErr(''); }}>{adding ? 'Done adding' : '+ Add exercise'}</button>
         </div>
-        <div className="btnrow">
-          <button className="btn2 outline" onClick={() => ui.nav({ sheet: 'copy' })}>Copy exercises from…</button>
-          {day.ex.length > 0 && <button className="btn2 tint" onClick={() => ui.nav({ sheet: 'save' })}>Save as template</button>}
-        </div>
+        <button className="linkbtn" style={{ alignSelf: 'center', color: '#9a9a92', padding: '6px 12px' }} onClick={() => ui.nav({ sheet: 'dayoptions' })}>⋯ More options</button>
         {adding && (
           <Card style={{ padding: '6px 18px', borderColor: 'rgba(212,255,58,0.25)' }}>
             <div style={{ display: 'flex', gap: 8, padding: '12px 0 8px' }}>
@@ -571,9 +566,9 @@ function DayEditor({ planId, di }) {
       </>}
 
       {plan.type !== 'weekly' && plan.days.length > 1 && (
-        <button className="btn2 danger" style={{ flex: 'none', marginTop: 8 }} onClick={() => {
+        <button className="linkbtn" style={{ alignSelf: 'center', color: '#e8705f', fontSize: 13, padding: '18px 12px 6px' }} onClick={() => {
           if (confirm(`Remove "${day.label}" from this plan?`)) { s.removeDay(plan.id, di); history.back(); }
-        }}>Remove this {unit}</button>
+        }}>Remove this {unit} from the plan</button>
       )}
     </div>
   );
