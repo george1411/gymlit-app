@@ -81,14 +81,55 @@ export default function App() {
           <Screen tab={pager.side} today={today} />
         </div>
       )}
-      <nav className="tabbar">
-        <div className="tabpill" style={{ transform: `translateX(${pillIdx * 100}%)` }} />
-        {TABS.map(([id, label]) => (
-          <button key={id} className={((ui.pillTab || tab) === id ? 'on' : '')} onClick={() => ui.setTab(id)}>{label}</button>
-        ))}
-      </nav>
+      <TabBar active={ui.pillTab || tab} index={pillIdx} onPick={id => ui.setTab(id)} />
       <Sheets today={today} />
     </>
+  );
+}
+
+/**
+ * Tab bar: one dark shape that rises into a rounded block over the selected tab.
+ * The block is drawn as an SVG sized to the real tab width and slides between tabs.
+ */
+const RISE = 20;      // how far the block rises above the bar (px)
+const CORNER = 16;    // roundness of the block's top corners
+const FILLET = 9;     // the soft curve where the block meets the bar
+
+function TabBar({ active, index, onPick }) {
+  const ref = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { w, h } = size;
+  const n = TABS.length;
+  const tabW = w ? (w - 12) / n : 0;
+  const coreW = tabW + 12;                 // block width; its centre lines up with the tab's label
+  const left = index * tabW;               // first tab: flush with the bar's left end, last: with the right
+  const mid = RISE + h / 2, r = CORNER, f = FILLET, c = r * 0.45;
+  const block = `M0,${mid} V${r} C0,${r - c} ${r - c},0 ${r},0 H${coreW - r} C${coreW - r + c},0 ${coreW},${r - c} ${coreW},${r} V${mid} Z`;
+  const filletL = `M${-f},${RISE} Q0,${RISE} 0,${RISE - f} V${RISE} Z`;
+  const filletR = `M${coreW + f},${RISE} Q${coreW},${RISE} ${coreW},${RISE - f} V${RISE} Z`;
+  return (
+    <nav className="tabbar" ref={ref}>
+      {w > 0 && (
+        <svg className="tabshape" width={w} height={h + RISE} style={{ top: -RISE }} aria-hidden="true">
+          <rect x="0" y={RISE} width={w} height={h} rx={h / 2} />
+          <g className="tabblock" style={{ transform: `translateX(${left}px)` }}>
+            <path d={block} />
+            <path d={filletL} style={{ opacity: index === 0 ? 0 : 1 }} />
+            <path d={filletR} style={{ opacity: index === n - 1 ? 0 : 1 }} />
+          </g>
+        </svg>
+      )}
+      {TABS.map(([id, label]) => (
+        <button key={id} className={active === id ? 'on' : ''} onClick={() => onPick(id)}>{label}</button>
+      ))}
+    </nav>
   );
 }
 
