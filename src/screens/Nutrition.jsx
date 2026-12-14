@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { SlidersHorizontal, Plus, Sparkles, Camera, Image as ImageIcon } from 'lucide-react';
+import { SlidersHorizontal, Plus, Sparkles, Camera, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { shrinkPhoto } from '../photo';
 import { useData, useUI } from '../store';
 import { Bar, Chev } from '../ui';
-import { fromKey, DOW_SHORT, MONTHS } from '../dates';
+import { fromKey, DOW_SHORT, MONTHS, addDays } from '../dates';
 import { sumMeals, fmt } from '../logic';
 
 
@@ -56,8 +56,17 @@ export function WaterCard({ today }) {
   );
 }
 
-export default function Nutrition({ today }) {
+export const FOOD_DAYS_BACK = 30;
+/** The day the Food tab shows: today, or an earlier day up to FOOD_DAYS_BACK ago. */
+export const foodDayOf = (fd, today) => (fd && fd < today && fd >= addDays(today, -FOOD_DAYS_BACK) ? fd : today);
+
+export default function Nutrition({ today: realToday }) {
   const s = useData();
+  const fd = useUI(u => u.foodDay);
+  const today = foodDayOf(fd, realToday);          // the day being viewed
+  const isToday = today === realToday;
+  const oldest = addDays(realToday, -FOOD_DAYS_BACK);
+  const go = n => { const d = addDays(today, n); useUI.setState({ foodDay: d >= realToday ? null : d < oldest ? oldest : d }); };
   const { nav } = useUI.getState();
   const camRef = useRef(null), galRef = useRef(null);
   const [photoMenu, setPhotoMenu] = useState(false);
@@ -76,12 +85,17 @@ export default function Nutrition({ today }) {
   return (
     <div className="screen">
       <div className="between">
-        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#9a9a92' }}>{condDate(today)}</span>
+        <div className="flex" style={{ gap: 4 }}>
+          <button className="daynav" onClick={() => go(-1)} disabled={today <= oldest} aria-label="Previous day"><ChevronLeft size={18} /></button>
+          <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: isToday ? '#9a9a92' : '#f4f4f0', minWidth: 104, textAlign: 'center' }}>{condDate(today)}</span>
+          <button className="daynav" onClick={() => go(1)} disabled={isToday} aria-label="Next day"><ChevronRight size={18} /></button>
+          {!isToday && <button className="linkbtn" style={{ marginLeft: 6, fontSize: 13 }} onClick={() => useUI.setState({ foodDay: null })}>Today</button>}
+        </div>
         <button className="pillbtn" onClick={() => nav({ sheet: 'goals' })}><SlidersHorizontal size={13} />Goals</button>
       </div>
 
       <div>
-        <div className="eyebrow">Calories left</div>
+        <div className="eyebrow">{isToday ? 'Calories left' : 'Calories left that day'}</div>
         <h1 className="mega">{fmt(left)}</h1>
         <div className="between" style={{ marginTop: 10, fontSize: 13, color: '#c9c9c0' }}>
           <span><b style={{ color: '#f4f4f0' }}>{fmt(eaten.kcal)}</b> eaten</span><span><b style={{ color: '#f4f4f0' }}>{fmt(g.kcal)}</b> goal</span>
@@ -127,7 +141,7 @@ export default function Nutrition({ today }) {
         </>}
       </div>
 
-      {!items.length && <div className="empty">Nothing logged yet today.</div>}
+      {!items.length && <div className="empty">{isToday ? 'Nothing logged yet today.' : 'Nothing logged on this day.'}</div>}
       {MEALS.map(meal => {
         const its = items.filter(m => m.meal === meal);
         if (!its.length) return null;

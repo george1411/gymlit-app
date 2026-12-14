@@ -4,13 +4,16 @@ import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
 import { muscleOf, muscleList } from '../muscles';
-import { fromKey, DOW_SHORT } from '../dates';
-import { Glasses } from './Nutrition';
+import { fromKey, DOW_SHORT, todayKey } from '../dates';
+import { Glasses, foodDayOf } from './Nutrition';
 import { syncSteps, connectGoogle } from '../googleSteps';
 
-export default function Sheets({ today }) {
+export default function Sheets({ today: realToday }) {
   const sheet = useUI(s => s.sheet);
+  const fd = useUI(s => s.foodDay);
   if (!sheet) return null;
+  // food, meal and water sheets act on the day the Food tab is showing
+  const today = ['food', 'meal', 'water'].includes(sheet) ? foodDayOf(fd, realToday) : realToday;
   const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
@@ -60,6 +63,7 @@ function FoodSheet({ today }) {
 
   return (
     <Sheet title="Add food">
+      {today !== todayKey() && <div className="eyebrow" style={{ marginTop: -8, color: '#d4ff3a' }}>Adding to {DOW_SHORT[fromKey(today).getDay()]} {fromKey(today).getDate()}</div>}
       <div style={{ display: 'flex', gap: 6 }}>
         {['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'].map(x => (
           <button key={x} className={'pill-opt' + (meal === x ? ' on' : '')} style={{ flex: 1, padding: '8px 0', fontSize: 10, textAlign: 'center', borderRadius: 10 }} onClick={() => setMeal(x)}>{x === 'SNACKS' ? 'SNACK' : x}</button>
@@ -97,7 +101,7 @@ function WaterSheet({ today }) {
   const water = useData(s => s.water[today] || 0);
   const goal = useData(s => s.waterGoal);
   return (
-    <Sheet title="Water today">
+    <Sheet title="Water">
       <div className="small"><span style={{ color: '#f4f4f0', fontWeight: 700 }}>{water}</span> / {goal} glasses — tap a glass to set your count.</div>
       <Glasses today={today} />
       <button className="btn" onClick={close}>Done</button>
@@ -133,7 +137,7 @@ function MealSheet({ today }) {
       <div className="btnrow">{F('qty', 'AMOUNT', 'text')}{F('kcal', 'KCAL', 'numeric')}</div>
       <div className="btnrow">{F('protein', 'PROTEIN G', 'decimal')}{F('carbs', 'CARBS G', 'decimal')}{F('fat', 'FAT G', 'decimal')}</div>
       <button className="btn" onClick={save}>Save</button>
-      <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => { s.removeMeal(today, id); close(); }}>Remove from today</button>
+      <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => { s.removeMeal(today, id); close(); }}>Remove</button>
     </Sheet>
   );
 }

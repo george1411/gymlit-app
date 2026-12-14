@@ -214,3 +214,6 @@ input.muscle-edit { color: #f4f4f0; }
 .tdots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .tdots button { width: 7px; height: 7px; border-radius: 4px; background: #3a3a35; transition: width .2s, background .2s; padding: 0; }
 .tdots button.on { width: 20px; background: var(--lime); }
+
+.daynav { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f4f4f0; background: #161614; }
+.daynav:disabled { color: #3a3a35; background: transparent; }

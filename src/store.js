@@ -201,6 +201,7 @@ export function downloadBackup() {
 // Every "deeper" view pushes a history entry so Android's back gesture closes it.
 export const useUI = create((setS, getS) => ({
   tab: 'home',
+  foodDay: null,       // Food tab: an earlier day being viewed (null = today), up to 30 days back
   workoutView: 'today',
   openEx: null,        // exercise name
   expandEx: null,      // exercise expanded inline on Today
