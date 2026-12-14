@@ -147,7 +147,9 @@ function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
               <div className="eyebrow">{condDate(ev.key).slice(0, 6)} · {i === 0 ? 'Next' : 'After that'}</div>
               <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#f4f4f0', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
               <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
-              <div className="pvlist"><b>{ev.day.ex.length} EXERCISES</b> · {ev.day.ex.map(e => e.name).join(' · ')}</div>
+              <button className="pvopen" onClick={() => useUI.getState().nav({ sheet: 'workoutpreview', sheetData: { key: ev.key } })}>
+                {ev.day.ex.length} EXERCISES<span>See all ›</span>
+              </button>
               <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
                 <div className="grow small" style={{ lineHeight: 1.4 }}>{info.day.label} moves to {condDate(later[0].key).slice(0, 3).toLowerCase().replace(/^./, c => c.toUpperCase())}{i === 1 ? `, ${later[0].day.label} after it` : ''}. Nothing is skipped.</div>
                 <button className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 14px' }} onClick={() => doSwap(ev)}>

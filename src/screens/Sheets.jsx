@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus } from 'lucide-react';
+import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, ArrowLeftRight } from 'lucide-react';
 import { useData, useUI, downloadBackup } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
-import { calcGoals, fmt } from '../logic';
+import { calcGoals, fmt, dayInfo, upcoming, startedToday } from '../logic';
+import { muscleOf, muscleList } from '../muscles';
+import { fromKey, DOW_SHORT } from '../dates';
 import { Glasses } from './Nutrition';
 import { syncSteps, connectGoogle } from '../googleSteps';
 
 export default function Sheets({ today }) {
   const sheet = useUI(s => s.sheet);
   if (!sheet) return null;
-  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -457,6 +459,43 @@ function DayOptionsSheet() {
     <Sheet title="More options">
       <Row title="Copy exercises from…" sub="Replace this day's exercises with another day's or a saved template." onClick={() => go('copy')} />
       {day.ex.length > 0 && <Row title="Save as template" sub={`Keep these ${day.ex.length} exercises to reuse in another plan later.`} onClick={() => go('save')} />}
+    </Sheet>
+  );
+}
+
+/* ---------- A later workout, opened from the Home carousel ---------- */
+function WorkoutPreviewSheet({ today }) {
+  const s = useData();
+  const key = useUI.getState().sheetData?.key;
+  const info = key ? dayInfo(s, key, today) : null;
+  const todayInfo = dayInfo(s, today, today);
+  if (!info || info.kind !== 'train') return null;
+  const d = fromKey(key);
+  const when = `${DOW_SHORT[d.getDay()]} ${d.getDate()}`;
+  const canSwap = todayInfo.kind === 'train' && !startedToday(s, today) && s.swap?.date !== today;
+  const first = upcoming(s, today, 1)[0];
+  const moveTo = first ? DOW_SHORT[fromKey(first.key).getDay()].replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase()) : 'later';
+  const swap = () => { s.swapToday(today, key); if (navigator.vibrate) navigator.vibrate(15); close(); };
+  return (
+    <Sheet title={info.day.label}>
+      <div className="eyebrow" style={{ marginTop: -8 }}>{when} · {muscleList(s, info.day.ex).join(' · ')}</div>
+      <div className="card" style={{ padding: '2px 16px' }}>
+        {info.day.ex.map((e, i) => (
+          <div key={e.name} className="flex" style={{ gap: 14, padding: '12px 0', borderBottom: i < info.day.ex.length - 1 ? '1px solid #262622' : 0 }}>
+            <span className="cond" style={{ width: 22, fontSize: 15, color: '#6d6d66' }}>{String(i + 1).padStart(2, '0')}</span>
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{e.name}</div>
+              <div className="small" style={{ marginTop: 2 }}>{muscleOf(s, e.name) || ''}</div>
+            </div>
+            <span className="cond" style={{ fontSize: 17, color: '#c9c9c0' }}>{e.sets} × {e.reps}</span>
+          </div>
+        ))}
+        {!info.day.ex.length && <div className="empty">No exercises on this day yet.</div>}
+      </div>
+      {canSwap && <>
+        <button className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} onClick={swap}><ArrowLeftRight size={16} />DO {info.day.label.toUpperCase()} TODAY</button>
+        <div className="note" style={{ textAlign: 'center', marginTop: -4 }}>{todayInfo.day.label} moves to {moveTo}. Nothing is skipped.</div>
+      </>}
     </Sheet>
   );
 }
