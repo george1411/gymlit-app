@@ -17,7 +17,7 @@ const ORDER = ['home', 'nutrition', 'workout', 'schedule', 'progress'];
 const TABS = [
   ['home', 'HOME'],
   ['nutrition', 'FOOD'],
-  ['workout', 'TRAIN'],   // the main tab: in the middle, with a quiet accent
+  ['workout', 'TRAIN'],   // the main tab sits in the middle
   ['schedule', 'PLAN'],
   ['progress', 'STATS']
 ];
@@ -84,7 +84,7 @@ export default function App() {
       <nav className="tabbar">
         <div className="tabpill" style={{ transform: `translateX(${pillIdx * 100}%)` }} />
         {TABS.map(([id, label]) => (
-          <button key={id} className={((ui.pillTab || tab) === id ? 'on' : '') + (id === 'workout' ? ' main' : '')} onClick={() => ui.setTab(id)}>{label}</button>
+          <button key={id} className={((ui.pillTab || tab) === id ? 'on' : '')} onClick={() => ui.setTab(id)}>{label}</button>
         ))}
       </nav>
       <Sheets today={today} />
