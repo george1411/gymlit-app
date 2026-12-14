@@ -12,12 +12,12 @@ import Progress from './screens/Progress';
 import Onboarding from './screens/Onboarding';
 import Sheets from './screens/Sheets';
 
-const ORDER = ['home', 'workout', 'nutrition', 'schedule', 'progress'];
+const ORDER = ['home', 'nutrition', 'workout', 'schedule', 'progress'];
 
 const TABS = [
   ['home', 'HOME'],
-  ['workout', 'TRAIN'],
   ['nutrition', 'FOOD'],
+  ['workout', 'TRAIN'],   // the main tab: in the middle, with a quiet accent
   ['schedule', 'PLAN'],
   ['progress', 'STATS']
 ];
@@ -84,7 +84,7 @@ export default function App() {
       <nav className="tabbar">
         <div className="tabpill" style={{ transform: `translateX(${pillIdx * 100}%)` }} />
         {TABS.map(([id, label]) => (
-          <button key={id} className={(ui.pillTab || tab) === id ? 'on' : ''} onClick={() => ui.setTab(id)}>{label}</button>
+          <button key={id} className={((ui.pillTab || tab) === id ? 'on' : '') + (id === 'workout' ? ' main' : '')} onClick={() => ui.setTab(id)}>{label}</button>
         ))}
       </nav>
       <Sheets today={today} />

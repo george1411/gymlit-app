@@ -105,6 +105,11 @@ input::placeholder { color: #4a4a44; }
 .tabbar { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; display: flex; padding: 6px; border-radius: 999px; background: #1b1b18; border: 1px solid #2a2a26; box-shadow: 0 8px 24px rgba(0,0,0,0.6); z-index: 20; }
 .tabbar button { position: relative; z-index: 1; flex: 1; text-align: center; padding: 10px 0; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #8a8a82; transition: color .2s; }
 .tabbar button.on { color: #0b0b0b; }
+/* Train is the main tab: a brighter label and a small lime dot, both quiet */
+.tabbar button.main { color: #e4e4dc; }
+.tabbar button.main::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--lime); transition: opacity .2s; }
+.tabbar button.main.on { color: #0b0b0b; }
+.tabbar button.main.on::after { opacity: 0; }
 .tabpill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 5); border-radius: 999px; background: var(--lime); transition: transform .3s cubic-bezier(.2,.8,.2,1); will-change: transform; }
 
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; animation: fade .2s ease; }
