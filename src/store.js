@@ -51,7 +51,7 @@ export const initialData = () => {
 const DATA_KEYS = Object.keys(initialData());
 
 /** State changes that cancel today's skip (if any). */
-function undoSkipPatch(s, today) {
+export function undoSkipPatch(s, today) {
   const sw = s.swap;
   if (!sw || sw.date !== today) return {};
   const out = { swap: null };
@@ -90,14 +90,19 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undoSkipPatch(s, today), restMarks };
   }),
   // jump ahead to a later workout today (see planSkip in logic.js); remembers how to undo it
+  // jump to a later workout today (see planSkip in logic.js). Always worked out from the original plan, so it
+  // can be changed again; picking today's original workout puts the plan back as it was.
   skipTo: (today, target) => setS(s => {
-    if (startedToday(s, today) || s.restMarks[today] || s.swap?.date === today) return {};
-    const sk = planSkip(s, today, target);
+    if (startedToday(s, today) || s.restMarks[today]) return {};
+    const undo = undoSkipPatch(s, today);
+    if (target === today) return undo;
+    const base = { ...s, ...undo };
+    const sk = planSkip(base, today, target);
     if (!sk) return {};
     const swap = { plan: sk.plan.id, date: today };
-    if (sk.plan.type === 'weekly') return { swap: { ...swap, index: sk.to } };
-    if (sk.plan.type === 'fixed') return { swap: { ...swap, prevStart: s.activeStart }, activeStart: addDays(s.activeStart || today, -sk.steps) };
-    return { swap: { ...swap, prevAnchor: s.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
+    if (sk.plan.type === 'weekly') return { ...undo, swap: { ...swap, index: sk.to } };
+    if (sk.plan.type === 'fixed') return { ...undo, swap: { ...swap, prevStart: base.activeStart }, activeStart: addDays(base.activeStart || today, -sk.steps) };
+    return { ...undo, swap: { ...swap, prevAnchor: base.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
   }),
   undoSkip: today => setS(s => (startedToday(s, today) ? {} : undoSkipPatch(s, today))),
 

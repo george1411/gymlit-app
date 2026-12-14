@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, SkipForward } from 'lucide-react';
-import { useData, useUI, downloadBackup } from '../store';
+import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
 import { muscleOf, muscleList } from '../muscles';
@@ -467,12 +467,13 @@ function DayOptionsSheet() {
 function WorkoutPreviewSheet({ today }) {
   const s = useData();
   const key = useUI.getState().sheetData?.key;
-  const info = key ? dayInfo(s, key, today) : null;
-  const todayInfo = dayInfo(s, today, today);
+  const base = { ...s, ...undoSkipPatch(s, today) };   // choices come from the original plan
+  const info = key ? dayInfo(base, key, today) : null;
+  const todayInfo = dayInfo(base, today, today);
   if (!info || info.kind !== 'train') return null;
   const d = fromKey(key);
-  const when = `${DOW_SHORT[d.getDay()]} ${d.getDate()}`;
-  const canSwap = todayInfo.kind === 'train' && !startedToday(s, today) && s.swap?.date !== today;
+  const when = key === today ? 'PLANNED FOR TODAY' : `${DOW_SHORT[d.getDay()]} ${d.getDate()}`;
+  const canSwap = todayInfo.kind === 'train' && !startedToday(s, today) && dayInfo(s, today, today).index !== info.index;
   const swap = () => { s.skipTo(today, key); if (navigator.vibrate) navigator.vibrate(15); close(); };
   return (
     <Sheet title={info.day.label}>
@@ -492,7 +493,7 @@ function WorkoutPreviewSheet({ today }) {
       </div>
       {canSwap && <>
         <button className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} onClick={swap}><SkipForward size={16} />DO {info.day.label.toUpperCase()} TODAY</button>
-        <div className="note" style={{ textAlign: 'center', marginTop: -4 }}>{skipText(planSkip(s, today, key), todayInfo.day.label)}</div>
+        <div className="note" style={{ textAlign: 'center', marginTop: -4 }}>{key === today ? 'Back to your plan.' : skipText(planSkip(base, today, key), todayInfo.day.label)}</div>
       </>}
     </Sheet>
   );

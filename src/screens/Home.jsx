@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Flame, Settings, Download, X, Play, Moon, SkipForward } from 'lucide-react';
-import { useData, useUI, downloadBackup } from '../store';
+import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { muscleList, weeklyMuscleSets } from '../muscles';
 import { Card, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
@@ -117,13 +117,19 @@ function TodayBlock({ s, today, info, onOpen }) {
   }
 
   const locked = startedToday(s, today);
-  const swapped = s.swap?.date === today && info.skipped;
-  const later = !locked && !swapped ? upcoming(s, today, 2) : [];
-  return <TodayCarousel s={s} today={today} info={info} later={later} swapped={swapped} locked={locked} onOpen={onOpen} />;
+  // choices are always worked out from the original plan: its today + the next two, minus what's on today now
+  const base = { ...s, ...undoSkipPatch(s, today) };
+  const changed = s.swap?.date === today;
+  const origToday = dayInfo(base, today, today);
+  const choices = locked ? [] : [
+    ...(changed && origToday.kind === 'train' ? [{ key: today, ...origToday, planned: true }] : []),
+    ...upcoming(base, today, 2)
+  ].filter(c => c.index !== info.index).slice(0, 2);
+  return <TodayCarousel s={s} base={base} today={today} info={info} later={choices} onOpen={onOpen} />;
 }
 
 /** Today's card, plus the next workouts to swipe through. Swiping only previews — the button does the swap. */
-function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
+function TodayCarousel({ s, base, today, info, later, onOpen }) {
   const ref = useRef(null);
   const [at, setAt] = useState(0);
   const slides = 1 + later.length;
@@ -136,14 +142,14 @@ function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
     const el = ref.current; if (el) el.scrollTo({ left: 0, behavior: 'instant' });
     setAt(0);
   };
-  if (slides === 1) return <TodayCard s={s} today={today} info={info} swapped={swapped} locked={locked} onOpen={onOpen} />;
+  if (slides === 1) return <TodayCard s={s} today={today} info={info} onOpen={onOpen} />;
   return (
     <div>
       <div ref={ref} className="tcar no-swipe" onScroll={onScroll}>
-        <div className="tslide"><TodayCard s={s} today={today} info={info} swapped={swapped} locked={locked} onOpen={onOpen} /></div>
+        <div className="tslide"><TodayCard s={s} today={today} info={info} onOpen={onOpen} /></div>
         {later.map((ev, i) => (
           <div key={ev.key} className="tslide">
-            <PreviewCard s={s} today={today} ev={ev} onSkip={() => doSwap(ev)} />
+            <PreviewCard s={s} base={base} today={today} ev={ev} onSkip={() => doSwap(ev)} />
           </div>
         ))}
       </div>
@@ -155,17 +161,17 @@ function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
 }
 
 /** A later workout, drawn exactly like today's card; its button jumps ahead to it. */
-function PreviewCard({ s, today, ev, onSkip }) {
-  const sk = planSkip(s, today, ev.key);
+function PreviewCard({ s, base, today, ev, onSkip }) {
+  const sk = ev.planned ? null : planSkip(base, today, ev.key);
   const n = ev.day.ex.length;
-  const caption = !sk ? '' : sk.plan.type === 'weekly' ? 'JUST FOR TODAY' : 'SKIPS ' + (sk.skipped.length <= 2 ? sk.skipped.join(' & ') : sk.skipped.length + ' WORKOUTS').toUpperCase();
-  const after = !sk ? '' : sk.plan.type === 'weekly' ? 'Rest of the week stays' : sk.next ? `${sk.next} comes next` : 'Plan continues';
+  const caption = ev.planned ? 'PLANNED FOR TODAY' : !sk ? '' : sk.plan.type === 'weekly' ? 'JUST FOR TODAY' : 'SKIPS ' + (sk.skipped.length <= 2 ? sk.skipped.join(' & ') : sk.skipped.length + ' WORKOUTS').toUpperCase();
+  const after = ev.planned ? 'Back to your plan' : !sk ? '' : sk.plan.type === 'weekly' ? 'Rest of the week stays' : sk.next ? `${sk.next} comes next` : 'Plan continues';
   const open = () => useUI.getState().nav({ sheet: 'workoutpreview', sheetData: { key: ev.key } });
   return (
     <div className="todaycard" role="button" tabIndex={0} onClick={open} onKeyDown={e => { if (e.key === 'Enter') open(); }} aria-label={`See ${ev.day.label}`}>
       <div className="between" style={{ alignItems: 'flex-start' }}>
-        <div className="eyebrow">{condDate(ev.key).slice(0, 6)} · {badgeText(ev)}</div>
-        <span className="cond" style={{ fontSize: 18, color: '#9a9a92' }}>NEXT</span>
+        <div className="eyebrow">{ev.planned ? 'Today' : condDate(ev.key).slice(0, 6)} · {badgeText(ev)}</div>
+        <span className="cond" style={{ fontSize: 18, color: '#9a9a92' }}>{ev.planned ? 'PLANNED' : 'NEXT'}</span>
       </div>
       <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#d4ff3a', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
       <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
@@ -190,7 +196,7 @@ function PreviewCard({ s, today, ev, onSkip }) {
   );
 }
 
-function TodayCard({ s, today, info, swapped, locked, onOpen }) {
+function TodayCard({ s, today, info, onOpen }) {
   const { rows, doneCount, current } = todayRows(s, today, info);
   const pct = rows.length ? Math.round(doneCount / rows.length * 100) : 0;
   const allDone = rows.length > 0 && doneCount >= rows.length;
@@ -204,13 +210,6 @@ function TodayCard({ s, today, info, swapped, locked, onOpen }) {
       </div>
       <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#d4ff3a', textTransform: 'uppercase', marginTop: 4 }}>{info.day.label}</div>
       <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, info.day.ex).join(' · ')}</div>
-      {swapped && (
-        <div className="flex" style={{ gap: 8, marginTop: 10, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>
-          <SkipForward size={13} color="#d4ff3a" />
-          <span className="grow">{info.plan.type === 'weekly' ? 'CHANGED FOR TODAY' : 'SKIPPED AHEAD'}</span>
-          {!locked && <button className="linkbtn" onClick={e => { e.stopPropagation(); s.undoSkip(today); }}>UNDO</button>}
-        </div>
-      )}
 
       <div className="seglist" style={{ marginTop: 14, gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
         {rows.map(r => <div key={r.i} className={r.done ? 'on' : ''} />)}
