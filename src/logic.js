@@ -24,34 +24,90 @@ export function splitIdxUntil(s, plan, key) {
   return idx % n;
 }
 
+/** The plan's own position for a date, before any swap. Returns an index, or -1 when a program has finished. */
+function naturalIndex(s, plan, key, today) {
+  const start = s.activeStart || today;
+  if (plan.type === 'weekly') return weekdayMon0(key);
+  if (plan.type === 'fixed') {
+    // rest-marked days pause the program
+    const paused = Object.keys(s.restMarks).filter(k => k >= start && k < key).length;
+    const index = diffDays(start, key) - paused;
+    return index >= plan.days.length ? -1 : index;
+  }
+  if (key <= today) return splitIdxUntil(s, plan, key);
+  // projection: assume each upcoming day is done as planned
+  let index = splitIdxUntil(s, plan, today), d = today;
+  const n = plan.days.length;
+  while (d < key) { if (!s.restMarks[d]) index = (index + 1) % n; d = addDays(d, 1); }
+  return index;
+}
+
+/**
+ * "Do a later workout today". Nothing is skipped: the workouts in between move back one place.
+ * Cycle plans: s.swap = { plan, date, from, to } — cycle positions. On `date` you do `to`; afterwards each position
+ *   from+1 … to shows the one before it, until position `to` has actually been trained (so a missed day never loses one).
+ * Weekly / program plans: s.swap = { plan, date, chain:[date0 … dateN] } — dates. date0 does dateN's workout and
+ *   every later date in the chain does the one before it.
+ */
+function swappedIndex(s, plan, key, today, nat) {
+  const sw = s.swap;
+  if (!sw || sw.plan !== plan.id || key < sw.date) return null;
+  const natAt = d => naturalIndex(s, plan, d, today);
+  if (sw.chain) {
+    const p = sw.chain.indexOf(key);
+    if (p < 0) return null;
+    const src = natAt(sw.chain[p === 0 ? sw.chain.length - 1 : p - 1]);
+    return src < 0 ? null : src;
+  }
+  const n = plan.days.length;
+  if (key === sw.date) return nat === sw.from ? sw.to : null;
+  // a swap day that was never trained (and is over) changes nothing
+  if (sw.date < today && !workedOn(s, sw.date)) return null;
+  const done = d => (d < today ? workedOn(s, d) : !s.restMarks[d]);
+  for (let d = addDays(sw.date, 1), g = 0; d < key && g < 60; d = addDays(d, 1), g++) {
+    if (natAt(d) === sw.to && done(d)) return null;   // the moved workouts are all done: back to normal
+  }
+  const rel = k => (k - sw.from + n) % n;
+  return rel(nat) >= 1 && rel(nat) <= rel(sw.to) ? (nat - 1 + n) % n : null;
+}
+
 /** What the active plan says for a date. kind: none | finished | rest | train */
 export function dayInfo(s, key, today) {
   const plan = activePlan(s);
   if (!plan || !plan.days.length) return { kind: 'none' };
   const start = s.activeStart || today;
   if (key < start) return { kind: 'none', plan };
-  let index;
-  if (plan.type === 'weekly') index = weekdayMon0(key);
-  else if (plan.type === 'fixed') {
-    // rest-marked days pause the program
-    const paused = Object.keys(s.restMarks).filter(k => k >= start && k < key).length;
-    index = diffDays(start, key) - paused;
-    if (index >= plan.days.length) return { kind: 'finished', plan };
-  } else if (key <= today) index = splitIdxUntil(s, plan, key);
-  else {
-    // projection: assume each upcoming day is done as planned
-    index = splitIdxUntil(s, plan, today);
-    let d = today;
-    const n = plan.days.length;
-    while (d < key) { if (!s.restMarks[d]) index = (index + 1) % n; d = addDays(d, 1); }
-  }
+  const nat = naturalIndex(s, plan, key, today);
+  if (nat < 0) return { kind: 'finished', plan };
+  const sw = swappedIndex(s, plan, key, today, nat);
+  const index = sw ?? nat;
   const day = plan.days[index];
   const restMarked = !!s.restMarks[key];
   return {
     kind: restMarked || day.rest ? 'rest' : 'train',
-    restMarked, day, index, plan,
+    restMarked, day, index, plan, swapped: sw != null && sw !== nat,
     dayNo: diffDays(start, key) + 1
   };
+}
+
+/** Anything typed into a set today? Then today's workout is locked in. */
+export const startedToday = (s, today) =>
+  Object.values(s.logs[today]?.sets || {}).some(a => a.some(x => String(x.w ?? '').trim() || String(x.r ?? '').trim()));
+
+/** Builds the swap that brings the workout planned for `target` to today. */
+export function makeSwap(s, today, target) {
+  const plan = activePlan(s);
+  if (!plan || target <= today) return null;
+  if (plan.type === 'split') {
+    const from = naturalIndex(s, plan, today, today), to = naturalIndex(s, plan, target, today);
+    return from === to ? null : { plan: plan.id, date: today, from, to };
+  }
+  const chain = [today];
+  for (let d = addDays(today, 1), g = 0; d <= target && g < 30; d = addDays(d, 1), g++) {
+    const info = dayInfo({ ...s, swap: null }, d, today);
+    if (info.kind === 'train') chain.push(d);
+  }
+  return chain[chain.length - 1] === target ? { plan: plan.id, date: today, chain } : null;
 }
 
 /** Badge text: "Monday" · "Day 7 of 30" · "Pull · 2 of 3" */

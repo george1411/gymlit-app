@@ -201,3 +201,16 @@ input.muscle-edit { color: #f4f4f0; }
 .onb-step { width: 48px; height: 48px; border-radius: 14px; background: #1d1d1a; border: 1px solid #2e2e2a; color: #f4f4f0; display: flex; align-items: center; justify-content: center; }
 .onb-foot { position: sticky; bottom: 0; padding: 12px 22px 22px; background: linear-gradient(transparent, var(--bg) 30%); }
 .onb-next { padding: 16px 0; font-size: 15px; border-radius: 14px; }
+
+/* Home: today + next workouts carousel */
+.tcar { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -18px; padding: 0 18px; scroll-padding: 0 18px; }
+.tcar::-webkit-scrollbar { display: none; }
+.tslide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.tslide .todaycard { height: 100%; }
+.todaycard.preview { cursor: default; }
+.todaycard.preview:active { transform: none; }
+.pvlist { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: #9a9a92; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pvlist b { color: #c9c9c0; font-size: 11px; letter-spacing: .08em; }
+.tdots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.tdots button { width: 7px; height: 7px; border-radius: 4px; background: #3a3a35; transition: width .2s, background .2s; padding: 0; }
+.tdots button.on { width: 20px; background: var(--lime); }

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { get, set, del } from 'idb-keyval';
 import { todayKey } from './dates';
-import { activePlan, splitIdxUntil } from './logic';
+import { activePlan, splitIdxUntil, startedToday, makeSwap } from './logic';
 
 // IndexedDB storage — survives app restarts, much roomier than localStorage.
 const idbStorage = {
@@ -24,6 +24,7 @@ export const initialData = () => {
     activeStart: today,
     splitAnchor: { index: 0, date: today },
     restMarks: {},
+    swap: null,         // today's workout swapped with a later one — see logic.js
     savedWorkouts: [],
     logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
     meals: {},     // { 'YYYY-MM-DD': [{ id, meal, name, qty, kcal, protein, carbs, fat }] }
@@ -76,13 +77,19 @@ export const useData = create(persist((setS, getS) => ({
   toggleRestToday: today => setS(s => {
     const restMarks = { ...s.restMarks };
     if (restMarks[today]) delete restMarks[today]; else restMarks[today] = true;
-    return { restMarks };
+    return { restMarks, ...(s.swap?.date === today ? { swap: null } : {}) };
   }),
+  swapToday: (today, target) => setS(s => {
+    if (startedToday(s, today) || s.restMarks[today]) return {};
+    const swap = makeSwap({ ...s, swap: null }, today, target);
+    return swap ? { swap } : {};
+  }),
+  undoSwap: today => setS(s => (s.swap?.date === today && !startedToday(s, today) ? { swap: null } : {})),
 
   // ---------- plans ----------
   setActivePlan: id => setS(() => {
     const today = todayKey();
-    return { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today } };
+    return { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today }, swap: null };
   }),
   addPlan: (name, type, len = 30) => {
     const days = type === 'weekly'
