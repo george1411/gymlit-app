@@ -4,7 +4,7 @@ import { useData, useUI, downloadBackup } from '../store';
 import { muscleList, weeklyMuscleSets } from '../muscles';
 import { Card, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
-import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip, skipText } from '../logic';
+import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip } from '../logic';
 
 const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
@@ -143,25 +143,48 @@ function TodayCarousel({ s, today, info, later, swapped, locked, onOpen }) {
         <div className="tslide"><TodayCard s={s} today={today} info={info} swapped={swapped} locked={locked} onOpen={onOpen} /></div>
         {later.map((ev, i) => (
           <div key={ev.key} className="tslide">
-            <div className="todaycard preview">
-              <div className="eyebrow">{condDate(ev.key).slice(0, 6)} · {i === 0 ? 'Next' : 'After that'}</div>
-              <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#f4f4f0', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
-              <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
-              <button className="pvopen" onClick={() => useUI.getState().nav({ sheet: 'workoutpreview', sheetData: { key: ev.key } })}>
-                {ev.day.ex.length} EXERCISES<span>See all ›</span>
-              </button>
-              <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
-                <div className="grow small" style={{ lineHeight: 1.4 }}>{skipText(planSkip(s, today, ev.key), info.day.label)}</div>
-                <button className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 14px' }} onClick={() => doSwap(ev)}>
-                  <SkipForward size={14} />DO {ev.day.label.toUpperCase()} TODAY
-                </button>
-              </div>
-            </div>
+            <PreviewCard s={s} today={today} ev={ev} onSkip={() => doSwap(ev)} />
           </div>
         ))}
       </div>
       <div className="tdots">
         {Array.from({ length: slides }, (_, i) => <button key={i} className={i === at ? 'on' : ''} aria-label={i ? `Preview workout ${i}` : 'Today'} onClick={() => goTo(i)} />)}
+      </div>
+    </div>
+  );
+}
+
+/** A later workout, drawn exactly like today's card; its button jumps ahead to it. */
+function PreviewCard({ s, today, ev, onSkip }) {
+  const sk = planSkip(s, today, ev.key);
+  const n = ev.day.ex.length;
+  const caption = !sk ? '' : sk.plan.type === 'weekly' ? 'JUST FOR TODAY' : 'SKIPS ' + (sk.skipped.length <= 2 ? sk.skipped.join(' & ') : sk.skipped.length + ' WORKOUTS').toUpperCase();
+  const after = !sk ? '' : sk.plan.type === 'weekly' ? 'Rest of the week stays' : sk.next ? `${sk.next} comes next` : 'Plan continues';
+  const open = () => useUI.getState().nav({ sheet: 'workoutpreview', sheetData: { key: ev.key } });
+  return (
+    <div className="todaycard" role="button" tabIndex={0} onClick={open} onKeyDown={e => { if (e.key === 'Enter') open(); }} aria-label={`See ${ev.day.label}`}>
+      <div className="between" style={{ alignItems: 'flex-start' }}>
+        <div className="eyebrow">{condDate(ev.key).slice(0, 6)} · {badgeText(ev)}</div>
+        <span className="cond" style={{ fontSize: 18, color: '#9a9a92' }}>NEXT</span>
+      </div>
+      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#d4ff3a', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
+      <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
+
+      <div className="seglist" style={{ marginTop: 14, gridTemplateColumns: `repeat(${Math.max(1, n)}, minmax(0, 1fr))` }}>
+        {ev.day.ex.map((e, i) => <div key={i} />)}
+      </div>
+      <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>
+        <span>{n} EXERCISES</span><span style={{ color: '#d4ff3a' }}>See all ›</span>
+      </div>
+
+      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="ellipsis" style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{caption}</div>
+          <div className="ellipsis" style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{after}</div>
+        </div>
+        <button className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 16px' }} onClick={e => { e.stopPropagation(); onSkip(); }}>
+          <SkipForward size={14} />DO {ev.day.label.toUpperCase()} TODAY
+        </button>
       </div>
     </div>
   );
