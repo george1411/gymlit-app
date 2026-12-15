@@ -163,7 +163,12 @@ function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
         )}
       </div>
       <div className="tdots">
-        {Array.from({ length: slides }, (_, i) => <button key={i} className={i === at ? 'on' : ''} aria-label={i ? `Preview workout ${i}` : 'Today'} onClick={() => goTo(i)} />)}
+        {Array.from({ length: slides }, (_, i) => {
+          const isFree = free && i === slides - 1;   // the free-workout card gets a small + instead of a dot
+          return <button key={i} className={(i === at ? 'on' : '') + (isFree ? ' plus' : '')} aria-label={isFree ? 'Free workout' : i ? `Preview workout ${i}` : 'Today'} onClick={() => goTo(i)}>
+            {isFree && <Plus size={11} strokeWidth={3.5} />}
+          </button>;
+        })}
       </div>
     </div>
   );

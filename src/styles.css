@@ -254,3 +254,7 @@ input.muscle-edit { color: #f4f4f0; }
 
 .todaycard.freecard { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: transparent; border: 2px dashed #3a3a35; }
 .freeplus { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #1d1d1a; color: var(--lime); border: 1px solid #3a3a35; }
+
+.tdots { align-items: center; }
+.tdots button.plus { width: 13px; height: 13px; background: none; color: #6d6d66; display: flex; align-items: center; justify-content: center; }
+.tdots button.plus.on { width: 13px; background: none; color: var(--lime); }
