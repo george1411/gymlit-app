@@ -10,7 +10,8 @@ const mmss = sec => { const a = Math.max(0, Math.ceil(sec)); return Math.floor(a
 
 /**
  * The rest timer: a round button that floats above the tab bar.
- * Tap = start / pause. Long-press = lengths, pause and reset.
+ * Tap = start / pause (during overtime: end the rest). Hold = lengths and reset.
+ * When the time is up it keeps counting overtime (+0:12) with an orange, pulsing ring.
  * Shown on Train → Today, and on any other tab while it's running.
  */
 export default function RestDock({ today }) {
@@ -20,13 +21,11 @@ export default function RestDock({ today }) {
   const isTraining = useData(s => dayInfo(s, today, today).kind === 'train');
   const [, tick] = useState(0);
   const [menu, setMenu] = useState(false);
-  const [done, setDone] = useState(false);
   const press = useRef(null);
   const startPt = useRef(null);
   const [holding, setHolding] = useState(false);
   const [filled, setFilled] = useState(false);   // the instant the hold completes
-  const doneTimer = useRef(null);
-  useEffect(() => () => clearTimeout(doneTimer.current), []);
+  const buzzed = useRef(null);   // the rest that already buzzed at 0:00
 
   useEffect(() => {
     if (!rest.start) return;
@@ -39,18 +38,18 @@ export default function RestDock({ today }) {
   const running = !!rest.start;
   const started = running || rest.acc > 0;
 
-  // time's up: buzz, flash, then go back to waiting with the same length
+  const over = started && left <= 0;
+
+  // time's up: buzz once, then keep counting overtime
   useEffect(() => {
-    if (running && left <= 0 && !done) {
-      setDone(true);
+    if (running && over && buzzed.current !== rest.start) {
+      buzzed.current = rest.start;
       if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 250]);
-      useUI.getState().restReset();
-      doneTimer.current = setTimeout(() => setDone(false), 2200);
     }
   });
 
   const onTrain = ui.tab === 'workout' && ui.workoutView === 'today' && !ui.openEx;
-  if (!(running || done || (onTrain && isTraining)) || ui.sheet) return null;
+  if (!(running || (onTrain && isTraining)) || ui.sheet) return null;
 
   // hold: lime closes in from the button's edge to its centre; when it's full the options open.
   // Let go early = a normal tap. Slide away = nothing happens.
@@ -68,7 +67,7 @@ export default function RestDock({ today }) {
     if (press.current === 'long') { press.current = null; return; }
     if (press.current === null) return;            // cancelled by sliding away
     clearTimeout(press.current); press.current = null;
-    if (!menu) { clearTimeout(doneTimer.current); setDone(false); useUI.getState().restToggle(); }
+    if (!menu) { if (over) useUI.getState().restReset(); else useUI.getState().restToggle(); }
   };
   const cancel = () => { if (press.current !== 'long') clearTimeout(press.current); press.current = null; setHolding(false); };
   const move = e => {
@@ -78,7 +77,7 @@ export default function RestDock({ today }) {
   // picking a length saves it, resets the timer and closes the panel — it starts only when you tap
   const setLen = v => { useData.getState().setSettings({ restTarget: v }); useUI.getState().restReset(); setMenu(false); };
 
-  const frac = started ? Math.max(0, Math.min(1, left / target)) : 1;
+  const frac = over ? 1 : started ? Math.max(0, Math.min(1, left / target)) : 1;   // overtime: a full orange ring
   return (
     <>
       {menu && <div className="restdock-backdrop" onClick={() => setMenu(false)} />}
@@ -95,21 +94,19 @@ export default function RestDock({ today }) {
         </div>
       )}
       <button
-        className={'restdock' + (done ? ' done' : '') + (running ? ' running' : started ? ' paused' : '') + (holding ? ' holding' : '') + (filled ? ' filled' : '')}
+        className={'restdock' + (over ? ' over' : '') + (running ? ' running' : started ? ' paused' : '') + (holding ? ' holding' : '') + (filled ? ' filled' : '')}
         onPointerDown={down} onPointerUp={up} onPointerMove={move} onPointerLeave={cancel} onPointerCancel={cancel}
         onContextMenu={e => e.preventDefault()}
-        aria-label={done ? 'Rest over' : running ? `Rest ${mmss(left)} left — tap to pause, hold for options` : 'Start rest timer — hold for options'}>
+        aria-label={over ? `Overtime ${mmss(-left)} — tap to end the rest` : running ? `Rest ${mmss(left)} left — tap to pause, hold for options` : 'Start rest timer — hold for options'}>
         <span className="holdfill" style={{ '--delay': HOLD_DELAY + 'ms', '--dur': (HOLD_MS - HOLD_DELAY) + 'ms' }} />
         <svg width="66" height="66" viewBox="0 0 66 66" aria-hidden="true">
           <circle cx="33" cy="33" r={R} className="track" />
           <circle cx="33" cy="33" r={R} className="ring" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 33 33)" />
         </svg>
         <span className="restdock-txt">
-          {done ? <b>GO</b> : <>
-            {!started && <small>REST</small>}
-            <b>{mmss(started ? left : target)}</b>
-            {started && !running && <small>PAUSED</small>}
-          </>}
+          {!started && <small>REST</small>}
+          <b>{over ? '+' + mmss(Math.floor(-left)) : mmss(started ? left : target)}</b>
+          {started && !running && <small>PAUSED</small>}
         </span>
       </button>
     </>

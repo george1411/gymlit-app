@@ -239,10 +239,10 @@ input.muscle-edit { color: #f4f4f0; }
 .restdock-txt b { font-family: var(--cond); font-weight: 800; font-size: 18px; color: #f4f4f0; }
 .restdock:not(.running):not(.paused) .restdock-txt b { color: var(--lime); }
 .restdock-txt small { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; color: #9a9a92; margin: 2px 0; }
-.restdock.done { background: var(--lime); animation: restflash .55s ease 3; }
-.restdock.done .restdock-txt b { color: #0b0b0b; font-size: 22px; }
-.restdock.done .track, .restdock.done .ring { display: none; }
-@keyframes restflash { 50% { transform: scale(1.12); } }
+.restdock.over .ring { stroke: #ff8a3d; }
+.restdock.over .restdock-txt b { color: #ff8a3d; }
+.restdock.over.running { animation: overpulse 1.6s ease-in-out infinite; }
+@keyframes overpulse { 0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,.55), 0 0 0 0 rgba(255,138,61,.45); } 50% { box-shadow: 0 6px 18px rgba(0,0,0,.55), 0 0 0 9px rgba(255,138,61,0); } }
 .restdock-backdrop { position: fixed; inset: 0; z-index: 21; }
 .restdock-menu { position: fixed; right: max(18px, calc(50% - 242px)); bottom: calc(188px + env(safe-area-inset-bottom)); z-index: 22; width: 236px; padding: 10px; border-radius: 18px; background: #1d1d1a; border: 1px solid #3a3a35; box-shadow: 0 12px 30px rgba(0,0,0,.6); animation: fade .15s ease; }
 .restdock-lens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
