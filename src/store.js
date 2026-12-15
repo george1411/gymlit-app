@@ -24,6 +24,7 @@ export const initialData = () => {
     activeStart: today,
     splitAnchor: { index: 0, date: today },
     restMarks: {},
+    freeDays: {},       // date → { ex: [...] }: a free workout built from scratch (an extra day; the plan pauses)
     swap: null,         // today's skip ahead to a later workout (how to undo it) — see planSkip in logic.js
     savedWorkouts: [],
     logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
@@ -51,6 +52,13 @@ export const initialData = () => {
 const DATA_KEYS = Object.keys(initialData());
 
 /** State changes that cancel today's skip (if any). */
+/** Today's original plan: without a skip-ahead or a free workout. */
+export function planBase(s, today) {
+  const base = { ...s, ...undoSkipPatch(s, today) };
+  if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; base.freeDays = fd; }
+  return base;
+}
+
 export function undoSkipPatch(s, today) {
   const sw = s.swap;
   if (!sw || sw.date !== today) return {};
@@ -95,14 +103,33 @@ export const useData = create(persist((setS, getS) => ({
   skipTo: (today, target) => setS(s => {
     if (startedToday(s, today) || s.restMarks[today]) return {};
     const undo = undoSkipPatch(s, today);
+    if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; undo.freeDays = fd; }
     if (target === today) return undo;
-    const base = { ...s, ...undo };
+    const base = { ...s, ...undo };   // the original plan for today
     const sk = planSkip(base, today, target);
     if (!sk) return {};
     const swap = { plan: sk.plan.id, date: today };
     if (sk.plan.type === 'weekly') return { ...undo, swap: { ...swap, index: sk.to } };
     if (sk.plan.type === 'fixed') return { ...undo, swap: { ...swap, prevStart: base.activeStart }, activeStart: addDays(base.activeStart || today, -sk.steps) };
     return { ...undo, swap: { ...swap, prevAnchor: base.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
+  }),
+  // free workout: today becomes an extra day you build yourself
+  startFree: today => setS(s => {
+    if (startedToday(s, today) || s.freeDays?.[today]) return {};
+    return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: [] } } };
+  }),
+  cancelFree: today => setS(s => {
+    if (startedToday(s, today) || !s.freeDays?.[today]) return {};
+    const freeDays = { ...s.freeDays }; delete freeDays[today];
+    return { freeDays };
+  }),
+  addFreeEx: (today, ex) => setS(s => {
+    const fd = s.freeDays?.[today]; if (!fd || fd.ex.some(e => e.name === ex.name)) return {};
+    return { freeDays: { ...s.freeDays, [today]: { ex: fd.ex.concat([ex]) } } };
+  }),
+  removeFreeEx: (today, name) => setS(s => {
+    const fd = s.freeDays?.[today]; if (!fd) return {};
+    return { freeDays: { ...s.freeDays, [today]: { ex: fd.ex.filter(e => e.name !== name) } } };
   }),
   undoSkip: today => setS(s => (startedToday(s, today) ? {} : undoSkipPatch(s, today))),
 

@@ -3,7 +3,7 @@ import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check, Info
 import { useData, useUI } from '../store';
 import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
 import { fmtLong, fmtMD, addDays, fmtShort } from '../dates';
-import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows } from '../logic';
+import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
 
@@ -97,7 +97,7 @@ function Today({ today }) {
       )}
 
       <div className="card list">
-        {rows.length === 0 && <div className="empty">No exercises on this day — add some in Plans.</div>}
+        {rows.length === 0 && !info.free && <div className="empty">No exercises on this day — add some in Plans.</div>}
         {rows.map(row => row.e.name === openName && !row.e.extra
           ? <ExpandedRow key={row.e.name + row.i} row={row} today={today} meta={meta} />
           : (
@@ -110,10 +110,22 @@ function Today({ today }) {
               <StatusTick on={row.done} />
             </div>
           ))}
+        {info.free && (
+          <button className="row tap" style={{ width: '100%', color: '#d4ff3a', fontWeight: 800, fontSize: 15 }} onClick={() => useUI.getState().nav({ sheet: 'freeadd' })}>
+            <span className="rownum" style={{ color: '#d4ff3a' }}><Plus size={16} strokeWidth={3} /></span>{rows.length ? 'Add exercise' : 'Add your first exercise'}
+          </button>
+        )}
       </div>
       {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled. Tap the round timer to rest; hold it for options.</div>}
 
-      {!anyLogged && (
+      {info.free && <>
+        <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
+          {info.day.ex.length > 0 && <button className="linkbtn" onClick={() => useUI.getState().nav({ sheet: 'save', sheetData: { ex: info.day.ex, label: 'Free workout' } })}>Save as template</button>}
+          {!startedToday(s, today) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>Back to your plan</button>}
+        </div>
+      </>}
+
+      {!anyLogged && !info.free && (
         <button className="btn2 outline" style={{ flex: 'none', padding: '12px 16px' }} onClick={() => s.toggleRestToday(today)}>
           <div>{info.plan.type === 'weekly' ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#9a9a92', marginTop: 3 }}>{info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>

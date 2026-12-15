@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Flame, Settings, Download, X, Play, Moon, SkipForward } from 'lucide-react';
-import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
+import { Flame, Settings, Download, X, Play, Moon, SkipForward, Plus } from 'lucide-react';
+import { useData, useUI, downloadBackup, planBase } from '../store';
 import { muscleList, weeklyMuscleSets } from '../muscles';
 import { Card, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
@@ -118,21 +118,21 @@ function TodayBlock({ s, today, info, onOpen }) {
 
   const locked = startedToday(s, today);
   // choices are always worked out from the original plan: its today + the next two, minus what's on today now
-  const base = { ...s, ...undoSkipPatch(s, today) };
-  const changed = s.swap?.date === today;
+  const base = planBase(s, today);
+  const changed = s.swap?.date === today || !!s.freeDays?.[today];
   const origToday = dayInfo(base, today, today);
   const choices = locked ? [] : [
     ...(changed && origToday.kind === 'train' ? [{ key: today, ...origToday, planned: true }] : []),
     ...upcoming(base, today, 2)
-  ].filter(c => c.index !== info.index).slice(0, 2);
-  return <TodayCarousel s={s} base={base} today={today} info={info} later={choices} onOpen={onOpen} />;
+  ].filter(c => info.free || c.index !== info.index).slice(0, 2);
+  return <TodayCarousel s={s} base={base} today={today} info={info} later={choices} free={!locked && !info.free} onOpen={onOpen} />;
 }
 
 /** Today's card, plus the next workouts to swipe through. Swiping only previews — the button does the swap. */
-function TodayCarousel({ s, base, today, info, later, onOpen }) {
+function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
   const ref = useRef(null);
   const [at, setAt] = useState(0);
-  const slides = 1 + later.length;
+  const slides = 1 + later.length + (free ? 1 : 0);
   const step = () => (ref.current?.firstChild?.offsetWidth || 1) + 10;   // slide width + gap
   const goTo = i => ref.current?.scrollTo({ left: i * step(), behavior: 'smooth' });
   const onScroll = () => { if (ref.current) setAt(Math.round(ref.current.scrollLeft / step())); };
@@ -152,6 +152,15 @@ function TodayCarousel({ s, base, today, info, later, onOpen }) {
             <PreviewCard s={s} base={base} today={today} ev={ev} onSkip={() => doSwap(ev)} />
           </div>
         ))}
+        {free && (
+          <div className="tslide">
+            <button className="todaycard freecard" onClick={() => { s.startFree(today); useUI.setState({ expandEx: null }); onOpen(null); }}>
+              <span className="freeplus"><Plus size={30} strokeWidth={2.5} /></span>
+              <div className="cond" style={{ fontSize: 40, lineHeight: .95, color: '#f4f4f0', marginTop: 16 }}>FREE WORKOUT</div>
+              <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 260 }}>Build it as you go. An extra day — your plan waits, so tomorrow is still {base && dayInfo(base, today, today).day ? dayInfo(base, today, today).day.label : 'the next workout'}.</div>
+            </button>
+          </div>
+        )}
       </div>
       <div className="tdots">
         {Array.from({ length: slides }, (_, i) => <button key={i} className={i === at ? 'on' : ''} aria-label={i ? `Preview workout ${i}` : 'Today'} onClick={() => goTo(i)} />)}

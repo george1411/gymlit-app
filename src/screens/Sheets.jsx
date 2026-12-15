@@ -4,6 +4,7 @@ import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
 import { muscleOf, muscleList } from '../muscles';
+import { LIB } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
 import { syncSteps, connectGoogle } from '../googleSteps';
@@ -14,7 +15,7 @@ export default function Sheets({ today: realToday }) {
   if (!sheet) return null;
   // food, meal and water sheets act on the day the Food tab is showing
   const today = ['food', 'meal', 'water'].includes(sheet) ? foodDayOf(fd, realToday) : realToday;
-  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet, freeadd: FreeAddSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -260,8 +261,9 @@ function CopySheet() {
 
 function SaveSheet() {
   const s = useData();
-  const { openPlan, openDay } = useUI.getState();
-  const day = s.plans.find(p => p.id === openPlan)?.days[openDay];
+  const { openPlan, openDay, sheetData } = useUI.getState();
+  // a plan day, or a free workout handed over in sheetData
+  const day = sheetData?.ex ? { label: sheetData.label, ex: sheetData.ex } : s.plans.find(p => p.id === openPlan)?.days[openDay];
   const [name, setName] = useState(day?.label || '');
   if (!day) return null;
   const save = () => { if (!name.trim()) return; s.saveWorkout(name.trim(), day.ex); close(); };
@@ -499,6 +501,62 @@ function WorkoutPreviewSheet({ today }) {
         <button className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} onClick={swap}><SkipForward size={16} />DO {info.day.label.toUpperCase()} TODAY</button>
         <div className="note" style={{ textAlign: 'center', marginTop: -4 }}>{key === today ? 'Back to your plan.' : skipText(planSkip(base, today, key), todayInfo.day.label)}</div>
       </>}
+    </Sheet>
+  );
+}
+
+/* ---------- Free workout: add exercises ---------- */
+function FreeAddSheet({ today }) {
+  const s = useData();
+  const ex = s.freeDays?.[today]?.ex || [];
+  const [q, setQ] = useState('');
+  const [sets, setSets] = useState('3');
+  const [reps, setReps] = useState('10');
+  const [flash, setFlash] = useState('');
+  const loggedFor = name => (s.logs[today]?.sets?.[name] || []).some(x => String(x.w ?? '').trim() || String(x.r ?? '').trim());
+  const add = name => {
+    const n = name.trim(); if (!n) return;
+    if (ex.some(e => e.name.toLowerCase() === n.toLowerCase())) { setFlash(`${n} is already in`); return; }
+    s.addFreeEx(today, { name: n, sets: sets || '3', reps: reps || '10', kg: '' });
+    setFlash(`✓ Added ${n}`); setQ('');
+  };
+  const list = LIB.filter(([n, m]) => !q.trim() || (n + ' ' + m).toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <Sheet title="Add exercise">
+      <div className="flex" style={{ gap: 8 }}>
+        <label style={{ flex: 1 }}><span className="fieldlabel">SETS</span><input className="field" inputMode="numeric" value={sets} onChange={e => setSets(e.target.value.replace(/\D/g, ''))} /></label>
+        <label style={{ flex: 1 }}><span className="fieldlabel">REPS</span><input className="field" value={reps} onChange={e => setReps(e.target.value)} /></label>
+      </div>
+      <input className="field" placeholder="Search, or type a new exercise" value={q} onChange={e => { setQ(e.target.value); setFlash(''); }} onKeyDown={e => { if (e.key === 'Enter') add(q); }} />
+      <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? '#d4ff3a' : '#9a9a92' }}>{flash || 'Tap an exercise to add it.'}</div>
+      {ex.length > 0 && (
+        <div className="card" style={{ padding: '2px 14px' }}>
+          {ex.map(e => (
+            <div key={e.name} className="flex" style={{ gap: 10, padding: '10px 0', borderBottom: '1px solid #222220' }}>
+              <div className="grow ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{e.name}</div>
+              <span className="small">{e.sets} × {e.reps}</span>
+              {!loggedFor(e.name) && <button className="xbtn" aria-label={`Remove ${e.name}`} onClick={() => s.removeFreeEx(today, e.name)}><X size={14} /></button>}
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+        {q.trim() && !LIB.some(([n]) => n.toLowerCase() === q.trim().toLowerCase()) && (
+          <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid #222220' }} onClick={() => add(q)}>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>Add “{q.trim()}”</span><Plus size={16} color="#d4ff3a" />
+          </button>
+        )}
+        {list.map(([name, muscle]) => {
+          const inIt = ex.some(e => e.name === name);
+          return (
+            <button key={name} className="between" disabled={inIt} style={{ width: '100%', padding: '11px 0', borderBottom: '1px solid #1d1d1a', opacity: inIt ? .45 : 1 }} onClick={() => add(name)}>
+              <div style={{ textAlign: 'left' }}><div style={{ fontSize: 14, fontWeight: 600 }}>{name}</div><div className="small" style={{ marginTop: 1 }}>{inIt ? 'Added' : muscle}</div></div>
+              <Plus size={16} color="#d4ff3a" />
+            </button>
+          );
+        })}
+      </div>
+      <button className="btn" onClick={close}>Done</button>
     </Sheet>
   );
 }

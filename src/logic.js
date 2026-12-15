@@ -8,14 +8,17 @@ export const workedOn = (s, k) => {
   return Object.values(l.sets).some(a => a.some(x => x.done));
 };
 
-/** Split cycle position on `key` (key >= anchor). Training days advance only once worked; rest-marked days pause the cycle. */
+/** Days that pause the plan: marked as rest, or used for a free workout (an extra day). */
+export const pausedOn = (s, d) => !!(s.restMarks[d] || s.freeDays?.[d]);
+
+/** Split cycle position on `key` (key >= anchor). Training days advance only once worked; rest-marked and free days pause the cycle. */
 export function splitIdxUntil(s, plan, key) {
   const n = plan.days.length;
   if (!n) return 0;
   const anchor = s.splitAnchor || { index: 0, date: key };
   let idx = anchor.index, d = anchor.date, guard = 0;
   while (d < key && guard++ < 3000) {
-    if (!s.restMarks[d]) {
+    if (!pausedOn(s, d)) {
       const day = plan.days[idx % n];
       if (day.rest || workedOn(s, d)) idx++;
     }
@@ -30,7 +33,7 @@ function naturalIndex(s, plan, key, today) {
   if (plan.type === 'weekly') return weekdayMon0(key);
   if (plan.type === 'fixed') {
     // rest-marked days pause the program
-    const paused = Object.keys(s.restMarks).filter(k => k >= start && k < key).length;
+    const paused = new Set([...Object.keys(s.restMarks), ...Object.keys(s.freeDays || {})].filter(k => k >= start && k < key)).size;
     const index = diffDays(start, key) - paused;
     return index >= plan.days.length ? -1 : index;
   }
@@ -38,7 +41,7 @@ function naturalIndex(s, plan, key, today) {
   // projection: assume each upcoming day is done as planned
   let index = splitIdxUntil(s, plan, today), d = today;
   const n = plan.days.length;
-  while (d < key) { if (!s.restMarks[d]) index = (index + 1) % n; d = addDays(d, 1); }
+  while (d < key) { if (!pausedOn(s, d)) index = (index + 1) % n; d = addDays(d, 1); }
   return index;
 }
 
@@ -48,6 +51,9 @@ export function dayInfo(s, key, today) {
   if (!plan || !plan.days.length) return { kind: 'none' };
   const start = s.activeStart || today;
   if (key < start) return { kind: 'none', plan };
+  // a free workout: an extra day built from scratch; the plan waits until tomorrow
+  const free = s.freeDays?.[key];
+  if (free) return { kind: 'train', free: true, plan, index: -1, day: { label: 'Free workout', rest: false, ex: free.ex }, dayNo: diffDays(start, key) + 1 };
   const nat = naturalIndex(s, plan, key, today);
   if (nat < 0) return { kind: 'finished', plan };
   // weekly plans: a skip only changes today
@@ -98,6 +104,7 @@ export function skipText(sk, todayLabel) {
 /** Badge text: "Monday" · "Day 7 of 30" · "Pull · 2 of 3" */
 export function badgeText(info) {
   if (!info?.day) return '';
+  if (info.free) return 'Extra day';
   const n = info.plan.days.length;
   if (info.plan.type === 'weekly') return info.day.label;
   if (info.plan.type === 'fixed') return `Day ${info.index + 1} of ${n}`;
