@@ -90,7 +90,6 @@ export default function RestDock({ today }) {
             ))}
           </div>
           <div className="restdock-acts">
-            <button onClick={() => { useUI.getState().restToggle(); setMenu(false); }}>{running ? 'Pause' : started ? 'Resume' : 'Start'}</button>
             <button onClick={() => { useUI.getState().restReset(); setMenu(false); }} disabled={!started}>Reset</button>
           </div>
         </div>

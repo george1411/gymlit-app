@@ -248,6 +248,6 @@ input.muscle-edit { color: #f4f4f0; }
 .restdock-lens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .restdock-lens button, .restdock-acts button { padding: 10px 0; border-radius: 10px; background: #262622; color: #c9c9c0; font-size: 12px; font-weight: 800; text-align: center; }
 .restdock-lens button.on { background: var(--lime); color: #0b0b0b; }
-.restdock-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+.restdock-acts { display: grid; grid-template-columns: 1fr; gap: 5px; margin-top: 6px; }
 .restdock-acts button { color: #f4f4f0; }
 .restdock-acts button:disabled { color: #4a4a44; }
