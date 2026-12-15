@@ -222,3 +222,27 @@ input.muscle-edit { color: #f4f4f0; }
 
 .daynav { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f4f4f0; background: #161614; }
 .daynav:disabled { color: #3a3a35; background: transparent; }
+
+/* floating rest timer, above the tab bar */
+.restdock { position: fixed; right: max(18px, calc(50% - 242px)); bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 21; width: 66px; height: 66px; padding: 0; border-radius: 50%; background: #1d1d1a; border: 1px solid #3a3a35; box-shadow: 0 6px 18px rgba(0,0,0,.55); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .12s; }
+.restdock:active { transform: scale(.94); }
+.restdock svg { position: absolute; inset: -1px; }
+.restdock .track { fill: none; stroke: #2e2e2a; stroke-width: 4; }
+.restdock .ring { fill: none; stroke: var(--lime); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.restdock.paused .ring { stroke: #8a8a82; }
+.restdock-txt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; line-height: 1; }
+.restdock-txt b { font-family: var(--cond); font-weight: 800; font-size: 18px; color: #f4f4f0; }
+.restdock:not(.running):not(.paused) .restdock-txt b { color: var(--lime); }
+.restdock-txt small { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; color: #9a9a92; margin: 2px 0; }
+.restdock.done { background: var(--lime); animation: restflash .55s ease 3; }
+.restdock.done .restdock-txt b { color: #0b0b0b; font-size: 22px; }
+.restdock.done .track, .restdock.done .ring { display: none; }
+@keyframes restflash { 50% { transform: scale(1.12); } }
+.restdock-backdrop { position: fixed; inset: 0; z-index: 21; }
+.restdock-menu { position: fixed; right: max(18px, calc(50% - 242px)); bottom: calc(188px + env(safe-area-inset-bottom)); z-index: 22; width: 236px; padding: 10px; border-radius: 18px; background: #1d1d1a; border: 1px solid #3a3a35; box-shadow: 0 12px 30px rgba(0,0,0,.6); animation: fade .15s ease; }
+.restdock-lens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.restdock-lens button, .restdock-acts button { padding: 10px 0; border-radius: 10px; background: #262622; color: #c9c9c0; font-size: 12px; font-weight: 800; text-align: center; }
+.restdock-lens button.on { background: var(--lime); color: #0b0b0b; }
+.restdock-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+.restdock-acts button { color: #f4f4f0; }
+.restdock-acts button:disabled { color: #4a4a44; }

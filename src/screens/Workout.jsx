@@ -111,15 +111,15 @@ function Today({ today }) {
             </div>
           ))}
       </div>
-      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled.</div>}
+      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled. Tap the round timer to rest; hold it for options.</div>}
 
-      <RestTimer />
       {!anyLogged && (
         <button className="btn2 outline" style={{ flex: 'none', padding: '12px 16px' }} onClick={() => s.toggleRestToday(today)}>
           <div>{info.plan.type === 'weekly' ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#9a9a92', marginTop: 3 }}>{info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
         </button>
       )}
+      <div style={{ height: 64 }} aria-hidden="true" />{/* room for the floating rest timer */}
     </div>
   );
 }
@@ -184,47 +184,6 @@ function PlanLink({ plan }) {
 }
 
 const mmss = sec => { const a = Math.abs(sec); return String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); };
-
-function RestTimer() {
-  const rest = useUI(s => s.rest);
-  const target = useData(s => s.restTarget || 90);
-  const [, tick] = useState(0);
-  const buzzed = useRef(false);
-  useEffect(() => {
-    if (!rest.start) return;
-    const id = setInterval(() => tick(x => x + 1), 250);
-    return () => clearInterval(id);
-  }, [rest.start]);
-  const elapsed = Math.floor(rest.acc + (rest.start ? (Date.now() - rest.start) / 1000 : 0));
-  const left = target - elapsed;
-  const over = left <= 0 && elapsed > 0;
-  useEffect(() => {
-    if (elapsed === 0) buzzed.current = false;
-    if (over && rest.start && !buzzed.current) { buzzed.current = true; if (navigator.vibrate) navigator.vibrate([250, 120, 250]); }
-  });
-  const { restToggle, restReset } = useUI.getState();
-  return (
-    <div className="card">
-      <div className="flex" style={{ gap: 12 }}>
-        <div className="grow">
-          <div className="label">{over ? 'Rest over — go!' : 'Rest'}</div>
-          <div className="cond num" style={{ fontSize: 54, lineHeight: 1, color: over ? '#f4f4f0' : '#d4ff3a' }}>{over ? '+' + mmss(-left) : mmss(left)}</div>
-        </div>
-        <button className="roundbtn lime" onClick={restToggle} aria-label={rest.start ? 'Pause' : 'Start'}>
-          {rest.start ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
-        </button>
-        <button className="roundbtn" style={{ color: '#c9c9c0' }} onClick={restReset} aria-label="Reset"><RotateCcw size={18} /></button>
-      </div>
-      <div style={{ marginTop: 12 }}><Bar h={6} pct={Math.min(1, elapsed / target) * 100} /></div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 6, marginTop: 12 }}>
-        {[60, 90, 120, 180].map(v => (
-          <button key={v} className={'pill-opt' + (target === v ? ' on' : '')} style={{ textAlign: 'center', padding: '8px 0', border: 0, background: target === v ? '#d4ff3a' : '#232320', fontWeight: 800 }}
-            onClick={() => useData.getState().setSettings({ restTarget: v })}>{v < 120 ? v + 'S' : v / 60 + ' MIN'}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /* ---------------- Exercise detail ---------------- */
 /** History only — sets are logged in the Train list, never here. */

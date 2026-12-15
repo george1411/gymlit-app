@@ -11,6 +11,7 @@ import Schedule from './screens/Schedule';
 import Progress from './screens/Progress';
 import Onboarding from './screens/Onboarding';
 import Sheets from './screens/Sheets';
+import RestDock from './RestDock';
 
 const ORDER = ['home', 'nutrition', 'workout', 'schedule', 'progress'];
 
@@ -81,6 +82,7 @@ export default function App() {
           <Screen tab={pager.side} today={today} />
         </div>
       )}
+      <RestDock today={today} />
       <TabBar active={ui.pillTab || tab} index={pillIdx} onPick={id => ui.setTab(id)} />
       <Sheets today={today} />
     </>
