@@ -4,6 +4,8 @@ import { dayInfo } from './logic';
 
 const LENGTHS = [60, 90, 120, 180];
 const R = 27, C = 2 * Math.PI * R;
+const HOLD_MS = 500;               // hold this long to open the options
+const HR = 37, HC = 2 * Math.PI * HR; // the hold ring, just outside the button
 const mmss = sec => { const a = Math.max(0, Math.ceil(sec)); return Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); };
 
 /**
@@ -20,6 +22,8 @@ export default function RestDock({ today }) {
   const [menu, setMenu] = useState(false);
   const [done, setDone] = useState(false);
   const press = useRef(null);
+  const startPt = useRef(null);
+  const [holding, setHolding] = useState(false);
   const doneTimer = useRef(null);
   useEffect(() => () => clearTimeout(doneTimer.current), []);
 
@@ -47,13 +51,28 @@ export default function RestDock({ today }) {
   const onTrain = ui.tab === 'workout' && ui.workoutView === 'today' && !ui.openEx;
   if (!(running || done || (onTrain && isTraining)) || ui.sheet) return null;
 
-  const down = () => { press.current = setTimeout(() => { press.current = 'long'; setMenu(true); if (navigator.vibrate) navigator.vibrate(12); }, 450); };
+  // hold: a white ring fills around the button; when it's full the options open.
+  // Let go early = a normal tap. Slide away = nothing happens.
+  const down = e => {
+    startPt.current = { x: e.clientX, y: e.clientY };
+    setHolding(true);
+    press.current = setTimeout(() => {
+      press.current = 'long'; setHolding(false); setMenu(true);
+      if (navigator.vibrate) navigator.vibrate(18);
+    }, HOLD_MS);
+  };
   const up = () => {
+    setHolding(false);
     if (press.current === 'long') { press.current = null; return; }
+    if (press.current === null) return;            // cancelled by sliding away
     clearTimeout(press.current); press.current = null;
     if (!menu) { clearTimeout(doneTimer.current); setDone(false); useUI.getState().restToggle(); }
   };
-  const cancel = () => { if (press.current !== 'long') clearTimeout(press.current); press.current = null; };
+  const cancel = () => { if (press.current !== 'long') clearTimeout(press.current); press.current = null; setHolding(false); };
+  const move = e => {
+    const p = startPt.current;
+    if (p && press.current && press.current !== 'long' && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 18) cancel();
+  };
   const setLen = v => { useData.getState().setSettings({ restTarget: v }); useUI.getState().restReset(); };
 
   const frac = started ? Math.max(0, Math.min(1, left / target)) : 1;
@@ -74,10 +93,13 @@ export default function RestDock({ today }) {
         </div>
       )}
       <button
-        className={'restdock' + (done ? ' done' : '') + (running ? ' running' : started ? ' paused' : '')}
-        onPointerDown={down} onPointerUp={up} onPointerLeave={cancel} onPointerCancel={cancel}
+        className={'restdock' + (done ? ' done' : '') + (running ? ' running' : started ? ' paused' : '') + (holding ? ' holding' : '')}
+        onPointerDown={down} onPointerUp={up} onPointerMove={move} onPointerLeave={cancel} onPointerCancel={cancel}
         onContextMenu={e => e.preventDefault()}
         aria-label={done ? 'Rest over' : running ? `Rest ${mmss(left)} left — tap to pause, hold for options` : 'Start rest timer — hold for options'}>
+        <svg className="holdring" width="82" height="82" viewBox="0 0 82 82" aria-hidden="true">
+          <circle cx="41" cy="41" r={HR} strokeDasharray={HC} strokeDashoffset={HC} transform="rotate(-90 41 41)" style={{ '--hc': HC, '--hold': HOLD_MS + 'ms' }} />
+        </svg>
         <svg width="66" height="66" viewBox="0 0 66 66" aria-hidden="true">
           <circle cx="33" cy="33" r={R} className="track" />
           <circle cx="33" cy="33" r={R} className="ring" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 33 33)" />
