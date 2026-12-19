@@ -116,7 +116,7 @@ function Today({ today }) {
           </button>
         )}
       </div>
-      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled. Tap the round timer to rest; hold it for options.</div>}
+      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled. Tap the round timer to rest; pause it to reset or change the length.</div>}
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
