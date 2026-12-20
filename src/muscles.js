@@ -69,7 +69,7 @@ export function musclesOf(s, ex) {
   return m.slice(0, -1).join(', ') + ' & ' + m[m.length - 1].toLowerCase();
 }
 
-const GROUP = {
+export const GROUP = {
   Back: 'Back', Lats: 'Back', Traps: 'Back',
   Chest: 'Chest', 'Upper chest': 'Chest',
   Shoulders: 'Shoulders', 'Side delts': 'Shoulders', 'Rear delts': 'Shoulders',

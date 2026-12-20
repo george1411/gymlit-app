@@ -15,7 +15,7 @@ export default function Sheets({ today: realToday }) {
   if (!sheet) return null;
   // food, meal and water sheets act on the day the Food tab is showing
   const today = ['food', 'meal', 'water'].includes(sheet) ? foodDayOf(fd, realToday) : realToday;
-  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet, freeadd: FreeAddSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet, freeadd: FreeAddSheet, ask: AskSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -557,6 +557,78 @@ function FreeAddSheet({ today }) {
         })}
       </div>
       <button className="btn" onClick={close}>Done</button>
+    </Sheet>
+  );
+}
+
+/* ---------- Ask GymLit: questions about your own data ---------- */
+const ASK_SUGGEST = ['What gave me my arm sets this week?', 'Is my bench press going up?', 'Did I hit my protein this week?', 'Which muscle am I training least?'];
+
+function richLine(text, key) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return parts.map((p, i) => i % 2 ? <b key={key + '-' + i} style={{ color: 'var(--lime)' }}>{p}</b> : p);
+}
+function AskAnswer({ text }) {
+  const lines = text.split('\n').filter((l, i, a) => l.trim() || (i > 0 && a[i - 1].trim()));
+  return lines.map((l, i) => {
+    const li = l.match(/^\s*[-•*]\s+(.*)$/);
+    if (li) return <div key={i} className="ask-li">{richLine(li[1], i)}</div>;
+    return l.trim() ? <div key={i} style={{ marginTop: i ? 6 : 0 }}>{richLine(l, i)}</div> : null;
+  });
+}
+
+function AskSheet({ today }) {
+  const s = useData();
+  const chat = useUI(x => x.askChat) || [];
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef(null);
+  const scroll = () => setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
+
+  const ask = async text => {
+    const t = text.trim();
+    if (!t || busy) return;
+    const prev = useUI.getState().askChat || [];
+    const push = m => useUI.setState(st => ({ askChat: [...(st.askChat || []), m] }));
+    push({ role: 'user', text: t }); setQ(''); scroll();
+    if (!s.aiKey) { push({ role: 'assistant', text: 'Add your AI passcode in Settings first.', err: true }); scroll(); return; }
+    setBusy(true);
+    try {
+      const { buildAskContext } = await import('../askData');
+      const r = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-app-key': s.aiKey },
+        body: JSON.stringify({ question: t, context: buildAskContext(useData.getState(), today), history: prev.filter(m => !m.err).slice(-8) })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) throw new Error('Wrong AI passcode — check Settings.');
+      if (!r.ok) throw new Error(d.error || 'Something went wrong — try again.');
+      push({ role: 'assistant', text: d.answer });
+    } catch (e) {
+      push({ role: 'assistant', text: navigator.onLine ? e.message : "You're offline — connect to ask.", err: true });
+    } finally { setBusy(false); scroll(); }
+  };
+
+  return (
+    <Sheet title="Ask GymLit">
+      <div className="ask-chat">
+        {!chat.length && <div className="note" style={{ fontSize: 13 }}>Ask anything about your workouts, food, weight or steps. Your data is only sent when you ask.</div>}
+        {chat.map((m, i) => m.role === 'user'
+          ? <div key={i} className="ask-me">{m.text}</div>
+          : <div key={i} className={'ask-ai' + (m.err ? ' err' : '')}><AskAnswer text={m.text} /></div>)}
+        {busy && <div className="ask-ai"><span className="ask-dots"><i /><i /><i /></span></div>}
+        <div ref={endRef} />
+      </div>
+      {!chat.length && (
+        <div className="ask-chips">
+          {ASK_SUGGEST.map(t => <button key={t} className="ask-chip" onClick={() => ask(t)}>{t}</button>)}
+        </div>
+      )}
+      <form className="ask-in" onSubmit={e => { e.preventDefault(); ask(q); }}>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Ask about your data…" enterKeyHint="send" />
+        <button type="submit" disabled={busy || !q.trim()} aria-label="Ask">↑</button>
+      </form>
+      {chat.length > 0 && <button className="linkbtn" style={{ alignSelf: 'center', color: '#6d6d66' }} onClick={() => useUI.setState({ askChat: [] })}>New chat</button>}
     </Sheet>
   );
 }

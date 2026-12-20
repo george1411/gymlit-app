@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Flame, Settings, Download, X, Play, Moon, SkipForward, Plus } from 'lucide-react';
+import { Flame, Settings, Sparkles, Download, X, Play, Moon, SkipForward, Plus } from 'lucide-react';
 import { useData, useUI, downloadBackup, planBase } from '../store';
 import { muscleList, weeklyMuscleSets } from '../muscles';
 import { Card, Chev } from '../ui';
@@ -30,8 +30,9 @@ export default function Home({ today }) {
   return (
     <div className="screen">
       <div className="between">
-        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#9a9a92' }}>{condDate(today)}</span>
+        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#9a9a92', whiteSpace: 'nowrap' }}>{condDate(today)}</span>
         <div className="flex" style={{ gap: 14 }}>
+          <button className="ask-btn" onClick={() => nav({ sheet: 'ask' })} aria-label="Ask GymLit"><Sparkles size={14} /><span>ASK</span></button>
           <button className="streak" onClick={() => setStreakInfo(x => !x)} aria-label="Streak"><Flame size={16} fill="currentColor" />{n ? `${n} DAY${n === 1 ? '' : 'S'}` : 'START A STREAK'}</button>
           <button className="iconbtn" style={{ color: '#9a9a92' }} onClick={() => nav({ sheet: 'settings' })} aria-label="Settings"><Settings size={19} /></button>
         </div>

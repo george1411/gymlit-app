@@ -239,6 +239,7 @@ export const useUI = create((setS, getS) => ({
   sheetData: null,
   sheet: null,         // 'food' | 'weight' | 'plan' | 'copy' | 'save' | 'goals' | 'steps' | 'settings'
   calSel: null,        // selected date key in schedule
+  askChat: [],         // Ask GymLit conversation (kept while the app is open)
   rest: { start: null, acc: 0 },
 
   lastNav: 'none',
