@@ -95,3 +95,7 @@ export function weeklyMuscleSets(s, fromKey, toKey) {
 export function muscleList(s, ex, max = 3) {
   return [...new Set(ex.map(e => muscleOf(s, e.name)).filter(Boolean))].slice(0, max);
 }
+
+export const MUSCLE_GROUPS = ['Arms', 'Back', 'Chest', 'Shoulders', 'Legs', 'Core'];
+/** Weekly sets goal for one muscle group (its own number, or the shared one). */
+export const goalFor = (s, g) => s.muscleGoals?.[g] || s.muscleGoal || 10;

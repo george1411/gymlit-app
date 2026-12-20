@@ -1,7 +1,7 @@
 // Builds a compact text summary of the user's data for "Ask GymLit".
 // Only sent when the user asks a question. Muscle groups come from the app itself,
 // so the AI's numbers match what Home shows.
-import { muscleOf, GROUP, weeklyMuscleSets } from './muscles';
+import { muscleOf, GROUP, weeklyMuscleSets, goalFor, MUSCLE_GROUPS } from './muscles';
 import { addDays, fromKey, weekStart, DOW_LONG } from './dates';
 import { activePlan, sumMeals, dayInfo } from './logic';
 
@@ -14,7 +14,7 @@ export function buildAskContext(s, today) {
   const wk = weekStart(today);
   L.push(`TODAY: ${today} (${DOW_LONG[fromKey(today).getDay()]}). Weeks start on Monday; this week started ${wk}.`);
   if (s.name) L.push(`USER NAME: ${s.name}`);
-  L.push(`GOALS: ${r0(s.goals.kcal)} kcal, protein ${r0(s.goals.protein)} g, carbs ${r0(s.goals.carbs)} g, fat ${r0(s.goals.fat)} g per day; ${s.muscleGoal || 10} sets per muscle group per week; body weight goal ${s.weightGoal} kg; ${s.stepGoal} steps; ${s.waterGoal} glasses of water.`);
+  L.push(`GOALS: ${r0(s.goals.kcal)} kcal, protein ${r0(s.goals.protein)} g, carbs ${r0(s.goals.carbs)} g, fat ${r0(s.goals.fat)} g per day; weekly sets goal per muscle group: ${MUSCLE_GROUPS.map(g => `${g} ${goalFor(s, g)}`).join(', ')}; body weight goal ${s.weightGoal} kg; ${s.stepGoal} steps; ${s.waterGoal} glasses of water.`);
 
   const info = dayInfo(s, today, today);
   L.push(`TODAY'S PLAN: ${info.kind === 'train' ? info.day?.label : info.kind}`);

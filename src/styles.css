@@ -274,7 +274,7 @@ input.muscle-edit { color: #f4f4f0; }
 .ask-chip { border: 1px solid #2f2f2b; border-radius: 999px; padding: 8px 12px; font-size: 13px; color: #cfcfc8; text-align: left; }
 .ask-in { display: flex; gap: 8px; align-items: center; background: #0b0b0b; border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; padding: 5px 5px 5px 16px; }
 .ask-in input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font-size: 15px; outline: none; }
-.ask-in button { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--lime); color: #0b0b0b; font-weight: 900; font-size: 18px; }
+.ask-in button { width: 38px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--lime); color: #0b0b0b; font-weight: 900; font-size: 18px; }
 .ask-in button:disabled { opacity: .35; }
 .streak { white-space: nowrap; }
 @media (max-width: 390px) { .ask-btn { padding: 0; width: 32px; justify-content: center; } .ask-btn span { display: none; } }

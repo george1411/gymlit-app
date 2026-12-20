@@ -37,6 +37,7 @@ export const initialData = () => {
     weightGoal: 64,
     stepGoal: 10000,
     muscleGoal: 10,
+    muscleGoals: {},    // per muscle group, e.g. { Arms: 12 }; missing → muscleGoal
     restTarget: 90,
     customMuscles: {},  // { exerciseName: muscle } from AI or set by hand
     lastBackup: null,

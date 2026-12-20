@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, SkipForward } from 'lucide-react';
+import { ArrowUp, Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, SkipForward } from 'lucide-react';
 import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
-import { muscleOf, muscleList } from '../muscles';
+import { muscleOf, muscleList, goalFor, MUSCLE_GROUPS } from '../muscles';
 import { LIB } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
@@ -414,33 +414,37 @@ function GoogleSection() {
 }
 
 /* ---------- Weekly sets goal per muscle group ---------- */
-function MuscleGoalStepper() {
-  const s = useData();
-  const g = s.muscleGoal || 10;
-  const set = n => s.setSettings({ muscleGoal: Math.max(1, Math.min(40, n)) });
-  const b = { width: 48, height: 48, borderRadius: 14, background: '#1d1d1a', border: '1px solid #2e2e2a', color: '#f4f4f0', display: 'flex', alignItems: 'center', justifyContent: 'center' };
-  return (
-    <div className="flex" style={{ gap: 12 }}>
-      <button style={b} onClick={() => set(g - 1)} aria-label="Lower goal" disabled={g <= 1}><Minus size={18} /></button>
-      <div className="grow" style={{ textAlign: 'center' }}>
-        <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: '#d4ff3a' }}>{g}</span>
-        <span style={{ fontSize: 13, color: '#9a9a92', marginLeft: 6 }}>sets / week</span>
-      </div>
-      <button style={b} onClick={() => set(g + 1)} aria-label="Raise goal" disabled={g >= 40}><Plus size={18} /></button>
-    </div>
-  );
-}
-
 function MuscleGoalSheet() {
   const s = useData();
+  const setOne = (g, n) => {
+    const v = Math.max(1, Math.min(40, n));
+    s.setSettings({ muscleGoals: { ...(s.muscleGoals || {}), [g]: v } });
+  };
+  const setAll = n => s.setSettings({ muscleGoal: n, muscleGoals: {} });
+  const b = { width: 38, height: 38, borderRadius: 11, background: '#1d1d1a', border: '1px solid #2e2e2a', color: '#f4f4f0', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
   return (
-    <Sheet title="Weekly sets goal">
-      <div className="note">How many sets each muscle group should get per week. A bar turns bright lime once it reaches the goal. 10–20 sets is a common range for building muscle.</div>
-      <MuscleGoalStepper />
-      <div className="flex" style={{ gap: 6 }}>
-        {[8, 10, 12, 15, 20].map(n => (
-          <button key={n} className={'pill-opt' + ((s.muscleGoal || 10) === n ? ' on' : '')} style={{ flex: 1, padding: '9px 0', textAlign: 'center', borderRadius: 10 }} onClick={() => s.setSettings({ muscleGoal: n })}>{n}</button>
-        ))}
+    <Sheet title="Weekly sets goals">
+      <div className="note">How many sets each muscle group should get per week. A bar turns bright lime once it reaches its goal. 10–20 sets is a common range for building muscle.</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {MUSCLE_GROUPS.map(g => {
+          const v = goalFor(s, g);
+          return (
+            <div key={g} className="flex" style={{ gap: 10, padding: '4px 0' }}>
+              <span className="grow" style={{ fontSize: 15, fontWeight: 700 }}>{g}</span>
+              <button style={b} onClick={() => setOne(g, v - 1)} aria-label={`Lower ${g} goal`} disabled={v <= 1}><Minus size={16} /></button>
+              <span className="cond" style={{ width: 40, textAlign: 'center', fontSize: 28, lineHeight: 1, color: '#d4ff3a' }}>{v}</span>
+              <button style={b} onClick={() => setOne(g, v + 1)} aria-label={`Raise ${g} goal`} disabled={v >= 40}><Plus size={16} /></button>
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        <span className="fieldlabel">SET ALL TO</span>
+        <div className="flex" style={{ gap: 6 }}>
+          {[8, 10, 12, 15, 20].map(n => (
+            <button key={n} className={'pill-opt' + (MUSCLE_GROUPS.every(g => goalFor(s, g) === n) ? ' on' : '')} style={{ flex: 1, padding: '9px 0', textAlign: 'center', borderRadius: 10 }} onClick={() => setAll(n)}>{n}</button>
+          ))}
+        </div>
       </div>
       <button className="btn" onClick={close}>Done</button>
     </Sheet>
@@ -626,7 +630,7 @@ function AskSheet({ today }) {
       )}
       <form className="ask-in" onSubmit={e => { e.preventDefault(); ask(q); }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Ask about your data…" enterKeyHint="send" />
-        <button type="submit" disabled={busy || !q.trim()} aria-label="Ask">↑</button>
+        <button type="submit" disabled={busy || !q.trim()} aria-label="Ask"><ArrowUp size={20} strokeWidth={2.75} /></button>
       </form>
       {chat.length > 0 && <button className="linkbtn" style={{ alignSelf: 'center', color: '#6d6d66' }} onClick={() => useUI.setState({ askChat: [] })}>New chat</button>}
     </Sheet>
