@@ -240,6 +240,7 @@ export const useUI = create((setS, getS) => ({
   sheetData: null,
   sheet: null,         // 'food' | 'weight' | 'plan' | 'copy' | 'save' | 'goals' | 'steps' | 'settings'
   calSel: null,        // selected date key in schedule
+  musclesOpen: [],     // Home: muscle groups expanded to show each muscle
   askChat: [],         // Ask GymLit conversation (kept while the app is open)
   rest: { start: null, acc: 0 },
 

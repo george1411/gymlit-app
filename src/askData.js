@@ -1,7 +1,7 @@
 // Builds a compact text summary of the user's data for "Ask GymLit".
 // Only sent when the user asks a question. Muscle groups come from the app itself,
 // so the AI's numbers match what Home shows.
-import { muscleOf, GROUP, weeklyMuscleSets, goalFor, MUSCLE_GROUPS } from './muscles';
+import { muscleOf, GROUP, PART, weeklyGroups } from './muscles';
 import { addDays, fromKey, weekStart, DOW_LONG } from './dates';
 import { activePlan, sumMeals, dayInfo } from './logic';
 
@@ -14,7 +14,7 @@ export function buildAskContext(s, today) {
   const wk = weekStart(today);
   L.push(`TODAY: ${today} (${DOW_LONG[fromKey(today).getDay()]}). Weeks start on Monday; this week started ${wk}.`);
   if (s.name) L.push(`USER NAME: ${s.name}`);
-  L.push(`GOALS: ${r0(s.goals.kcal)} kcal, protein ${r0(s.goals.protein)} g, carbs ${r0(s.goals.carbs)} g, fat ${r0(s.goals.fat)} g per day; weekly sets goal per muscle group: ${MUSCLE_GROUPS.map(g => `${g} ${goalFor(s, g)}`).join(', ')}; body weight goal ${s.weightGoal} kg; ${s.stepGoal} steps; ${s.waterGoal} glasses of water.`);
+  L.push(`GOALS: ${r0(s.goals.kcal)} kcal, protein ${r0(s.goals.protein)} g, carbs ${r0(s.goals.carbs)} g, fat ${r0(s.goals.fat)} g per day; weekly set goals are listed per muscle below; body weight goal ${s.weightGoal} kg; ${s.stepGoal} steps; ${s.waterGoal} glasses of water.`);
 
   const info = dayInfo(s, today, today);
   L.push(`TODAY'S PLAN: ${info.kind === 'train' ? info.day?.label : info.kind}`);
@@ -25,10 +25,9 @@ export function buildAskContext(s, today) {
     p.days.forEach((d, i) => L.push(`  ${i + 1}. ${d.label}: ${d.ex.map(e => `${e.name} ${e.sets}x${e.reps}`).join(', ') || 'no exercises'}`));
   }
 
-  // weekly muscle-group sets, same numbers as the Home widget
-  const wkLine = (from, to) => weeklyMuscleSets(s, from, to).map(([g, n]) => `${g} ${n}`).join(', ');
-  L.push(`\nDONE SETS PER MUSCLE GROUP (as shown in the app): this week ${wkLine(wk, today)}; last week ${wkLine(addDays(wk, -7), addDays(wk, -1))}.`);
-  L.push('Muscle groups: Biceps, Triceps and Forearms are counted separately; Back = Back+Lats+Traps, Shoulders = Shoulders+Side delts+Rear delts, Legs = Quads+Hamstrings+Glutes+Calves, Chest = Chest+Upper chest.');
+  // weekly sets per group and per muscle, same numbers as the Home widget (sets/goal; goal 0 = not tracked)
+  const wkLine = (from, to) => weeklyGroups(s, from, to).map(g => `${g.group} ${g.sets}/${g.goal} (${g.parts.map(p => `${p.part} ${p.sets}/${p.goal}`).join(', ')})`).join('; ');
+  L.push(`\nDONE SETS PER MUSCLE (as shown in the app, done/goal): this week ${wkLine(wk, today)}.\nLast week: ${wkLine(addDays(wk, -7), addDays(wk, -1))}.`);
 
   // workouts, newest first; only sets marked done
   L.push('\nWORKOUT LOG (newest first; date, workout, then each exercise [muscle/group]: done sets as kg x reps):');
@@ -39,7 +38,7 @@ export function buildAskContext(s, today) {
       const done = sets.filter(x => x.done);
       if (!done.length) return null;
       const m = muscleOf(s, name) || '?';
-      return `  ${name} [${m}/${GROUP[m] || '-'}]: ${done.map(x => `${x.w || 0}x${x.r || 0}`).join(', ')}`;
+      return `  ${name} [${PART[m] || m}/${GROUP[m] || '-'}]: ${done.map(x => `${x.w || 0}x${x.r || 0}`).join(', ')}`;
     }).filter(Boolean);
     if (ex.length) L.push(`${d} ${dow(d)} · ${l.label || 'Workout'}${s.freeDays?.[d] ? ' (free workout)' : ''}\n${ex.join('\n')}`);
   });

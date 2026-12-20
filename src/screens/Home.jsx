@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Flame, Settings, Sparkles, Download, X, Play, Moon, SkipForward, Plus } from 'lucide-react';
 import { useData, useUI, downloadBackup, planBase } from '../store';
-import { muscleList, weeklyMuscleSets, goalFor, MUSCLE_GROUPS } from '../muscles';
+import { muscleList, weeklyGroups } from '../muscles';
 import { Card, Chev } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
 import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip } from '../logic';
@@ -22,9 +22,7 @@ export default function Home({ today }) {
   const water = s.water[today] || 0;
   const stepsToday = s.steps[today] || 0;
   const next = upcoming(s, today, 3);
-  const weekly = weeklyMuscleSets(s, weekStart(today), today);
-  const goals = MUSCLE_GROUPS.map(g => goalFor(s, g));
-  const sameGoal = goals.every(g => g === goals[0]);
+  const weekly = weeklyGroups(s, weekStart(today), today);
 
   const openExercise = name => { useUI.setState({ ...(name ? { expandEx: name } : {}), workoutView: 'today' }); setTab('workout'); };
 
@@ -80,24 +78,7 @@ export default function Home({ today }) {
         </div>
       </div>
 
-      <div>
-        <div className="section-head">
-          <span className="label">Muscles this week</span>
-          <button className="linkbtn" onClick={() => nav({ sheet: 'musclegoal' })} aria-label="Change weekly sets goals">{sameGoal ? `GOAL ${goals[0]} SETS ›` : 'GOALS ›'}</button>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-          {weekly.map(([name, sets]) => { const goal = goalFor(s, name); return (
-            <div key={name} className="flex" style={{ gap: 10 }}>
-              <span style={{ width: 74, fontSize: 13, fontWeight: 700, color: sets ? '#f4f4f0' : '#9a9a92' }}>{name}</span>
-              <div style={{ flex: 1, position: 'relative', height: 12, borderRadius: 4, background: '#1d1d1a' }}>
-                <div style={{ width: Math.min(100, sets / (goal * 2) * 100) + '%', height: '100%', borderRadius: 4, background: sets >= goal ? '#d4ff3a' : '#5d6b1f', transition: 'width .6s ease' }} />
-                <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6d6d66' }} />
-              </div>
-              <span className="cond" style={{ width: sameGoal ? 34 : 52, textAlign: 'right', fontSize: 18, color: sets >= goal ? '#d4ff3a' : sets ? '#f4f4f0' : '#6d6d66' }}>{sets}{!sameGoal && <span style={{ fontSize: 13, color: '#6d6d66' }}>/{goal}</span>}</span>
-            </div>
-          ); })}
-        </div>
-      </div>
+      <MusclesWeek groups={weekly} onGoals={() => nav({ sheet: 'musclegoal' })} />
     </div>
   );
 }
@@ -245,6 +226,53 @@ function TodayCard({ s, today, info, onOpen }) {
           {allDone || rows.length === 0 ? 'OPEN' : <><Play size={14} fill="currentColor" />{started ? 'CONTINUE' : 'START'}</>}
         </span>
       </div>
+    </div>
+  );
+}
+
+/* Muscles this week: groups, tap one to see each muscle in it */
+function MuscleBar({ label, sets, goal, small, open, onClick }) {
+  const hit = goal > 0 && sets >= goal;
+  const pct = goal > 0 ? Math.min(100, sets / (goal * 2) * 100) : Math.min(100, sets * 5);
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag className="flex" onClick={onClick} style={{ gap: 10, width: '100%', padding: small ? '1px 0 1px 14px' : 0 }}>
+      <span className="flex" style={{ width: small ? 72 : 86, gap: 4, fontSize: small ? 12.5 : 13, fontWeight: small ? 600 : 700, color: small ? (sets ? '#c9c9c0' : '#6d6d66') : (sets ? '#f4f4f0' : '#9a9a92'), textAlign: 'left' }}>
+        {label}{onClick && <Chev size={12} rotate={open ? 90 : 0} />}
+      </span>
+      <div style={{ flex: 1, position: 'relative', height: small ? 8 : 12, borderRadius: 4, background: '#1d1d1a' }}>
+        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? '#d4ff3a' : goal > 0 ? '#5d6b1f' : '#3a3a35', transition: 'width .6s ease' }} />
+        {goal > 0 && <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6d6d66' }} />}
+      </div>
+      <span className="cond" style={{ width: 52, textAlign: 'right', fontSize: small ? 15 : 18, color: hit ? '#d4ff3a' : sets ? '#f4f4f0' : '#6d6d66' }}>
+        {sets}<span style={{ fontSize: small ? 11 : 13, color: '#6d6d66' }}>{goal > 0 ? '/' + goal : ''}</span>
+      </span>
+    </Tag>
+  );
+}
+
+function MusclesWeek({ groups, onGoals }) {
+  const open = useUI(x => x.musclesOpen) || [];
+  const toggle = g => useUI.setState({ musclesOpen: open.includes(g) ? open.filter(x => x !== g) : [...open, g] });
+  return (
+    <div>
+      <div className="section-head">
+        <span className="label">Muscles this week</span>
+        <button className="linkbtn" onClick={onGoals} aria-label="Change weekly sets goals">GOALS ›</button>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+        {groups.map(g => (
+          <div key={g.group} style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <MuscleBar label={g.group} sets={g.sets} goal={g.goal} open={open.includes(g.group)} onClick={g.parts.length > 1 ? () => toggle(g.group) : undefined} />
+            {g.parts.length > 1 && open.includes(g.group) && (
+              <div className="muscle-sub" style={{ display: 'flex', flexDirection: 'column', gap: 7, paddingBottom: 4 }}>
+                {g.parts.map(p => <MuscleBar key={p.part} label={p.part} sets={p.sets} goal={p.goal} small />)}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="note" style={{ marginTop: 10 }}>Tap a group to see each muscle in it.</div>
     </div>
   );
 }

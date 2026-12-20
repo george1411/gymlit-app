@@ -69,33 +69,66 @@ export function musclesOf(s, ex) {
   return m.slice(0, -1).join(', ') + ' & ' + m[m.length - 1].toLowerCase();
 }
 
-export const GROUP = {
-  Back: 'Back', Lats: 'Back', Traps: 'Back',
-  Chest: 'Chest', 'Upper chest': 'Chest',
-  Shoulders: 'Shoulders', 'Side delts': 'Shoulders', 'Rear delts': 'Shoulders',
+// Each exercise muscle → the single muscle we track, and its group.
+export const PART = {
   Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms',
-  Quads: 'Legs', Hamstrings: 'Legs', Glutes: 'Legs', Calves: 'Legs', Legs: 'Legs',
+  Lats: 'Lats', Back: 'Upper back', Traps: 'Upper back',
+  Chest: 'Chest', 'Upper chest': 'Upper chest',
+  Shoulders: 'Front delts', 'Side delts': 'Side delts', 'Rear delts': 'Rear delts',
+  Quads: 'Quads', Legs: 'Quads', Hamstrings: 'Hamstrings', Glutes: 'Glutes', Calves: 'Calves',
   Core: 'Core'
 };
+export const GROUPS = [
+  ['Arms', ['Biceps', 'Triceps', 'Forearms']],
+  ['Back', ['Lats', 'Upper back']],
+  ['Chest', ['Chest', 'Upper chest']],
+  ['Shoulders', ['Front delts', 'Side delts', 'Rear delts']],
+  ['Legs', ['Quads', 'Hamstrings', 'Glutes', 'Calves']],
+  ['Core', ['Core']]
+];
+export const PARTS = GROUPS.flatMap(([, p]) => p);
+export const groupOfPart = Object.fromEntries(GROUPS.flatMap(([g, ps]) => ps.map(p => [p, g])));
+/** Group of an exercise muscle, e.g. 'Lats' → 'Back' (used by the AI summary). */
+export const GROUP = Object.fromEntries(Object.entries(PART).map(([m, p]) => [m, groupOfPart[p]]));
 
-/** Done sets per muscle group from Monday of this week to today. */
-export function weeklyMuscleSets(s, fromKey, toKey) {
-  const out = { Back: 0, Biceps: 0, Triceps: 0, Chest: 0, Shoulders: 0, Legs: 0, Forearms: 0, Core: 0 };
+// Muscles that usually get enough work from other exercises: no goal unless you set one.
+const OPTIONAL = new Set(['Forearms', 'Upper chest', 'Front delts', 'Core']);
+
+/** Weekly sets goal for one muscle (0 = not tracked). */
+export const goalFor = (s, part) => {
+  const v = s.muscleGoals?.[part];
+  if (v != null) return v;
+  return OPTIONAL.has(part) ? 0 : (s.muscleGoal || 10);
+};
+
+/** Done sets per muscle from fromKey to toKey: { Biceps: 6, ... } */
+export function partSets(s, fromKey, toKey) {
+  const out = Object.fromEntries(PARTS.map(p => [p, 0]));
   for (const [date, l] of Object.entries(s.logs)) {
     if (date < fromKey || date > toKey) continue;
     for (const [name, sets] of Object.entries(l.sets)) {
-      const g = GROUP[muscleOf(s, name)];
-      if (g) out[g] += sets.filter(x => x.done).length;
+      const p = PART[muscleOf(s, name)];
+      if (p) out[p] += sets.filter(x => x.done).length;
     }
   }
-  return Object.entries(out).filter(([g, n]) => (g !== 'Core' && g !== 'Forearms') || n > 0).sort((a, b) => b[1] - a[1]);
+  return out;
+}
+
+/** Groups for the Home widget: [{ group, sets, goal, parts: [{ part, sets, goal }] }] */
+export function weeklyGroups(s, fromKey, toKey) {
+  const ps = partSets(s, fromKey, toKey);
+  return GROUPS.map(([group, parts]) => {
+    const list = parts.map(part => ({ part, sets: ps[part], goal: goalFor(s, part) }));
+    return { group, sets: list.reduce((a, x) => a + x.sets, 0), goal: list.reduce((a, x) => a + x.goal, 0), parts: list };
+  }).filter(g => g.group !== 'Core' || g.sets > 0 || g.goal > 0);
+}
+
+/** Done sets per group (kept for the AI summary). */
+export function weeklyMuscleSets(s, fromKey, toKey) {
+  return weeklyGroups(s, fromKey, toKey).map(g => [g.group, g.sets]);
 }
 
 /** Up to 3 distinct muscles for a list of exercises, e.g. ['Chest', 'Shoulders', 'Triceps']. */
 export function muscleList(s, ex, max = 3) {
   return [...new Set(ex.map(e => muscleOf(s, e.name)).filter(Boolean))].slice(0, max);
 }
-
-export const MUSCLE_GROUPS = ['Biceps', 'Triceps', 'Back', 'Chest', 'Shoulders', 'Legs', 'Forearms', 'Core'];
-/** Weekly sets goal for one muscle group (its own number, or the shared one). */
-export const goalFor = (s, g) => s.muscleGoals?.[g] || s.muscleGoal || 10;

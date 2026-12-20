@@ -3,7 +3,7 @@ import { ArrowUp, Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, SkipForwa
 import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
 import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
-import { muscleOf, muscleList, goalFor, MUSCLE_GROUPS } from '../muscles';
+import { muscleOf, muscleList, goalFor, GROUPS, PARTS } from '../muscles';
 import { LIB } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
@@ -416,36 +416,37 @@ function GoogleSection() {
 /* ---------- Weekly sets goal per muscle group ---------- */
 function MuscleGoalSheet() {
   const s = useData();
-  const setOne = (g, n) => {
-    const v = Math.max(1, Math.min(40, n));
-    s.setSettings({ muscleGoals: { ...(s.muscleGoals || {}), [g]: v } });
-  };
+  const setOne = (p, n) => s.setSettings({ muscleGoals: { ...(s.muscleGoals || {}), [p]: Math.max(0, Math.min(40, n)) } });
   const setAll = n => s.setSettings({ muscleGoal: n, muscleGoals: {} });
-  const b = { width: 38, height: 38, borderRadius: 11, background: '#1d1d1a', border: '1px solid #2e2e2a', color: '#f4f4f0', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
+  const b = { width: 34, height: 34, borderRadius: 10, background: '#1d1d1a', border: '1px solid #2e2e2a', color: '#f4f4f0', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
+  const base = s.muscleGoal || 10;
   return (
     <Sheet title="Weekly sets goals">
-      <div className="note">How many sets each muscle group should get per week. A bar turns bright lime once it reaches its goal. 10–20 sets is a common range for building muscle.</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {MUSCLE_GROUPS.map(g => {
-          const v = goalFor(s, g);
-          return (
-            <div key={g} className="flex" style={{ gap: 10, padding: '4px 0' }}>
-              <span className="grow" style={{ fontSize: 15, fontWeight: 700 }}>{g}</span>
-              <button style={b} onClick={() => setOne(g, v - 1)} aria-label={`Lower ${g} goal`} disabled={v <= 1}><Minus size={16} /></button>
-              <span className="cond" style={{ width: 40, textAlign: 'center', fontSize: 28, lineHeight: 1, color: '#d4ff3a' }}>{v}</span>
-              <button style={b} onClick={() => setOne(g, v + 1)} aria-label={`Raise ${g} goal`} disabled={v >= 40}><Plus size={16} /></button>
-            </div>
-          );
-        })}
-      </div>
+      <div className="note">Sets per week for each muscle. 10–20 is a common range for building muscle. Set a muscle to OFF if you don't want to track it (front delts and forearms get plenty from presses and pulls; core is off unless you turn it on).</div>
       <div>
-        <span className="fieldlabel">SET ALL TO</span>
+        <span className="fieldlabel">SET ALL MAIN MUSCLES TO</span>
         <div className="flex" style={{ gap: 6 }}>
           {[8, 10, 12, 15, 20].map(n => (
-            <button key={n} className={'pill-opt' + (MUSCLE_GROUPS.every(g => goalFor(s, g) === n) ? ' on' : '')} style={{ flex: 1, padding: '9px 0', textAlign: 'center', borderRadius: 10 }} onClick={() => setAll(n)}>{n}</button>
+            <button key={n} className={'pill-opt' + (!Object.keys(s.muscleGoals || {}).length && base === n ? ' on' : '')} style={{ flex: 1, padding: '9px 0', textAlign: 'center', borderRadius: 10 }} onClick={() => setAll(n)}>{n}</button>
           ))}
         </div>
       </div>
+      {GROUPS.map(([group, parts]) => (
+        <div key={group}>
+          <span className="fieldlabel">{group.toUpperCase()}</span>
+          {parts.map(p => {
+            const v = goalFor(s, p);
+            return (
+              <div key={p} className="flex" style={{ gap: 10, padding: '4px 0' }}>
+                <span className="grow" style={{ fontSize: 15, fontWeight: 700, color: v ? '#f4f4f0' : '#6d6d66' }}>{p}</span>
+                <button style={b} onClick={() => setOne(p, v - 1)} aria-label={`Lower ${p} goal`} disabled={v <= 0}><Minus size={15} /></button>
+                <span className="cond" style={{ width: 44, textAlign: 'center', fontSize: v ? 26 : 16, lineHeight: 1, color: v ? '#d4ff3a' : '#6d6d66' }}>{v || 'OFF'}</span>
+                <button style={b} onClick={() => setOne(p, v + 1)} aria-label={`Raise ${p} goal`} disabled={v >= 40}><Plus size={15} /></button>
+              </div>
+            );
+          })}
+        </div>
+      ))}
       <button className="btn" onClick={close}>Done</button>
     </Sheet>
   );
