@@ -73,14 +73,14 @@ export const GROUP = {
   Back: 'Back', Lats: 'Back', Traps: 'Back',
   Chest: 'Chest', 'Upper chest': 'Chest',
   Shoulders: 'Shoulders', 'Side delts': 'Shoulders', 'Rear delts': 'Shoulders',
-  Biceps: 'Arms', Triceps: 'Arms', Forearms: 'Arms',
+  Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms',
   Quads: 'Legs', Hamstrings: 'Legs', Glutes: 'Legs', Calves: 'Legs', Legs: 'Legs',
   Core: 'Core'
 };
 
 /** Done sets per muscle group from Monday of this week to today. */
 export function weeklyMuscleSets(s, fromKey, toKey) {
-  const out = { Back: 0, Arms: 0, Chest: 0, Shoulders: 0, Legs: 0, Core: 0 };
+  const out = { Back: 0, Biceps: 0, Triceps: 0, Chest: 0, Shoulders: 0, Legs: 0, Forearms: 0, Core: 0 };
   for (const [date, l] of Object.entries(s.logs)) {
     if (date < fromKey || date > toKey) continue;
     for (const [name, sets] of Object.entries(l.sets)) {
@@ -88,7 +88,7 @@ export function weeklyMuscleSets(s, fromKey, toKey) {
       if (g) out[g] += sets.filter(x => x.done).length;
     }
   }
-  return Object.entries(out).filter(([g, n]) => g !== 'Core' || n > 0).sort((a, b) => b[1] - a[1]);
+  return Object.entries(out).filter(([g, n]) => (g !== 'Core' && g !== 'Forearms') || n > 0).sort((a, b) => b[1] - a[1]);
 }
 
 /** Up to 3 distinct muscles for a list of exercises, e.g. ['Chest', 'Shoulders', 'Triceps']. */
@@ -96,6 +96,6 @@ export function muscleList(s, ex, max = 3) {
   return [...new Set(ex.map(e => muscleOf(s, e.name)).filter(Boolean))].slice(0, max);
 }
 
-export const MUSCLE_GROUPS = ['Arms', 'Back', 'Chest', 'Shoulders', 'Legs', 'Core'];
+export const MUSCLE_GROUPS = ['Biceps', 'Triceps', 'Back', 'Chest', 'Shoulders', 'Legs', 'Forearms', 'Core'];
 /** Weekly sets goal for one muscle group (its own number, or the shared one). */
 export const goalFor = (s, g) => s.muscleGoals?.[g] || s.muscleGoal || 10;

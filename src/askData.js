@@ -28,7 +28,7 @@ export function buildAskContext(s, today) {
   // weekly muscle-group sets, same numbers as the Home widget
   const wkLine = (from, to) => weeklyMuscleSets(s, from, to).map(([g, n]) => `${g} ${n}`).join(', ');
   L.push(`\nDONE SETS PER MUSCLE GROUP (as shown in the app): this week ${wkLine(wk, today)}; last week ${wkLine(addDays(wk, -7), addDays(wk, -1))}.`);
-  L.push('Muscle groups: Arms = Biceps+Triceps+Forearms, Back = Back+Lats+Traps, Shoulders = Shoulders+Side delts+Rear delts, Legs = Quads+Hamstrings+Glutes+Calves, Chest = Chest+Upper chest.');
+  L.push('Muscle groups: Biceps, Triceps and Forearms are counted separately; Back = Back+Lats+Traps, Shoulders = Shoulders+Side delts+Rear delts, Legs = Quads+Hamstrings+Glutes+Calves, Chest = Chest+Upper chest.');
 
   // workouts, newest first; only sets marked done
   L.push('\nWORKOUT LOG (newest first; date, workout, then each exercise [muscle/group]: done sets as kg x reps):');
