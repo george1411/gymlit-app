@@ -46,7 +46,10 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
         max_tokens: 1000,
-        system: SYSTEM + (context || '(no data yet)'),
+        // the data summary is cached: follow-up questions within ~5 minutes pay a fraction for it
+        system: [
+          { type: 'text', text: SYSTEM + (context || '(no data yet)'), cache_control: { type: 'ephemeral' } }
+        ],
         messages
       })
     });
@@ -64,5 +67,6 @@ export default async function handler(req, res) {
   const data = await r.json();
   const answer = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
   if (!answer) return res.status(502).json({ error: 'No answer came back — try asking again.' });
-  return res.status(200).json({ answer });
+  const u = data.usage || {};
+  return res.status(200).json({ answer, usage: { input: u.input_tokens, cacheWrite: u.cache_creation_input_tokens, cacheRead: u.cache_read_input_tokens, output: u.output_tokens } });
 }
