@@ -44,6 +44,9 @@ export const initialData = () => {
     backupSnooze: null,
     waterGoal: 8,
     aiKey: '',
+    aiBalance: null,    // Anthropic credit the user typed in Settings (USD); null = not tracked
+    aiSpent: 0,         // estimated AI cost since that balance was entered
+    aiSpendLog: {},     // date → USD, last 14 days (for the 'running out' warning)
     googleRefresh: '',  // Google Health connection (stays on this phone)
     stepsSyncedAt: null,
     googleError: ''

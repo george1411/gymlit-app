@@ -1,5 +1,6 @@
 import { MUSCLE } from './data';
 import { useData } from './store';
+import { recordAiUsage } from './aiCost';
 
 // Ordered keyword rules: first match wins (specific before general).
 const RULES = [
@@ -46,7 +47,8 @@ export async function resolveMuscles(names) {
       body: JSON.stringify({ names: todo.slice(0, 40) })
     });
     if (!r.ok) return;
-    const { muscles } = await r.json();
+    const { muscles, usage } = await r.json();
+    recordAiUsage(usage);
     const clean = {};
     for (const n of todo) if (typeof muscles?.[n] === 'string' && muscles[n].trim()) clean[n] = muscles[n].trim().slice(0, 24);
     // never overwrite something the user picked in the meantime

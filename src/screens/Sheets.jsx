@@ -8,6 +8,8 @@ import { LIB } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
 import { syncSteps, connectGoogle } from '../googleSteps';
+import { recordAiUsage, aiCredit, fmtUsd } from '../aiCost';
+import { AiLowNote } from '../ui';
 
 export default function Sheets({ today: realToday }) {
   const sheet = useUI(s => s.sheet);
@@ -41,6 +43,7 @@ function FoodSheet({ today }) {
     try {
       const r = await fetch('/api/parse-meal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-key': s.aiKey }, body: JSON.stringify(photo ? { text: t, image: photo } : { text: t }) });
       const data = await r.json().catch(() => ({}));
+      recordAiUsage(data.usage);
       if (r.status === 401) throw new Error('Wrong AI passcode — check Settings.');
       if (r.status === 413) throw new Error('That photo is too big — try another.');
       if (r.status === 504) throw new Error('The AI took too long — try again.');
@@ -64,6 +67,7 @@ function FoodSheet({ today }) {
 
   return (
     <Sheet title="Add food">
+      <AiLowNote />
       {today !== todayKey() && <div className="eyebrow" style={{ marginTop: -8, color: '#d4ff3a' }}>Adding to {DOW_SHORT[fromKey(today).getDay()]} {fromKey(today).getDate()}</div>}
       <div style={{ display: 'flex', gap: 6 }}>
         {['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'].map(x => (
@@ -373,8 +377,9 @@ function SettingsSheet({ today }) {
             {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
         </div>
-        <div className="note" style={{ marginTop: 6 }}>Unlocks AI meal logging (text and photos). Your data stays on this phone — only the meal text or photo you add is sent, and it isn't kept.</div>
+        <div className="note" style={{ marginTop: 6 }}>Unlocks AI meal logging and Ask GymLit. Your data stays on this phone — only what the AI needs for that request is sent (a meal, a photo, or a summary of your logs when you ask), and it isn't kept.</div>
       </div>
+      <AiBalanceField />
       <GoogleSection />
       <div className="hair" style={{ paddingTop: 14 }}>
         <span className="fieldlabel">BACKUP</span>
@@ -606,6 +611,7 @@ function AskSheet({ today }) {
         body: JSON.stringify({ question: t, context: buildAskContext(useData.getState(), today), history: prev.filter(m => !m.err).slice(-8) })
       });
       const d = await r.json().catch(() => ({}));
+      recordAiUsage(d.usage);
       if (r.status === 401) throw new Error('Wrong AI passcode — check Settings.');
       if (!r.ok) throw new Error(d.error || 'Something went wrong — try again.');
       push({ role: 'assistant', text: d.answer });
@@ -616,6 +622,7 @@ function AskSheet({ today }) {
 
   return (
     <Sheet title="Ask GymLit">
+      <AiLowNote />
       <div className="ask-chat">
         {!chat.length && <div className="note" style={{ fontSize: 13 }}>Ask anything about your workouts, food, weight or steps. Your data is only sent when you ask.</div>}
         {chat.map((m, i) => m.role === 'user'
@@ -635,5 +642,26 @@ function AskSheet({ today }) {
       </form>
       {chat.length > 0 && <button className="linkbtn" style={{ alignSelf: 'center', color: '#6d6d66' }} onClick={() => useUI.setState({ askChat: [] })}>New chat</button>}
     </Sheet>
+  );
+}
+
+/* ---------- AI credit: warn before it runs out ---------- */
+function AiBalanceField() {
+  const s = useData();
+  const c = aiCredit(s);
+  const [v, setV] = useState('');
+  const save = () => { const n = parseFloat(String(v).replace(',', '.')); if (n >= 0) { s.setSettings({ aiBalance: n, aiSpent: 0 }); setV(''); } };
+  return (
+    <div>
+      <span className="fieldlabel">AI CREDIT BALANCE ($)</span>
+      <div className="flex" style={{ gap: 8 }}>
+        <input className="field" inputMode="decimal" placeholder={c ? `≈ ${fmtUsd(c.left)} left — type a new balance` : 'e.g. 5.00'} value={v} onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && save()} />
+        <button className="btn2 solid" style={{ flex: 'none' }} disabled={!v.trim()} onClick={save}>Save</button>
+      </div>
+      <div className="note" style={{ marginTop: 6 }}>
+        {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : '#d4ff3a' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}
+        Type the credit shown at console.anthropic.com after you top up. The app estimates what each AI use costs and warns you a few days before it runs out. {c && <button className="linkbtn" style={{ fontSize: 11.5 }} onClick={() => s.setSettings({ aiBalance: null, aiSpent: 0 })}>Stop tracking</button>}
+      </div>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Flame, Settings, Sparkles, Download, X, Play, Moon, SkipForward, Plus } from 'lucide-react';
 import { useData, useUI, downloadBackup, planBase } from '../store';
 import { muscleList, weeklyGroups } from '../muscles';
-import { Card, Chev } from '../ui';
+import { Card, Chev, AiLowNote } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
 import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip } from '../logic';
 
@@ -38,6 +38,7 @@ export default function Home({ today }) {
       </div>
       {streakInfo && <div className="note" style={{ marginTop: -8, textAlign: 'right' }}>Your streak: days in a row you trained or had a rest day. Missing a planned workout resets it.</div>}
 
+      <AiLowNote />
       <TodayBlock s={s} today={today} info={info} onOpen={openExercise} />
 
       <div className="statrow">

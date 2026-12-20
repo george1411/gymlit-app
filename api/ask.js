@@ -61,6 +61,7 @@ export default async function handler(req, res) {
     const body = await r.text();
     console.error('Anthropic error', r.status, body);
     let msg = ''; try { msg = JSON.parse(body).error?.message || ''; } catch {}
+    if (caller.who === 'owner' && /credit balance is too low/i.test(msg)) return res.status(402).json({ error: 'Your AI credit has run out. Top up at console.anthropic.com, then update the balance in Settings.' });
     if (caller.who === 'beta' && (r.status === 429 || /limit|credit|billing/i.test(msg))) return res.status(429).json({ error: "This month's AI budget for the beta is used up." });
     return res.status(502).json({ error: msg ? 'AI error: ' + msg : 'The AI service returned an error — try again.' });
   }

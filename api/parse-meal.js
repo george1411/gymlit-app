@@ -77,6 +77,7 @@ export default async function handler(req, res) {
     const body = await r.text();
     console.error('Anthropic error', r.status, body);
     let msg = ''; try { msg = JSON.parse(body).error?.message || ''; } catch {}
+    if (caller.who === 'owner' && /credit balance is too low/i.test(msg)) return res.status(402).json({ error: 'Your AI credit has run out. Top up at console.anthropic.com, then update the balance in Settings.' });
     if (caller.who === 'beta' && (r.status === 429 || /limit|credit|billing/i.test(msg))) return res.status(429).json({ error: "This month's AI budget for the beta is used up — use Manual for now." });
     return res.status(502).json({ error: `AI error ${r.status}${msg ? ': ' + msg.slice(0, 140) : ''}` });
   }
@@ -87,5 +88,6 @@ export default async function handler(req, res) {
     console.error('No items', data.stop_reason, JSON.stringify(data.content || []).slice(0, 500));
     return res.status(422).json({ error: m ? "Couldn't spot any food in that photo — try a clearer one or describe it." : "Couldn't understand that meal — try rephrasing." });
   }
-  return res.status(200).json({ items: items.slice(0, 20) });
+  const u = data.usage || {};
+  return res.status(200).json({ items: items.slice(0, 20), usage: { input: u.input_tokens, cacheWrite: u.cache_creation_input_tokens, cacheRead: u.cache_read_input_tokens, output: u.output_tokens } });
 }

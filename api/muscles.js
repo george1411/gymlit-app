@@ -39,7 +39,8 @@ export default async function handler(req, res) {
       const v = obj[n];
       if (typeof v === 'string') muscles[n] = GROUPS.find(g => g.toLowerCase() === v.trim().toLowerCase()) || v.trim().slice(0, 24);
     }
-    return res.status(200).json({ muscles });
+    const u = data.usage || {};
+    return res.status(200).json({ muscles, usage: { input: u.input_tokens, output: u.output_tokens } });
   } catch (e) {
     console.error(e);
     return res.status(422).json({ error: 'Could not label exercises' });
