@@ -48,10 +48,10 @@ function Today({ today }) {
           <div>
             <div className="between"><span className="eyebrow">{info.restMarked ? (isCalendarPlan(info.plan) ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span><PlanLink plan={info.plan} /></div>
             <h1 className="mega">REST</h1>
-            <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6, lineHeight: 1.45 }}>{info.restMarked
+            <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6, lineHeight: 1.45 }}>{info.restMarked
               ? (isCalendarPlan(info.plan)
-                ? <>Today's <b style={{ color: '#f4f4f0' }}>{info.day.label}</b> workout is skipped. {info.plan.type === 'month' ? 'Month plans keep fixed dates' : 'Weekly plans keep fixed days'}, so tomorrow is its usual workout.</>
-                : <><b style={{ color: '#d4ff3a' }}>{dayTitle(info.day.label)}</b> moves to tomorrow ({fmtShort(addDays(today, 1))}), and the rest of your plan shifts by one day. Nothing is skipped.</>)
+                ? <>Today's <b style={{ color: '#f2f3f5' }}>{info.day.label}</b> workout is skipped. {info.plan.type === 'month' ? 'Month plans keep fixed dates' : 'Weekly plans keep fixed days'}, so tomorrow is its usual workout.</>
+                : <><b style={{ color: '#00fc93' }}>{dayTitle(info.day.label)}</b> moves to tomorrow ({fmtShort(addDays(today, 1))}), and the rest of your plan shifts by one day. Nothing is skipped.</>)
               : 'Planned rest day. Enjoy your recovery!'}</div>
           </div>
           {info.restMarked && <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>UNDO — TRAIN {info.day.label.toUpperCase()} TODAY</button>}
@@ -59,7 +59,7 @@ function Today({ today }) {
           <div>
             <div className="eyebrow">{info.noMonth ? info.plan.name : info.kind === 'finished' ? 'Program finished' : 'No plan in use'}</div>
             <h1 className="mega">{info.noMonth ? 'NEW MONTH' : 'NO PLAN'}</h1>
-            <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet. Copy last month or start it empty.` : 'Open a plan and tap “Use this plan”.'}</div>
+            <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet. Copy last month or start it empty.` : 'Open a plan and tap “Use this plan”.'}</div>
           </div>
           {info.noMonth
             ? <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); useUI.getState().nav({ openPlan: info.plan.id, openDay: null, openMonth: info.noMonth }); }}>PLAN {monthName(info.noMonth).split(' ')[0].toUpperCase()}</button>
@@ -94,23 +94,23 @@ function Today({ today }) {
       <div>
         <div className="between"><span className="eyebrow">{badgeText(info)}</span><PlanLink plan={info.plan} /></div>
         <h1 className="mega">{info.day.label}</h1>
-        <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
+        <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
 
       <div>
         <div className="seglist" style={{ gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
           {rows.map(r => <div key={r.i} className={r.done ? 'on' : ''} />)}
         </div>
-        <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>
-          <span>{doneCount} OF {rows.length} EXERCISES</span><span style={{ color: '#d4ff3a' }}>{rows.length ? Math.round(doneCount / rows.length * 100) : 0}%</span>
+        <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#969799' }}>
+          <span>{doneCount} OF {rows.length} EXERCISES</span><span style={{ color: '#00fc93' }}>{rows.length ? Math.round(doneCount / rows.length * 100) : 0}%</span>
         </div>
       </div>
 
       {allDone && (
-        <div className="card flex" style={{ display: 'flex', gap: 14, background: 'rgba(212,255,58,0.08)', border: '1px solid rgba(212,255,58,0.35)' }}>
+        <div className="card flex" style={{ display: 'flex', gap: 14, background: 'rgba(0,252,147,0.08)', border: '1px solid rgba(0,252,147,0.35)' }}>
           <div className="check on" style={{ width: 40, height: 40 }}><Check size={18} strokeWidth={3.5} /></div>
           <div className="grow">
-            <div className="cond" style={{ fontSize: 26, color: '#d4ff3a', lineHeight: 1 }}>WORKOUT COMPLETE</div>
+            <div className="cond" style={{ fontSize: 26, color: '#00fc93', lineHeight: 1 }}>WORKOUT COMPLETE</div>
             <div className="small" style={{ marginTop: 3 }}>{totalSets} sets{volume ? ` · ${fmt(volume)} kg lifted` : ''} — nice work!</div>
           </div>
         </div>
@@ -124,15 +124,15 @@ function Today({ today }) {
             <div key={row.e.name + row.i} className="row tap" onClick={() => useUI.setState({ expandEx: row.e.name })}>
               <span className="rownum">{String(row.i + 1).padStart(2, '0')}</span>
               <div className="grow">
-                <div className="rowtitle" style={{ color: row.done ? '#8a8a82' : '#f4f4f0' }}>{row.e.name}</div>
-                <div className="rowsub" style={{ color: row.done ? '#6d6d66' : '#9a9a92' }}>{row.e.extra ? 'Logged today · extra' : rowSub(s, row.e, today)}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} done` : ''}</div>
+                <div className="rowtitle" style={{ color: row.done ? '#868789' : '#f2f3f5' }}>{row.e.name}</div>
+                <div className="rowsub" style={{ color: row.done ? '#6a6b6d' : '#969799' }}>{row.e.extra ? 'Logged today · extra' : rowSub(s, row.e, today)}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} done` : ''}</div>
               </div>
               <StatusTick on={row.done} />
             </div>
           ))}
         {info.free && (
-          <button className="row tap" style={{ width: '100%', color: '#d4ff3a', fontWeight: 800, fontSize: 15 }} onClick={() => useUI.getState().nav({ sheet: 'freeadd' })}>
-            <span className="rownum" style={{ color: '#d4ff3a' }}><Plus size={16} strokeWidth={3} /></span>{rows.length ? 'Add exercise' : 'Add your first exercise'}
+          <button className="row tap" style={{ width: '100%', color: '#00fc93', fontWeight: 800, fontSize: 15 }} onClick={() => useUI.getState().nav({ sheet: 'freeadd' })}>
+            <span className="rownum" style={{ color: '#00fc93' }}><Plus size={16} strokeWidth={3} /></span>{rows.length ? 'Add exercise' : 'Add your first exercise'}
           </button>
         )}
       </div>
@@ -147,7 +147,7 @@ function Today({ today }) {
       {!anyLogged && !info.free && (
         <button className="btn2 outline" style={{ flex: 'none', padding: '12px 16px' }} onClick={() => s.toggleRestToday(today)}>
           <div>{isCalendarPlan(info.plan) ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#9a9a92', marginTop: 3 }}>{info.plan.type === 'month' ? 'Month plans keep fixed dates, so it won’t be repeated' : info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#969799', marginTop: 3 }}>{info.plan.type === 'month' ? 'Month plans keep fixed dates, so it won’t be repeated' : info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
         </button>
       )}
       <div style={{ height: 64 }} aria-hidden="true" />{/* room for the floating rest timer */}
@@ -162,14 +162,14 @@ function LeaveFree({ s, today, info }) {
   if (!info.plan && done) return null;
   const label = info.plan ? `Back to ${planToday(s, today)}` : 'Cancel workout';
   const go = () => { s.cancelFree(today); setSure(false); };
-  if (!sure) return <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => (startedToday(s, today) && !done ? setSure(true) : go())}>{label}</button>;
+  if (!sure) return <button className="linkbtn" style={{ color: '#969799' }} onClick={() => (startedToday(s, today) && !done ? setSure(true) : go())}>{label}</button>;
   return (
     <Card className="compact" style={{ flex: 1 }}>
       <div style={{ fontSize: 14, fontWeight: 700 }}>This free workout isn’t finished</div>
       <div className="small" style={{ marginTop: 4 }}>If you leave now, the sets you logged in it won’t be saved.</div>
       <div className="btnrow" style={{ marginTop: 12 }}>
         <button className="btn2 outline" onClick={() => setSure(false)}>Keep going</button>
-        <button className="btn2 solid" style={{ background: '#f4f4f0' }} onClick={go}>Leave</button>
+        <button className="btn2 solid" style={{ background: '#f2f3f5' }} onClick={go}>Leave</button>
       </div>
     </Card>
   );
@@ -230,11 +230,11 @@ function ExpandedRow({ row, today, meta }) {
   };
   const cols = `26px minmax(52px, 64px) ${F.map(() => 'minmax(0,1fr)').join(' ')}${timeF.length ? ' 40px' : ''}`;
   return (
-    <div ref={box} style={{ padding: 14, background: 'rgba(212,255,58,0.06)', borderBottom: '1px solid #222220' }}>
+    <div ref={box} style={{ padding: 14, background: 'rgba(0,252,147,0.06)', borderBottom: '1px solid #202123' }}>
       <div className="flex" style={{ gap: 12 }}>
-        <span className="rownum" style={{ color: '#d4ff3a' }}>{String(i + 1).padStart(2, '0')}</span>
+        <span className="rownum" style={{ color: '#00fc93' }}>{String(i + 1).padStart(2, '0')}</span>
         <div className="grow">
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{active === -1 ? 'DONE' : `NOW · SET ${active + 1} OF ${need}`}</div>
+          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>{active === -1 ? 'DONE' : `NOW · SET ${active + 1} OF ${need}`}</div>
           <div style={{ fontSize: 17, fontWeight: 800, marginTop: 2 }}>{e.name}</div>
         </div>
         <button className="linkbtn" onClick={() => useUI.getState().nav({ openEx: e.name, exFrom: 'workout' })}>History ›</button>
@@ -248,7 +248,7 @@ function ExpandedRow({ row, today, meta }) {
           const p = prevSet(k);
           const live = run && run.k === k;
           return [
-            <span key={'n' + k} className="cond" style={{ fontSize: 20, color: st.done ? '#d4ff3a' : k === active ? '#f4f4f0' : '#6d6d66' }}>{k + 1}</span>,
+            <span key={'n' + k} className="cond" style={{ fontSize: 20, color: st.done ? '#00fc93' : k === active ? '#f2f3f5' : '#6a6b6d' }}>{k + 1}</span>,
             <span key={'l' + k} className="setlast">{prev ? fmtSet(ty, p) : '–'}</span>,
             ...F.map(f => {
               const isLive = live && run.key === f.key;
@@ -331,20 +331,20 @@ function HistoryCard({ hist, today }) {
       <>
         <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
           <div style={{ position: 'relative', width: 40, height: 110, flexShrink: 0 }}>
-            {grid.map((g, k) => <span key={k} style={{ position: 'absolute', right: 0, top: (g.y / 110 * 100) + '%', transform: 'translateY(-50%)', fontSize: 9, fontWeight: 600, color: '#6d6d66', whiteSpace: 'nowrap' }}>{g.label}</span>)}
+            {grid.map((g, k) => <span key={k} style={{ position: 'absolute', right: 0, top: (g.y / 110 * 100) + '%', transform: 'translateY(-50%)', fontSize: 9, fontWeight: 600, color: '#6a6b6d', whiteSpace: 'nowrap' }}>{g.label}</span>)}
           </div>
           <div className="grow">
             <svg width="100%" height="110" viewBox="0 0 300 110" preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
               {grid.map((g, k) => <line key={k} x1="0" x2="300" y1={g.y} y2={g.y} stroke="rgba(255,255,255,0.06)" vectorEffect="non-scaling-stroke" />)}
-              {pts.length > 1 && <polyline points={ptsStr(pts)} fill="none" stroke="#d4ff3a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+              {pts.length > 1 && <polyline points={ptsStr(pts)} fill="none" stroke="#00fc93" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
             </svg>
             {/* dots drawn in HTML so they stay round with preserveAspectRatio=none */}
             <div style={{ position: 'relative', height: 0 }}>
-              {pts.map((p, k) => <span key={k} style={{ position: 'absolute', left: (p.x / 300 * 100) + '%', top: -110 + p.y, width: 7, height: 7, marginLeft: -3.5, marginTop: -3.5, borderRadius: '50%', background: '#0b0b0b', border: '1.5px solid #d4ff3a' }} />)}
+              {pts.map((p, k) => <span key={k} style={{ position: 'absolute', left: (p.x / 300 * 100) + '%', top: -110 + p.y, width: 7, height: 7, marginLeft: -3.5, marginTop: -3.5, borderRadius: '50%', background: '#0a0b0d', border: '1.5px solid #00fc93' }} />)}
             </div>
           </div>
         </div>
-        <div className="between" style={{ fontSize: 9.5, fontWeight: 600, color: '#6d6d66', marginTop: 6, paddingLeft: 48 }}>
+        <div className="between" style={{ fontSize: 9.5, fontWeight: 600, color: '#6a6b6d', marginTop: 6, paddingLeft: 48 }}>
           <span>{fmtMD(since)}</span><span>{fmtMD(today)}</span>
         </div>
       </>
@@ -356,9 +356,9 @@ function HistoryCard({ hist, today }) {
     <Card className="compact">
       <div className="between" style={{ alignItems: 'baseline' }}>
         <span className="label">Top set weight</span>
-        {pr != null && <span style={{ fontSize: 11, color: '#9a9a92' }}>PR <span style={{ color: '#f4f4f0', fontWeight: 700 }}>{fmtKg(pr)} kg</span></span>}
+        {pr != null && <span style={{ fontSize: 11, color: '#969799' }}>PR <span style={{ color: '#f2f3f5', fontWeight: 700 }}>{fmtKg(pr)} kg</span></span>}
       </div>
-      <div style={{ fontSize: 11, color: '#6d6d66', marginTop: 2 }}>Last 30 days</div>
+      <div style={{ fontSize: 11, color: '#6a6b6d', marginTop: 2 }}>Last 30 days</div>
       {chart || <div className="empty">No sets logged yet — tick sets in Train and they'll show up here.</div>}
       {logRows.length > 0 && (
         <div className="hair" style={{ marginTop: 14, paddingTop: 12 }}>
@@ -370,7 +370,7 @@ function HistoryCard({ hist, today }) {
             {logRows.map(r => (
               <div key={r.key} className="num" style={{ display: 'grid', gridTemplateColumns: '1.2fr .8fr 1fr 1fr', gap: 8, padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', fontSize: 12 }}>
                 <span style={{ fontWeight: 600 }}>{r.date}</span>
-                <span style={{ color: '#9a9a92', textAlign: 'center' }}>{r.set}</span>
+                <span style={{ color: '#969799', textAlign: 'center' }}>{r.set}</span>
                 <span style={{ fontWeight: 700, textAlign: 'center' }}>{r.kg}</span>
                 <span style={{ color: '#ccc', textAlign: 'center' }}>{r.reps}</span>
               </div>
@@ -396,12 +396,12 @@ function Plans() {
         <div className="h1">Plans</div>
         <div className="flex" style={{ gap: 4 }}>
           {s.plans.length > 0 && (removing
-            ? <button className="linkbtn" style={{ color: '#f4f4f0', padding: '8px 10px' }} onClick={stop}>Done</button>
-            : <button className="iconbtn" style={{ color: '#8a8a82' }} onClick={() => setRemoving(true)} aria-label="Remove a plan"><Minus size={20} strokeWidth={2.5} /></button>)}
+            ? <button className="linkbtn" style={{ color: '#f2f3f5', padding: '8px 10px' }} onClick={stop}>Done</button>
+            : <button className="iconbtn" style={{ color: '#868789' }} onClick={() => setRemoving(true)} aria-label="Remove a plan"><Minus size={20} strokeWidth={2.5} /></button>)}
           {!removing && <button className="iconbtn" onClick={() => nav({ sheet: 'plan' })} aria-label="New plan"><Plus size={20} strokeWidth={2.5} /></button>}
         </div>
       </div>
-      <div className="note" style={{ marginTop: -6 }}>Your <b style={{ color: '#d4ff3a' }}>In use</b> plan decides what shows up in Today's workout.</div>
+      <div className="note" style={{ marginTop: -6 }}>Your <b style={{ color: '#00fc93' }}>In use</b> plan decides what shows up in Today's workout.</div>
       {[...s.plans].sort((a, b) => (b.id === s.activePlanId) - (a.id === s.activePlanId)).map(p => {
         const active = s.activePlanId === p.id;
         if (removing && sure === p.id) return (
@@ -410,13 +410,13 @@ function Plans() {
             <div className="small" style={{ marginTop: 4 }}>{active ? 'It’s in use, so you’ll train without a plan until you pick another. ' : ''}Your logged workouts are kept.</div>
             <div className="btnrow" style={{ marginTop: 12 }}>
               <button className="btn2 outline" onClick={() => setSure(null)}>Cancel</button>
-              <button className="btn2 solid" style={{ background: '#f4f4f0' }} onClick={() => { s.deletePlan(p.id); setSure(null); if (s.plans.length <= 1) setRemoving(false); }}>Remove</button>
+              <button className="btn2 solid" style={{ background: '#f2f3f5' }} onClick={() => { s.deletePlan(p.id); setSure(null); if (s.plans.length <= 1) setRemoving(false); }}>Remove</button>
             </div>
           </Card>
         );
         return (
           <Card key={p.id} className="compact" onClick={() => removing ? setSure(p.id) : nav({ openPlan: p.id, openDay: null })}
-            style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(212,255,58,0.35)' : undefined }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(0,252,147,0.35)' : undefined }}>
             <div className="grow">
               <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{p.name}</div>
               <div className="small" style={{ marginTop: 3 }}>{planMeta(p)}</div>
@@ -436,11 +436,11 @@ function Plans() {
 function PlanStatus({ plan, isActive, activeName, onUse }) {
   const [confirming, setConfirming] = useState(false);
   if (isActive) return (
-    <Card className="compact flex" style={{ display: 'flex', gap: 12, borderColor: 'rgba(212,255,58,0.35)', background: 'rgba(212,255,58,0.05)' }}>
+    <Card className="compact flex" style={{ display: 'flex', gap: 12, borderColor: 'rgba(0,252,147,0.35)', background: 'rgba(0,252,147,0.05)' }}>
       <div className="check on" style={{ width: 24, height: 24 }}><Check size={13} strokeWidth={3} /></div>
       <div className="grow">
-        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#d4ff3a' }}>In use</div>
-        <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 2 }}>Today's workout comes from this plan.</div>
+        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#00fc93' }}>In use</div>
+        <div style={{ fontSize: 11.5, color: '#969799', marginTop: 2 }}>Today's workout comes from this plan.</div>
       </div>
     </Card>
   );
@@ -450,14 +450,14 @@ function PlanStatus({ plan, isActive, activeName, onUse }) {
         <div className="flex" style={{ gap: 14 }}>
           <div className="grow">
             <div style={{ fontSize: 13.5, fontWeight: 700 }}>Not in use</div>
-            <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 2 }}>{activeName ? <>Today's workout currently comes from <b style={{ color: '#ccc' }}>{activeName}</b>.</> : 'No plan is in use yet.'}</div>
+            <div style={{ fontSize: 11.5, color: '#969799', marginTop: 2 }}>{activeName ? <>Today's workout currently comes from <b style={{ color: '#ccc' }}>{activeName}</b>.</> : 'No plan is in use yet.'}</div>
           </div>
           <button className="btn2 solid" style={{ flex: 'none', padding: '10px 16px' }} onClick={() => setConfirming(true)}>Use this plan</button>
         </div>
       ) : (
         <div>
           <div style={{ fontSize: 13.5, fontWeight: 700 }}>Start “{plan.name}” today?</div>
-          <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 4, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 11.5, color: '#969799', marginTop: 4, lineHeight: 1.45 }}>
             Today's workout will switch to this plan, starting from its first day.{activeName ? ` “${activeName}” stops being used.` : ''} All your logged workouts stay saved.
           </div>
           <div className="btnrow" style={{ marginTop: 12 }}>
@@ -496,13 +496,13 @@ function PlanEditor({ planId, today }) {
       <Card className="list">
         {plan.days.map((d, i) => (
           <div key={i} className="row tap" style={{ opacity: d.rest ? 0.55 : 1 }} onClick={() => nav({ openDay: i })}>
-            <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: d.rest ? 'rgba(255,255,255,0.08)' : '#d4ff3a', flexShrink: 0 }} />
+            <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: d.rest ? 'rgba(255,255,255,0.08)' : '#00fc93', flexShrink: 0 }} />
             <div className="grow">
-              <div style={{ fontSize: 14, fontWeight: 600, color: d.rest ? '#666' : '#f4f4f0' }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: d.rest ? '#666' : '#f2f3f5' }}>
                 {d.label}
-                {todayIdx === i && <span style={{ color: '#d4ff3a', fontSize: 10.5, fontWeight: 700, letterSpacing: '.06em', marginLeft: 8 }}>{plan.type === 'split' ? 'NEXT UP' : 'TODAY'}</span>}
+                {todayIdx === i && <span style={{ color: '#00fc93', fontSize: 10.5, fontWeight: 700, letterSpacing: '.06em', marginLeft: 8 }}>{plan.type === 'split' ? 'NEXT UP' : 'TODAY'}</span>}
               </div>
-              <div style={{ fontSize: 12, marginTop: 2, color: d.rest ? '#6d6d66' : (d.ex.length ? '#d4ff3a' : '#9a9a92') }}>
+              <div style={{ fontSize: 12, marginTop: 2, color: d.rest ? '#6a6b6d' : (d.ex.length ? '#00fc93' : '#969799') }}>
                 {d.rest ? 'Rest day' : d.ex.length ? d.ex.length + ' exercises' : 'Empty — tap to add exercises'}
               </div>
             </div>
@@ -570,11 +570,11 @@ function DayEditor({ planId, di, ym }) {
               : <div className="h1x">{day.label}</div>}
           </div>
           <button className="flex" style={{ gap: 8, flexShrink: 0 }} onClick={() => patchDay({ rest: !day.rest })}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: day.rest ? '#d4ff3a' : '#6d6d66' }}>REST DAY</span>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: day.rest ? '#00fc93' : '#6a6b6d' }}>REST DAY</span>
             <div className={'toggle' + (day.rest ? ' on' : '')}><div /></div>
           </button>
         </div>
-        {dateKey && <div style={{ fontSize: 13, color: '#9a9a92', marginTop: 4 }}>{DOW_LONG[fromKey(dateKey).getDay()].slice(0, 3)} {di + 1} {monthName(ym)}</div>}
+        {dateKey && <div style={{ fontSize: 13, color: '#969799', marginTop: 4 }}>{DOW_LONG[fromKey(dateKey).getDay()].slice(0, 3)} {di + 1} {monthName(ym)}</div>}
       </div>
 
       {day.rest ? (
@@ -585,10 +585,10 @@ function DayEditor({ planId, di, ym }) {
       ) : <>
         <Card style={{ padding: '6px 18px' }}>
           {day.ex.map((e, ei) => (
-            <div key={ei} ref={sort.ref(ei)} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', transition: 'background .4s', ...(flash === e.name ? { background: 'rgba(212,255,58,0.12)', margin: '0 -10px', padding: '12px 10px', borderRadius: 12 } : {}), ...sort.style(ei) }}>
+            <div key={ei} ref={sort.ref(ei)} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', transition: 'background .4s', ...(flash === e.name ? { background: 'rgba(0,252,147,0.12)', margin: '0 -10px', padding: '12px 10px', borderRadius: 12 } : {}), ...sort.style(ei) }}>
               <div className="between">
                 <div className="flex grow" style={{ gap: 6 }}>
-                  <button {...sort.handle(ei)} className="grip" style={{ ...sort.handle(ei).style, color: sort.dragging === ei ? '#d4ff3a' : '#6d6d66' }}><GripVertical size={16} /></button>
+                  <button {...sort.handle(ei)} className="grip" style={{ ...sort.handle(ei).style, color: sort.dragging === ei ? '#00fc93' : '#6a6b6d' }}><GripVertical size={16} /></button>
                   <div className="grow">
                     <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{e.name}</div>
                     <EditableTitle className="muscle-edit" label="muscle group" value={muscleOf(s, e.name) || 'Set muscle group'} onChange={v => s.setMuscle(e.name, v)} />
@@ -606,19 +606,19 @@ function DayEditor({ planId, di, ym }) {
           <button className="btn2 solid" onClick={() => { setAdding(a => !a); setErr(''); }}>{adding ? 'Done adding' : '+ Add exercise'}</button>
         </div>
         {adding && (
-          <Card style={{ padding: '6px 18px', borderColor: 'rgba(212,255,58,0.25)' }}>
+          <Card style={{ padding: '6px 18px', borderColor: 'rgba(0,252,147,0.25)' }}>
             <div style={{ display: 'flex', gap: 8, padding: '12px 0 8px' }}>
               <input className="input sm" style={{ textAlign: 'left', padding: '10px 12px', fontSize: 13 }} placeholder="Search, or type a new exercise" value={custom}
                 onChange={e => { setCustom(e.target.value); setErr(''); }} onKeyDown={e => { if (e.key === 'Enter') addCustom(); }} />
               <button className="btn2 tint" style={{ flex: 'none', padding: '10px 14px' }} onClick={addCustom}>Add</button>
             </div>
             <div style={{ minHeight: 18, paddingBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              {err ? <span className="err">{err}</span> : flash ? <span className="small" style={{ color: '#d4ff3a' }}>✓ Added {flash}</span> : <span className="note">Tap an exercise to add it.</span>}
+              {err ? <span className="err">{err}</span> : flash ? <span className="small" style={{ color: '#00fc93' }}>✓ Added {flash}</span> : <span className="note">Tap an exercise to add it.</span>}
             </div>
             {!custom.trim() && <div className="colhead" style={{ padding: '12px 0 2px' }}>RECENT</div>}
             {custom.trim() && !exact && (
               <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }} onClick={addCustom}>
-                <span style={{ fontSize: 13.5, fontWeight: 700 }}>Add “{custom.trim()}”</span><Plus size={15} color="#d4ff3a" strokeWidth={2.5} />
+                <span style={{ fontSize: 13.5, fontWeight: 700 }}>Add “{custom.trim()}”</span><Plus size={15} color="#00fc93" strokeWidth={2.5} />
               </button>
             )}
             {!picks.length && custom.trim() && <div className="note" style={{ padding: '10px 0' }}>No matches — add it as a new exercise.</div>}
@@ -626,8 +626,8 @@ function DayEditor({ planId, di, ym }) {
               const added = has(name);
               return (
                 <button key={name} className="between" disabled={added} style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', opacity: added ? 0.45 : 1 }} onClick={() => addEx(name)}>
-                  <div><div style={{ fontSize: 13.5, fontWeight: 600 }}>{name}</div><div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 1 }}>{added ? 'Already added' : muscle}</div></div>
-                  {added ? <Check size={15} color="#d4ff3a" strokeWidth={2.5} /> : <Plus size={15} color="#d4ff3a" strokeWidth={2.5} />}
+                  <div><div style={{ fontSize: 13.5, fontWeight: 600 }}>{name}</div><div style={{ fontSize: 11.5, color: '#969799', marginTop: 1 }}>{added ? 'Already added' : muscle}</div></div>
+                  {added ? <Check size={15} color="#00fc93" strokeWidth={2.5} /> : <Plus size={15} color="#00fc93" strokeWidth={2.5} />}
                 </button>
               );
             })}
@@ -737,10 +737,10 @@ function MonthEditor({ plan, today }) {
       ) : <>
         {thisMonth && (
           <div>
-            <div className="between" style={{ fontSize: 12, color: '#9a9a92', margin: '0 2px 6px' }}>
-              <span>Day <b style={{ color: '#d4ff3a' }}>{todayNo}</b> of {days.length}</span><span>{doneN} of {planned} workouts done</span>
+            <div className="between" style={{ fontSize: 12, color: '#969799', margin: '0 2px 6px' }}>
+              <span>Day <b style={{ color: '#00fc93' }}>{todayNo}</b> of {days.length}</span><span>{doneN} of {planned} workouts done</span>
             </div>
-            <div style={{ height: 5, background: '#262622', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: (todayNo / days.length * 100) + '%', height: '100%', background: '#d4ff3a' }} /></div>
+            <div style={{ height: 5, background: '#242527', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: (todayNo / days.length * 100) + '%', height: '100%', background: '#00fc93' }} /></div>
           </div>
         )}
         <Card className="list">
@@ -752,23 +752,23 @@ function MonthEditor({ plan, today }) {
             const missed = training && past && !done;
             const sub = d.rest ? 'Rest day' : !d.ex.length ? 'Empty — tap to add exercises' : (missed ? 'Missed · ' : '') + `${d.ex.length} exercise${d.ex.length === 1 ? '' : 's'} · ${muscleList(s, d.ex, 2).join(', ')}`;
             return (
-              <div key={i} ref={isToday ? todayRef : null} className="row tap" style={{ opacity: d.rest ? 0.55 : past ? 0.8 : 1, background: isToday ? 'rgba(212,255,58,0.07)' : undefined }} onClick={() => nav({ openDay: i, openMonth: ym })}>
-                <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: d.rest ? 'rgba(255,255,255,0.08)' : '#d4ff3a', flexShrink: 0 }} />
-                <span className="cond" style={{ width: 28, fontSize: 21, color: isToday ? '#d4ff3a' : d.rest ? '#55554f' : '#c9c9c0' }}>{i + 1}</span>
+              <div key={i} ref={isToday ? todayRef : null} className="row tap" style={{ opacity: d.rest ? 0.55 : past ? 0.8 : 1, background: isToday ? 'rgba(0,252,147,0.07)' : undefined }} onClick={() => nav({ openDay: i, openMonth: ym })}>
+                <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: d.rest ? 'rgba(255,255,255,0.08)' : '#00fc93', flexShrink: 0 }} />
+                <span className="cond" style={{ width: 28, fontSize: 21, color: isToday ? '#00fc93' : d.rest ? '#525355' : '#c5c6c8' }}>{i + 1}</span>
                 <div className="grow" style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: d.rest ? '#666' : '#f4f4f0' }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: d.rest ? '#666' : '#f2f3f5' }}>
                     {DOW_LONG[fromKey(key).getDay()].slice(0, 3)} {i + 1} {monthName(ym).slice(0, 3)}
                     {isToday && <span className="todaytag">TODAY</span>}
                   </div>
-                  <div className="ellipsis" style={{ fontSize: 12, marginTop: 2, color: missed ? '#ff9a6a' : d.rest ? '#6d6d66' : (d.ex.length ? '#9a9a92' : '#6d6d66') }}>{sub}</div>
+                  <div className="ellipsis" style={{ fontSize: 12, marginTop: 2, color: missed ? '#ff9a6a' : d.rest ? '#6a6b6d' : (d.ex.length ? '#969799' : '#6a6b6d') }}>{sub}</div>
                 </div>
-                {done ? <Check size={15} color="#d4ff3a" strokeWidth={3} /> : missed ? <X size={15} color="#ff9a6a" strokeWidth={3} /> : d.rest ? <Moon size={14} color="#444" /> : <Chev size={14} />}
+                {done ? <Check size={15} color="#00fc93" strokeWidth={3} /> : missed ? <X size={15} color="#ff9a6a" strokeWidth={3} /> : d.rest ? <Moon size={14} color="#444" /> : <Chev size={14} />}
               </div>
             );
           })}
         </Card>
         {!hasNext && (
-          <button className="btn2 outline" style={{ flex: 'none', borderStyle: 'dashed', color: '#d4ff3a', borderColor: 'rgba(212,255,58,0.45)' }}
+          <button className="btn2 outline" style={{ flex: 'none', borderStyle: 'dashed', color: '#00fc93', borderColor: 'rgba(0,252,147,0.45)' }}
             onClick={() => { s.setMonth(plan.id, nextYm, ym); useUI.setState({ openMonth: nextYm }); }}>
             Copy to {monthName(nextYm).split(' ')[0]}
           </button>

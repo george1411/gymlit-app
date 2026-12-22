@@ -31,11 +31,11 @@ export default function Home({ today }) {
   return (
     <div className="screen">
       <div className="between">
-        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#9a9a92', whiteSpace: 'nowrap' }}>{condDate(today)}</span>
+        <span className="cond" style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.06em', color: '#969799', whiteSpace: 'nowrap' }}>{condDate(today)}</span>
         <div className="flex" style={{ gap: 14 }}>
           <button className="ask-btn" onClick={() => nav({ sheet: 'ask' })} aria-label="Ask GymLit"><Sparkles size={14} /><span>ASK</span></button>
           <button className="streak" onClick={() => setStreakInfo(x => !x)} aria-label="Streak"><Flame size={16} fill="currentColor" />{n ? `${n} DAY${n === 1 ? '' : 'S'}` : 'START A STREAK'}</button>
-          <button className="iconbtn" style={{ color: '#9a9a92' }} onClick={() => nav({ sheet: 'settings' })} aria-label="Settings"><Settings size={19} /></button>
+          <button className="iconbtn" style={{ color: '#969799' }} onClick={() => nav({ sheet: 'settings' })} aria-label="Settings"><Settings size={19} /></button>
         </div>
       </div>
       {streakInfo && <div className="note" style={{ marginTop: -8, textAlign: 'right' }}>Your streak: days in a row you trained or had a rest day. Missing a planned workout resets it.</div>}
@@ -50,7 +50,7 @@ export default function Home({ today }) {
       </div>
 
       {backupDue && (
-        <Card style={{ border: '1px solid rgba(212,255,58,0.35)' }}>
+        <Card style={{ border: '1px solid rgba(0,252,147,0.35)' }}>
           <div className="between" style={{ alignItems: 'flex-start' }}>
             <div className="grow">
               <div style={{ fontSize: 14, fontWeight: 800 }}>Back up your data</div>
@@ -70,12 +70,12 @@ export default function Home({ today }) {
         <div className="card" style={{ marginTop: 10, padding: '0 14px' }}>
           {next.length === 0 && <div className="empty">Nothing planned — pick a plan in Train › Plans.</div>}
           {next.map((ev, i) => (
-            <button key={ev.key} className="flex" style={{ width: '100%', gap: 12, padding: '11px 0', borderBottom: i < next.length - 1 ? '1px solid #262622' : 0 }}
+            <button key={ev.key} className="flex" style={{ width: '100%', gap: 12, padding: '11px 0', borderBottom: i < next.length - 1 ? '1px solid #242527' : 0 }}
               onClick={() => { useUI.setState({ calSel: ev.key }); setTab('schedule'); }}>
-              <span style={{ width: 52, fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: '#9a9a92' }}>{condDate(ev.key).slice(0, 6)}</span>
+              <span style={{ width: 52, fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: '#969799' }}>{condDate(ev.key).slice(0, 6)}</span>
               <span className="cond grow ellipsis" style={{ fontSize: 22, lineHeight: 1, textTransform: 'uppercase' }}>{ev.day.label}</span>
-              <span className="ellipsis" style={{ fontSize: 12, color: '#9a9a92', maxWidth: '45%' }}>{muscleList(s, ev.day.ex, 2).join(' · ') || 'No exercises yet'}</span>
-              <Chev size={14} color="#6d6d66" />
+              <span className="ellipsis" style={{ fontSize: 12, color: '#969799', maxWidth: '45%' }}>{muscleList(s, ev.day.ex, 2).join(' · ') || 'No exercises yet'}</span>
+              <Chev size={14} color="#6a6b6d" />
             </button>
           ))}
         </div>
@@ -95,12 +95,12 @@ function TodayBlock({ s, today, info, onOpen }) {
       <div>
         <div className="eyebrow">{info.noMonth ? info.plan.name : none ? (info.kind === 'finished' ? 'Program finished' : 'No plan in use') : 'Today'}</div>
         <h1 className="mega">{info.noMonth ? 'NEW MONTH' : none ? 'NO PLAN' : 'REST'}</h1>
-        <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet.` : none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
+        <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet.` : none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
         {info.noMonth
           ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); useUI.getState().nav({ openPlan: info.plan.id, openDay: null, openMonth: info.noMonth }); }}>PLAN {monthName(info.noMonth).split(' ')[0].toUpperCase()}</button>
           : none
           ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); }}>GO TO PLANS</button>
-          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6d6d66' }}><Moon size={16} /><span className="small">{info.restMarked ? (isCalendarPlan(info.plan) ? `Skipped today's ${info.day.label}` : `${dayTitle(info.day.label)} moved to tomorrow`) : 'Planned rest day'}</span></div>}
+          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6a6b6d' }}><Moon size={16} /><span className="small">{info.restMarked ? (isCalendarPlan(info.plan) ? `Skipped today's ${info.day.label}` : `${dayTitle(info.day.label)} moved to tomorrow`) : 'Planned rest day'}</span></div>}
       </div>
     );
   }
@@ -145,7 +145,7 @@ function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
           <div className="tslide">
             <button className="todaycard freecard" onClick={() => { s.startFree(today); useUI.setState({ expandEx: null }); onOpen(null); }}>
               <span className="freeplus"><Plus size={30} strokeWidth={2.5} /></span>
-              <div className="cond" style={{ fontSize: 40, lineHeight: .95, color: '#f4f4f0', marginTop: 16 }}>FREE WORKOUT</div>
+              <div className="cond" style={{ fontSize: 40, lineHeight: .95, color: '#f2f3f5', marginTop: 16 }}>FREE WORKOUT</div>
               <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 260 }}>Build it as you go. An extra day — your plan waits, so tomorrow is still {base && dayInfo(base, today, today).day ? dayInfo(base, today, today).day.label : 'the next workout'}.</div>
             </button>
           </div>
@@ -174,28 +174,28 @@ function PreviewCard({ s, base, today, ev, onSkip }) {
     <div className="todaycard" role="button" tabIndex={0} onClick={open} onKeyDown={e => { if (e.key === 'Enter') open(); }} aria-label={`See ${ev.day.label}`}>
       <div className="between" style={{ alignItems: 'flex-start' }}>
         <div className="eyebrow">{ev.planned ? 'Today' : condDate(ev.key).slice(0, 6)} · {badgeText(ev)}</div>
-        <span className="cond" style={{ fontSize: 18, color: '#9a9a92' }}>{ev.planned ? 'PLANNED' : 'NEXT'}</span>
+        <span className="cond" style={{ fontSize: 18, color: '#969799' }}>{ev.planned ? 'PLANNED' : 'NEXT'}</span>
       </div>
-      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#d4ff3a', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
-      <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
+      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#00fc93', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
+      <div style={{ fontSize: 13.5, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
 
       <div className="seglist" style={{ marginTop: 14, gridTemplateColumns: `repeat(${Math.max(1, n)}, minmax(0, 1fr))` }}>
         {ev.day.ex.map((e, i) => <div key={i} />)}
       </div>
-      <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>
-        <span>{n} EXERCISES</span><span style={{ color: '#d4ff3a' }}>See all ›</span>
+      <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#969799' }}>
+        <span>{n} EXERCISES</span><span style={{ color: '#00fc93' }}>See all ›</span>
       </div>
 
-      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
+      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #242527' }}>
         <div className="grow" style={{ minWidth: 0 }}>
-          <div className="ellipsis" style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{caption}</div>
+          <div className="ellipsis" style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>{caption}</div>
           <div className="ellipsis" style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{after}</div>
         </div>
         <button className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 16px' }} onClick={e => { e.stopPropagation(); onSkip(); }}>
           <SkipForward size={14} />DO {ev.day.label.toUpperCase()} TODAY
         </button>
       </div>
-      {s.freeDays?.[today] && startedToday(s, today) && !freeComplete(s, today) && <div className="small" style={{ marginTop: 10, color: '#8a8a82' }}>Your free workout isn’t finished, so its sets won’t be saved.</div>}
+      {s.freeDays?.[today] && startedToday(s, today) && !freeComplete(s, today) && <div className="small" style={{ marginTop: 10, color: '#868789' }}>Your free workout isn’t finished, so its sets won’t be saved.</div>}
     </div>
   );
 }
@@ -210,23 +210,23 @@ function TodayCard({ s, today, info, onOpen }) {
     <div className="todaycard" role="button" tabIndex={0} onClick={go} onKeyDown={e => { if (e.key === 'Enter') go(); }} aria-label="Open today's workout">
       <div className="between" style={{ alignItems: 'flex-start' }}>
         <div className="eyebrow">Today · {badgeText(info)}</div>
-        <span className="cond" style={{ fontSize: 18, color: '#d4ff3a' }}>{pct}%</span>
+        <span className="cond" style={{ fontSize: 18, color: '#00fc93' }}>{pct}%</span>
       </div>
-      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#d4ff3a', textTransform: 'uppercase', marginTop: 4 }}>{info.day.label}</div>
-      <div style={{ fontSize: 13.5, color: '#c9c9c0', marginTop: 6 }}>{muscleList(s, info.day.ex).join(' · ')}</div>
+      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#00fc93', textTransform: 'uppercase', marginTop: 4 }}>{info.day.label}</div>
+      <div style={{ fontSize: 13.5, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex).join(' · ')}</div>
 
       <div className="seglist" style={{ marginTop: 14, gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
         {rows.map(r => <div key={r.i} className={r.done ? 'on' : ''} />)}
       </div>
-      <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#9a9a92' }}>{doneCount} OF {rows.length} EXERCISES DONE</div>
+      <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#969799' }}>{doneCount} OF {rows.length} EXERCISES DONE</div>
 
-      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #262622' }}>
+      <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #242527' }}>
         <div className="grow" style={{ minWidth: 0 }}>
           {rows.length === 0
             ? <div style={{ fontSize: 15, fontWeight: 700 }}>No exercises on this day yet</div>
             : allDone
-              ? <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>ALL DONE</div><div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>Workout complete</div></>
-              : <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#d4ff3a' }}>{current && current.nDone ? `UP NEXT · SET ${current.nDone + 1} OF ${current.need}` : 'UP NEXT'}</div>
+              ? <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>ALL DONE</div><div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>Workout complete</div></>
+              : <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>{current && current.nDone ? `UP NEXT · SET ${current.nDone + 1} OF ${current.need}` : 'UP NEXT'}</div>
                  <div className="ellipsis" style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{current?.e.name}</div></>}
         </div>
         <span className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 16px' }}>
@@ -244,15 +244,15 @@ function MuscleBar({ label, sets, goal, small, open, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag className="flex" onClick={onClick} style={{ gap: 10, width: '100%', padding: small ? '1px 0 1px 14px' : 0 }}>
-      <span className="flex" style={{ width: small ? 72 : 86, gap: 4, fontSize: small ? 12.5 : 13, fontWeight: small ? 600 : 700, color: small ? (sets ? '#c9c9c0' : '#6d6d66') : (sets ? '#f4f4f0' : '#9a9a92'), textAlign: 'left' }}>
+      <span className="flex" style={{ width: small ? 72 : 86, gap: 4, fontSize: small ? 12.5 : 13, fontWeight: small ? 600 : 700, color: small ? (sets ? '#c5c6c8' : '#6a6b6d') : (sets ? '#f2f3f5' : '#969799'), textAlign: 'left' }}>
         {label}{onClick && <Chev size={12} rotate={open ? 90 : 0} />}
       </span>
-      <div style={{ flex: 1, position: 'relative', height: small ? 8 : 12, borderRadius: 4, background: '#1d1d1a' }}>
-        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? '#d4ff3a' : goal > 0 ? '#5d6b1f' : '#3a3a35', transition: 'width .6s ease' }} />
-        {goal > 0 && <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6d6d66' }} />}
+      <div style={{ flex: 1, position: 'relative', height: small ? 8 : 12, borderRadius: 4, background: '#1b1c1e' }}>
+        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? '#00fc93' : goal > 0 ? '#5d6b1f' : '#37383a', transition: 'width .6s ease' }} />
+        {goal > 0 && <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6a6b6d' }} />}
       </div>
-      <span className="cond" style={{ width: 52, textAlign: 'right', fontSize: small ? 15 : 18, color: hit ? '#d4ff3a' : sets ? '#f4f4f0' : '#6d6d66' }}>
-        {sets}<span style={{ fontSize: small ? 11 : 13, color: '#6d6d66' }}>{goal > 0 ? '/' + goal : ''}</span>
+      <span className="cond" style={{ width: 52, textAlign: 'right', fontSize: small ? 15 : 18, color: hit ? '#00fc93' : sets ? '#f2f3f5' : '#6a6b6d' }}>
+        {sets}<span style={{ fontSize: small ? 11 : 13, color: '#6a6b6d' }}>{goal > 0 ? '/' + goal : ''}</span>
       </span>
     </Tag>
   );

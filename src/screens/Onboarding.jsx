@@ -134,8 +134,8 @@ export default function Onboarding() {
           <div className="flex" style={{ gap: 12 }}>
             <button className="onb-step" onClick={() => set({ water: Math.max(1, a.water - 1) })} aria-label="Fewer glasses"><Minus size={18} /></button>
             <div className="grow" style={{ textAlign: 'center' }}>
-              <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: '#d4ff3a' }}>{a.water}</span>
-              <span style={{ fontSize: 13, color: '#9a9a92', marginLeft: 6 }}>glasses · {+(a.water * 0.25).toFixed(2)} L</span>
+              <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: '#00fc93' }}>{a.water}</span>
+              <span style={{ fontSize: 13, color: '#969799', marginLeft: 6 }}>glasses · {+(a.water * 0.25).toFixed(2)} L</span>
             </div>
             <button className="onb-step" onClick={() => set({ water: Math.min(20, a.water + 1) })} aria-label="More glasses"><Plus size={18} /></button>
           </div>
@@ -143,7 +143,7 @@ export default function Onboarding() {
           <div style={{ position: 'relative' }}>
             <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} value={a.aiKey} onChange={e => set({ aiKey: e.target.value })} placeholder="Same as APP_PASSCODE on Vercel" style={{ paddingRight: 52 }} />
             <button type="button" onClick={() => setShowKey(x => !x)} aria-label={showKey ? 'Hide passcode' : 'Show passcode'}
-              style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? '#d4ff3a' : '#9a9a92' }}>
+              style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? '#00fc93' : '#969799' }}>
               {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </div>

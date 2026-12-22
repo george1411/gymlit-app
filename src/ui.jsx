@@ -23,7 +23,7 @@ export const Back = ({ label }) => (
   <button className="back" onClick={() => history.back()}><ChevronLeft size={15} />{label}</button>
 );
 
-export const Chev = ({ color = '#6d6d66', size = 15, rotate = 0 }) => (
+export const Chev = ({ color = '#6a6b6d', size = 15, rotate = 0 }) => (
   <ChevronRight size={size} color={color} style={{ flexShrink: 0, transition: 'transform .2s', transform: `rotate(${rotate}deg)` }} />
 );
 
@@ -45,7 +45,7 @@ export const Ring = ({ size, r, stroke, pct, children }) => {
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={c} cy={c} r={r} fill="none" stroke="#222" strokeWidth={stroke} />
-        {pct > 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="#d4ff3a" strokeWidth={stroke} strokeLinecap="round"
+        {pct > 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="#00fc93" strokeWidth={stroke} strokeLinecap="round"
           transform={`rotate(-90 ${c} ${c})`} strokeDasharray={`${(C * Math.min(1, pct)).toFixed(1)} ${C.toFixed(1)}`}
           style={{ transition: 'stroke-dasharray .6s ease' }} />}
       </svg>
@@ -207,7 +207,7 @@ export function useDragSort(count, onMove) {
   const style = i => {
     if (!drag) return {};
     const { from, to, dy, h } = drag;
-    if (i === from) return { transform: `translateY(${dy}px)`, position: 'relative', zIndex: 5, background: '#1a1a1a', borderRadius: 12, boxShadow: '0 10px 28px rgba(0,0,0,.6)', margin: '0 -10px', paddingLeft: 10, paddingRight: 10 };
+    if (i === from) return { transform: `translateY(${dy}px)`, position: 'relative', zIndex: 5, background: '#191a1c', borderRadius: 12, boxShadow: '0 10px 28px rgba(0,0,0,.6)', margin: '0 -10px', paddingLeft: 10, paddingRight: 10 };
     let shift = 0;
     if (from < to && i > from && i <= to) shift = -h;
     if (to < from && i >= to && i < from) shift = h;
@@ -243,7 +243,7 @@ export function AiLowNote({ style }) {
   return (
     <div style={{ border: '1px solid rgba(255,154,106,0.45)', background: 'rgba(255,154,106,0.08)', borderRadius: 14, padding: '11px 13px', fontSize: 13, lineHeight: 1.45, ...style }}>
       <b style={{ color: '#ff9a6a' }}>{out ? 'AI credit used up' : 'AI credit almost used up'}</b>
-      <div style={{ color: '#c9c9c0', marginTop: 2 }}>
+      <div style={{ color: '#c5c6c8', marginTop: 2 }}>
         {out ? 'Meal logging and Ask may stop working.' : `About ${fmtUsd(c.left)} left${isFinite(c.daysLeft) ? ` — roughly ${Math.max(1, Math.floor(c.daysLeft))} day${Math.floor(c.daysLeft) === 1 ? '' : 's'} at your pace` : ''}.`} Top up at console.anthropic.com, then type the new balance in Settings.
       </div>
     </div>

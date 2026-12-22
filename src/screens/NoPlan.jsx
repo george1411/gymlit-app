@@ -19,7 +19,7 @@ export default function NoPlanStart({ today, inTrain }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <button className="todaycard freecard noplan" onClick={() => start([])}>
         <div className="eyebrow" style={{ textAlign: 'left' }}>No plan · pick as you go</div>
-        <div className="cond" style={{ fontSize: 56, lineHeight: .9, color: '#d4ff3a', marginTop: 10, textAlign: 'left' }}>START A<br />WORKOUT</div>
+        <div className="cond" style={{ fontSize: 56, lineHeight: .9, color: '#00fc93', marginTop: 10, textAlign: 'left' }}>START A<br />WORKOUT</div>
         <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 280, textAlign: 'left' }}>Add exercises as you train. Nothing is scheduled, so there's never a missed day.</div>
         <span className="noplan-go"><Play size={15} fill="currentColor" />START</span>
       </button>
@@ -39,7 +39,7 @@ export default function NoPlanStart({ today, inTrain }) {
           </div>
         </div>
       )}
-      <div className="note" style={{ textAlign: 'center' }}>Want a schedule after all? <b style={{ color: '#9a9a92' }}>Train › Plans</b> has Cycle, Weekly and Month plans.</div>
+      <div className="note" style={{ textAlign: 'center' }}>Want a schedule after all? <b style={{ color: '#969799' }}>Train › Plans</b> has Cycle, Weekly and Month plans.</div>
     </div>
   );
 }

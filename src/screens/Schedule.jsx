@@ -25,7 +25,7 @@ export default function Schedule({ today }) {
 
   const horizon = addDays(today, 90);
   const dot = k => {
-    if (k <= today && workedOn(s, k)) return '#d4ff3a';
+    if (k <= today && workedOn(s, k)) return '#00fc93';
     if (k >= today && k <= horizon && !workedOn(s, k) && dayInfo(s, k, today).kind === 'train') return 'rgba(255,255,255,0.22)';
     return 'transparent';
   };
@@ -81,33 +81,33 @@ export default function Schedule({ today }) {
           <h1 className="mega" style={{ fontSize: MONTHS[m].length > 7 ? 64 : 72 }}>{MONTHS[m]}</h1>
         </div>
         <div className="flex" style={{ gap: 6, paddingBottom: 6 }}>
-          <button onClick={() => shift(-1)} className="roundbtn" style={{ width: 36, height: 36, background: '#161614', color: '#c9c9c0' }} aria-label="Previous month"><ChevronLeft size={16} /></button>
-          <button onClick={() => shift(1)} className="roundbtn" style={{ width: 36, height: 36, background: '#161614', color: '#c9c9c0' }} aria-label="Next month"><ChevronRight size={16} /></button>
+          <button onClick={() => shift(-1)} className="roundbtn" style={{ width: 36, height: 36, background: '#141517', color: '#c5c6c8' }} aria-label="Previous month"><ChevronLeft size={16} /></button>
+          <button onClick={() => shift(1)} className="roundbtn" style={{ width: 36, height: 36, background: '#141517', color: '#c5c6c8' }} aria-label="Next month"><ChevronRight size={16} /></button>
         </div>
       </div>
 
       <div className="card" style={{ padding: '14px 10px' }}>
         <div className="cal" style={{ gap: 4 }}>
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((n, i) => <div key={i} style={{ textAlign: 'center', fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em', color: '#6d6d66', paddingBottom: 6 }}>{n}</div>)}
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((n, i) => <div key={i} style={{ textAlign: 'center', fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em', color: '#6a6b6d', paddingBottom: 6 }}>{n}</div>)}
           {cells.map((c, i) => {
-            if (c.other) return <div key={i} className="calday"><span style={{ color: '#33332e' }}>{c.n}</span><span className="dot" /></div>;
+            if (c.other) return <div key={i} className="calday"><span style={{ color: '#303133' }}>{c.n}</span><span className="dot" /></div>;
             const isToday = c.key === today, isSel = c.key === sel;
             const d = dot(c.key);
             return (
               <button key={i} className="calday" onClick={() => pick(c.key)} style={{
-                background: isToday ? '#d4ff3a' : 'transparent', borderWidth: 1.5,
-                borderColor: isSel && !isToday ? '#d4ff3a' : 'transparent', transition: 'border-color .15s'
+                background: isToday ? '#00fc93' : 'transparent', borderWidth: 1.5,
+                borderColor: isSel && !isToday ? '#00fc93' : 'transparent', transition: 'border-color .15s'
               }}>
-                <span style={{ color: isToday ? '#0b0b0b' : c.key < today ? '#8a8a82' : '#f4f4f0' }}>{c.n}</span>
-                <span className="dot" style={{ background: isToday && d !== 'transparent' ? '#0b0b0b' : d }} />
+                <span style={{ color: isToday ? '#0a0b0d' : c.key < today ? '#868789' : '#f2f3f5' }}>{c.n}</span>
+                <span className="dot" style={{ background: isToday && d !== 'transparent' ? '#0a0b0d' : d }} />
               </button>
             );
           })}
         </div>
-        <div className="flex" style={{ gap: 18, justifyContent: 'center', marginTop: 12, fontSize: 11, color: '#9a9a92', fontWeight: 700 }}>
-          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#d4ff3a' }} />Done</span>
-          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#6d6d66' }} />Planned</span>
-          <button className="flex" style={{ gap: 6 }} onClick={goToday}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#d4ff3a' }} />Today</button>
+        <div className="flex" style={{ gap: 18, justifyContent: 'center', marginTop: 12, fontSize: 11, color: '#969799', fontWeight: 700 }}>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#00fc93' }} />Done</span>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#6a6b6d' }} />Planned</span>
+          <button className="flex" style={{ gap: 6 }} onClick={goToday}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#00fc93' }} />Today</button>
         </div>
       </div>
 
@@ -116,11 +116,11 @@ export default function Schedule({ today }) {
           <div>
             <div className="between">
               <span className="label">{fmtShort(shownKey).toUpperCase()}</span>
-              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', padding: '3px 8px', borderRadius: 6, background: shown.badge === 'COMPLETED' ? 'rgba(212,255,58,0.14)' : '#262622', color: shown.badge === 'COMPLETED' ? '#d4ff3a' : '#c9c9c0' }}>{shown.badge}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', padding: '3px 8px', borderRadius: 6, background: shown.badge === 'COMPLETED' ? 'rgba(0,252,147,0.14)' : '#242527', color: shown.badge === 'COMPLETED' ? '#00fc93' : '#c5c6c8' }}>{shown.badge}</span>
             </div>
             <div className="flex" style={{ gap: 10, marginTop: 4, alignItems: 'baseline' }}>
-              <span className="cond" style={{ fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: shown.badge === 'REST' || shown.badge === 'NOT LOGGED' ? '#9a9a92' : '#f4f4f0' }}>{shown.title.replace(/ Day$/, '')}</span>
-              {muscles && <span className="ellipsis" style={{ fontSize: 13, color: '#c9c9c0' }}>{muscles}</span>}
+              <span className="cond" style={{ fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: shown.badge === 'REST' || shown.badge === 'NOT LOGGED' ? '#969799' : '#f2f3f5' }}>{shown.title.replace(/ Day$/, '')}</span>
+              {muscles && <span className="ellipsis" style={{ fontSize: 13, color: '#c5c6c8' }}>{muscles}</span>}
             </div>
             {shown.sub && !shown.rows && <div className="small" style={{ marginTop: 4 }}>{shown.sub}</div>}
           </div>
@@ -135,13 +135,13 @@ function ExList({ rows }) {
   return (
     <div style={{ marginTop: 10 }}>
       {rows.map((r, i) => (
-        <div key={i} className="flex" style={{ gap: 12, padding: '10px 0', borderTop: '1px solid #222220' }}>
+        <div key={i} className="flex" style={{ gap: 12, padding: '10px 0', borderTop: '1px solid #202123' }}>
           <span className="rownum">{String(i + 1).padStart(2, '0')}</span>
           <div className="grow">
             <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
-            {r.muscle && <div style={{ fontSize: 11.5, color: '#9a9a92', marginTop: 1 }}>{r.muscle}</div>}
+            {r.muscle && <div style={{ fontSize: 11.5, color: '#969799', marginTop: 1 }}>{r.muscle}</div>}
           </div>
-          <span className="cond" style={{ fontSize: 17, fontWeight: 700, color: '#d4ff3a', whiteSpace: 'nowrap' }}>{r.detail}</span>
+          <span className="cond" style={{ fontSize: 17, fontWeight: 700, color: '#00fc93', whiteSpace: 'nowrap' }}>{r.detail}</span>
         </div>
       ))}
     </div>

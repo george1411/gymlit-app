@@ -70,7 +70,7 @@ function FoodSheet({ today }) {
   return (
     <Sheet title="Add food">
       <AiLowNote />
-      {today !== todayKey() && <div className="eyebrow" style={{ marginTop: -8, color: '#d4ff3a' }}>Adding to {DOW_SHORT[fromKey(today).getDay()]} {fromKey(today).getDate()}</div>}
+      {today !== todayKey() && <div className="eyebrow" style={{ marginTop: -8, color: '#00fc93' }}>Adding to {DOW_SHORT[fromKey(today).getDay()]} {fromKey(today).getDate()}</div>}
       <div style={{ display: 'flex', gap: 6 }}>
         {['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'].map(x => (
           <button key={x} className={'pill-opt' + (meal === x ? ' on' : '')} style={{ flex: 1, padding: '8px 0', fontSize: 10, textAlign: 'center', borderRadius: 10 }} onClick={() => setMeal(x)}>{x === 'SNACKS' ? 'SNACK' : x}</button>
@@ -109,7 +109,7 @@ function WaterSheet({ today }) {
   const goal = useData(s => s.waterGoal);
   return (
     <Sheet title="Water">
-      <div className="small"><span style={{ color: '#f4f4f0', fontWeight: 700 }}>{water}</span> / {goal} glasses — tap a glass to set your count.</div>
+      <div className="small"><span style={{ color: '#f2f3f5', fontWeight: 700 }}>{water}</span> / {goal} glasses — tap a glass to set your count.</div>
       <Glasses today={today} />
       <button className="btn" onClick={close}>Done</button>
     </Sheet>
@@ -178,7 +178,7 @@ function StepsSheet({ today }) {
     <Sheet title="Today's steps">
       {s.googleRefresh ? <>
         <div className="flex" style={{ gap: 10 }}>
-          <span className="cond" style={{ fontSize: 44, color: '#d4ff3a', lineHeight: 1 }}>{fmt(s.steps[today] || 0)}</span>
+          <span className="cond" style={{ fontSize: 44, color: '#00fc93', lineHeight: 1 }}>{fmt(s.steps[today] || 0)}</span>
           <span className="note">from Google Health{s.stepsSyncedAt ? ` · synced ${new Date(s.stepsSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
         </div>
         {s.googleError && <div className="err">{s.googleError}</div>}
@@ -222,10 +222,10 @@ function NewPlanSheet() {
       {types.map(([t, label, desc]) => (
         <button key={t} onClick={() => setType(t)} style={{
           padding: '13px 14px', borderRadius: 12, transition: 'all .15s',
-          background: type === t ? 'rgba(212,255,58,0.12)' : '#0b0b0b',
-          border: '1px solid ' + (type === t ? 'rgba(212,255,58,0.5)' : 'rgba(255,255,255,0.08)')
+          background: type === t ? 'rgba(0,252,147,0.12)' : '#0a0b0d',
+          border: '1px solid ' + (type === t ? 'rgba(0,252,147,0.5)' : 'rgba(255,255,255,0.08)')
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#d4ff3a' : '#f4f4f0' }}>{label}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#00fc93' : '#f2f3f5' }}>{label}</div>
           <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{desc}</div>
         </button>
       ))}
@@ -324,10 +324,10 @@ function GoalsSheet() {
         <div><span className="fieldlabel">SEX</span><Pills options={[['male', 'MALE'], ['female', 'FEMALE']]} value={gi.sex} onChange={v => set({ sex: v })} /></div>
         <div><span className="fieldlabel">ACTIVITY LEVEL</span><Pills options={[['sedentary', 'SEDENTARY'], ['light', 'LIGHTLY ACTIVE'], ['moderate', 'MODERATELY ACTIVE'], ['very', 'VERY ACTIVE']]} value={gi.activity} onChange={v => set({ activity: v })} /></div>
         <div><span className="fieldlabel">FITNESS GOAL</span><Pills options={[['lose', 'LOSE WEIGHT'], ['maintain', 'MAINTAIN'], ['gain', 'GAIN MUSCLE']]} value={gi.aim} onChange={v => set({ aim: v })} /></div>
-        <div style={{ background: '#0b0b0b', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '12px 14px' }}>
+        <div style={{ background: '#0a0b0d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '12px 14px' }}>
           <div className="between">
             <span className="small">BMR {fmt(p.bmr)} → TDEE {fmt(p.tdee)} kcal</span>
-            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? '#d4ff3a' : '#9a9a92' }}><Info size={15} /></button>
+            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? '#00fc93' : '#969799' }}><Info size={15} /></button>
           </div>
           {info && <div className="note" style={{ marginTop: 8 }}>
             <b>BMR</b> is what your body burns at complete rest. <b>TDEE</b> adds your daily activity — it's roughly what you burn in a normal day. Your target is TDEE minus 500 to lose, plus 400 to gain.
@@ -384,7 +384,7 @@ function SettingsSheet({ today }) {
         <div style={{ position: 'relative' }}>
           <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} style={{ paddingRight: 52, width: '100%' }} />
           <button type="button" onClick={() => setShowKey(x => !x)} aria-label={showKey ? 'Hide passcode' : 'Show passcode'}
-            style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? '#d4ff3a' : '#9a9a92' }}>
+            style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? '#00fc93' : '#969799' }}>
             {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
         </div>
@@ -400,7 +400,7 @@ function SettingsSheet({ today }) {
           <button className="btn2 outline flex" style={{ justifyContent: 'center', gap: 6 }} onClick={() => fileRef.current?.click()}><Upload size={14} />Restore</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
         </div>
-        {msg && <div className="small" style={{ marginTop: 8, color: '#d4ff3a' }}>{msg}</div>}
+        {msg && <div className="small" style={{ marginTop: 8, color: '#00fc93' }}>{msg}</div>}
       </div>
       <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => {
         if (confirm('Erase ALL data in GymLit? This cannot be undone.')) { s.resetAll(); close(); }
@@ -417,7 +417,7 @@ function GoogleSection() {
     <div className="hair" style={{ paddingTop: 14 }}>
       <span className="fieldlabel">GOOGLE HEALTH · STEPS</span>
       {connected
-        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: '#d4ff3a' }}>Connected.</b> Steps sync when you open the app{s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
+        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: '#00fc93' }}>Connected.</b> Steps sync when you open the app{s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
         : <div className="note" style={{ marginBottom: 10 }}>Fill in your daily steps automatically from the Google Health app. Needs your AI passcode above and the Google setup on Vercel.</div>}
       {s.googleError && <div className="err" style={{ marginBottom: 10 }}>{s.googleError}</div>}
       <div className="btnrow">
@@ -434,7 +434,7 @@ function MuscleGoalSheet() {
   const s = useData();
   const setOne = (p, n) => s.setSettings({ muscleGoals: { ...(s.muscleGoals || {}), [p]: Math.max(0, Math.min(40, n)) } });
   const setAll = n => s.setSettings({ muscleGoal: n, muscleGoals: {} });
-  const b = { width: 34, height: 34, borderRadius: 10, background: '#1d1d1a', border: '1px solid #2e2e2a', color: '#f4f4f0', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
+  const b = { width: 34, height: 34, borderRadius: 10, background: '#1b1c1e', border: '1px solid #2c2d2f', color: '#f2f3f5', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
   const base = s.muscleGoal || 10;
   return (
     <Sheet title="Weekly sets goals">
@@ -454,9 +454,9 @@ function MuscleGoalSheet() {
             const v = goalFor(s, p);
             return (
               <div key={p} className="flex" style={{ gap: 10, padding: '4px 0' }}>
-                <span className="grow" style={{ fontSize: 15, fontWeight: 700, color: v ? '#f4f4f0' : '#6d6d66' }}>{p}</span>
+                <span className="grow" style={{ fontSize: 15, fontWeight: 700, color: v ? '#f2f3f5' : '#6a6b6d' }}>{p}</span>
                 <button style={b} onClick={() => setOne(p, v - 1)} aria-label={`Lower ${p} goal`} disabled={v <= 0}><Minus size={15} /></button>
-                <span className="cond" style={{ width: 44, textAlign: 'center', fontSize: v ? 26 : 16, lineHeight: 1, color: v ? '#d4ff3a' : '#6d6d66' }}>{v || 'OFF'}</span>
+                <span className="cond" style={{ width: 44, textAlign: 'center', fontSize: v ? 26 : 16, lineHeight: 1, color: v ? '#00fc93' : '#6a6b6d' }}>{v || 'OFF'}</span>
                 <button style={b} onClick={() => setOne(p, v + 1)} aria-label={`Raise ${p} goal`} disabled={v >= 40}><Plus size={15} /></button>
               </div>
             );
@@ -477,7 +477,7 @@ function DayOptionsSheet() {
   // swap to the chosen sheet in place, so closing it returns straight to the day
   const go = sheet => useUI.setState({ sheet });
   const Row = ({ title, sub, onClick }) => (
-    <button onClick={onClick} style={{ width: '100%', textAlign: 'left', padding: '14px 16px', borderRadius: 14, background: '#1d1d1a', border: '1px solid #2a2a26' }}>
+    <button onClick={onClick} style={{ width: '100%', textAlign: 'left', padding: '14px 16px', borderRadius: 14, background: '#1b1c1e', border: '1px solid #28292b' }}>
       <div style={{ fontSize: 15, fontWeight: 700 }}>{title}</div>
       <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{sub}</div>
     </button>
@@ -507,13 +507,13 @@ function WorkoutPreviewSheet({ today }) {
       <div className="eyebrow" style={{ marginTop: -8 }}>{when} · {muscleList(s, info.day.ex).join(' · ')}</div>
       <div className="card" style={{ padding: '2px 16px' }}>
         {info.day.ex.map((e, i) => (
-          <div key={e.name} className="flex" style={{ gap: 14, padding: '12px 0', borderBottom: i < info.day.ex.length - 1 ? '1px solid #262622' : 0 }}>
-            <span className="cond" style={{ width: 22, fontSize: 15, color: '#6d6d66' }}>{String(i + 1).padStart(2, '0')}</span>
+          <div key={e.name} className="flex" style={{ gap: 14, padding: '12px 0', borderBottom: i < info.day.ex.length - 1 ? '1px solid #242527' : 0 }}>
+            <span className="cond" style={{ width: 22, fontSize: 15, color: '#6a6b6d' }}>{String(i + 1).padStart(2, '0')}</span>
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{e.name}</div>
               <div className="small" style={{ marginTop: 2 }}>{muscleOf(s, e.name) || ''}</div>
             </div>
-            <span className="cond" style={{ fontSize: 17, color: '#c9c9c0' }}>{e.sets} sets</span>
+            <span className="cond" style={{ fontSize: 17, color: '#c5c6c8' }}>{e.sets} sets</span>
           </div>
         ))}
         {!info.day.ex.length && <div className="empty">No exercises on this day yet.</div>}
@@ -544,11 +544,11 @@ function FreeAddSheet({ today }) {
   return (
     <Sheet title="Add exercise">
       <input className="field" placeholder="Search, or type a new exercise" value={q} onChange={e => { setQ(e.target.value); setFlash(''); }} onKeyDown={e => { if (e.key === 'Enter') add(q); }} />
-      <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? '#d4ff3a' : '#9a9a92' }}>{flash || 'Tap an exercise to add it.'}</div>
+      <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? '#00fc93' : '#969799' }}>{flash || 'Tap an exercise to add it.'}</div>
       {ex.length > 0 && (
         <div className="card" style={{ padding: '2px 14px' }}>
           {ex.map(e => (
-            <div key={e.name} style={{ padding: '10px 0 12px', borderBottom: '1px solid #222220' }}>
+            <div key={e.name} style={{ padding: '10px 0 12px', borderBottom: '1px solid #202123' }}>
               <div className="flex" style={{ gap: 10 }}>
                 <div className="grow ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{e.name}</div>
                 {!loggedFor(e.name) && <button className="xbtn" aria-label={`Remove ${e.name}`} onClick={() => s.removeFreeEx(today, e.name)}><X size={14} /></button>}
@@ -561,16 +561,16 @@ function FreeAddSheet({ today }) {
       <div style={{ maxHeight: 300, overflowY: 'auto' }}>
         {!q.trim() && <div className="colhead" style={{ padding: '4px 0 2px' }}>RECENT</div>}
         {q.trim() && !exact && (
-          <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid #222220' }} onClick={() => add(q)}>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>Add “{q.trim()}”</span><Plus size={16} color="#d4ff3a" />
+          <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid #202123' }} onClick={() => add(q)}>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>Add “{q.trim()}”</span><Plus size={16} color="#00fc93" />
           </button>
         )}
         {list.map(([name, muscle]) => {
           const inIt = ex.some(e => e.name === name);
           return (
-            <button key={name} className="between" disabled={inIt} style={{ width: '100%', padding: '11px 0', borderBottom: '1px solid #1d1d1a', opacity: inIt ? .45 : 1 }} onClick={() => add(name)}>
+            <button key={name} className="between" disabled={inIt} style={{ width: '100%', padding: '11px 0', borderBottom: '1px solid #1b1c1e', opacity: inIt ? .45 : 1 }} onClick={() => add(name)}>
               <div style={{ textAlign: 'left' }}><div style={{ fontSize: 14, fontWeight: 600 }}>{name}</div><div className="small" style={{ marginTop: 1 }}>{inIt ? 'Added' : muscle}</div></div>
-              <Plus size={16} color="#d4ff3a" />
+              <Plus size={16} color="#00fc93" />
             </button>
           );
         })}
@@ -649,7 +649,7 @@ function AskSheet({ today }) {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Ask about your data…" enterKeyHint="send" />
         <button type="submit" disabled={busy || !q.trim()} aria-label="Ask"><ArrowUp size={20} strokeWidth={2.75} /></button>
       </form>
-      {chat.length > 0 && <button className="linkbtn" style={{ alignSelf: 'center', color: '#6d6d66' }} onClick={() => useUI.setState({ askChat: [] })}>New chat</button>}
+      {chat.length > 0 && <button className="linkbtn" style={{ alignSelf: 'center', color: '#6a6b6d' }} onClick={() => useUI.setState({ askChat: [] })}>New chat</button>}
     </Sheet>
   );
 }
@@ -668,7 +668,7 @@ function AiBalanceField() {
         <button className="btn2 solid" style={{ flex: 'none' }} disabled={!v.trim()} onClick={save}>Save</button>
       </div>
       <div className="note" style={{ marginTop: 6 }}>
-        {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : '#d4ff3a' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}
+        {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : '#00fc93' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}
         Type the credit shown at console.anthropic.com after you top up. The app estimates what each AI use costs and warns you a few days before it runs out. {c && <button className="linkbtn" style={{ fontSize: 11.5 }} onClick={() => s.setSettings({ aiBalance: null, aiSpent: 0 })}>Stop tracking</button>}
       </div>
     </div>
