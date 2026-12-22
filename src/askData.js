@@ -4,6 +4,7 @@
 import { muscleOf, GROUP, PART, weeklyGroups } from './muscles';
 import { addDays, fromKey, weekStart, DOW_LONG } from './dates';
 import { activePlan, sumMeals, dayInfo } from './logic';
+import { typeOf, fmtSet, TYPE_NAME } from './exTypes';
 
 const dow = k => DOW_LONG[fromKey(k).getDay()].slice(0, 3);
 const r0 = n => Math.round(+n || 0);
@@ -22,7 +23,7 @@ export function buildAskContext(s, today) {
   const p = activePlan(s);
   if (p) {
     L.push(`\nACTIVE PLAN "${p.name}" (${p.type}):`);
-    p.days.forEach((d, i) => L.push(`  ${i + 1}. ${d.label}: ${d.ex.map(e => `${e.name} ${e.sets}x${e.reps}`).join(', ') || 'no exercises'}`));
+    p.days.forEach((d, i) => L.push(`  ${i + 1}. ${d.label}: ${d.ex.map(e => `${e.name} ${e.sets} sets`).join(', ') || 'no exercises'}`));
   }
 
   // weekly sets per group and per muscle, same numbers as the Home widget (sets/goal; goal 0 = not tracked)
@@ -30,7 +31,7 @@ export function buildAskContext(s, today) {
   L.push(`\nDONE SETS PER MUSCLE (as shown in the app, done/goal): this week ${wkLine(wk, today)}.\nLast week: ${wkLine(addDays(wk, -7), addDays(wk, -1))}.`);
 
   // workouts, newest first; only sets marked done
-  L.push('\nWORKOUT LOG (newest first; date, workout, then each exercise [muscle/group]: done sets as kg x reps):');
+  L.push('\nWORKOUT LOG (newest first; date, workout, then each exercise [muscle/group, how it is logged]: done sets; kg × reps, reps only, times as m:ss, cardio in minutes):');
   const from = addDays(today, -120);
   Object.keys(s.logs).filter(d => d >= from && d <= today).sort().reverse().forEach(d => {
     const l = s.logs[d];
@@ -38,7 +39,8 @@ export function buildAskContext(s, today) {
       const done = sets.filter(x => x.done);
       if (!done.length) return null;
       const m = muscleOf(s, name) || '?';
-      return `  ${name} [${PART[m] || m}/${GROUP[m] || '-'}]: ${done.map(x => `${x.w || 0}x${x.r || 0}`).join(', ')}`;
+      const ty = typeOf(s, name);
+      return `  ${name} [${PART[m] || m}/${GROUP[m] || '-'}, ${TYPE_NAME[ty.type]}${ty.side ? ' per side' : ''}]: ${done.map(x => fmtSet(ty, x)).join(', ')}`;
     }).filter(Boolean);
     if (ex.length) L.push(`${d} ${dow(d)} · ${l.label || 'Workout'}${s.freeDays?.[d] ? ' (free workout)' : ''}\n${ex.join('\n')}`);
   });

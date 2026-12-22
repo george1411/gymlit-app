@@ -4,6 +4,7 @@ import { muscleOf } from '../muscles';
 import { useData, useUI } from '../store';
 import { Card, Back, Chev, scalePoints, ptsStr } from '../ui';
 import { addDays, weekStart } from '../dates';
+import { typeOf } from '../exTypes';
 import { allLoggedExercises, exerciseHistory, fmt, fmtKg } from '../logic';
 import { ExerciseDetail } from './Workout';
 
@@ -16,7 +17,8 @@ export default function Progress({ today }) {
 
 function strengthRows(s, today) {
   const since = addDays(today, -365);
-  return allLoggedExercises(s, since).map(name => {
+  // weight-based exercises only: reps-only, timed and cardio have no kg to chart
+  return allLoggedExercises(s, since).filter(name => ['kgreps', 'kgtime'].includes(typeOf(s, name).type)).map(name => {
     const h = exerciseHistory(s, name).filter(x => x.date >= since);
     const vals = h.map(x => x.top);
     const cur = vals[vals.length - 1] || 0;

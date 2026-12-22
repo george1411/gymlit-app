@@ -6,6 +6,7 @@ import { fmtLong, fmtMD, addDays, fmtShort } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
+import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, parseTime, fmtTime, bodyShare } from '../exTypes';
 
 export default function Workout({ today }) {
   const ui = useUI();
@@ -66,7 +67,17 @@ function Today({ today }) {
   const anyLogged = Object.values(log?.sets || {}).some(a => a.some(x => x.done));
 
   let totalSets = 0, volume = 0;
-  Object.values(log?.sets || {}).forEach(a => a.forEach(x => { if (x.done) { totalSets++; volume += (parseFloat(x.w) || 0) * (parseInt(x.r, 10) || 0); } }));
+  const bw = s.weights.length ? s.weights[s.weights.length - 1].kg : 0;
+  Object.entries(log?.sets || {}).forEach(([name, a]) => {
+    const ty = typeOf(s, name);
+    a.forEach(x => {
+      if (!x.done) return;
+      totalSets++;
+      const r = parseInt(x.r, 10) || 0;
+      if (ty.type === 'kgreps') volume += (parseFloat(x.w) || 0) * r;
+      else if (ty.type === 'reps') volume += bw * bodyShare(name) * r;
+    });
+  });
 
   return (
     <div className="screen">
@@ -105,7 +116,7 @@ function Today({ today }) {
               <span className="rownum">{String(row.i + 1).padStart(2, '0')}</span>
               <div className="grow">
                 <div className="rowtitle" style={{ color: row.done ? '#8a8a82' : '#f4f4f0' }}>{row.e.name}</div>
-                <div className="rowsub" style={{ color: row.done ? '#6d6d66' : '#9a9a92' }}>{row.e.extra ? 'Logged today · no longer in plan' : `${row.e.sets} × ${row.e.reps}${row.e.kg ? ' · ' + row.e.kg + ' kg' : ''}`}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} sets` : ''}</div>
+                <div className="rowsub" style={{ color: row.done ? '#6d6d66' : '#9a9a92' }}>{row.e.extra ? 'Logged today · no longer in plan' : rowSub(s, row.e, today)}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} done` : ''}</div>
               </div>
               <StatusTick on={row.done} />
             </div>
@@ -116,7 +127,7 @@ function Today({ today }) {
           </button>
         )}
       </div>
-      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Fill in KG and REPS for every set — the exercise ticks itself when all boxes are filled. Tap the round timer to rest; pause it to reset or change the length.</div>}
+      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Faded numbers are last time's. Tap ✓ to log a set as it is, or type over a number first. Tap the round timer to rest; pause it to reset or change the length.</div>}
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
@@ -136,9 +147,14 @@ function Today({ today }) {
   );
 }
 
-const filled = x => String(x.w).trim() !== '' && String(x.r).trim() !== '';
+/** Closed row: "3 sets · last 26 × 9" */
+function rowSub(s, e, today) {
+  const n = parseInt(e.sets, 10) || 3;
+  const last = lastSets(s, e.name, today);
+  return `${n} set${n === 1 ? '' : 's'}${last ? ' · last ' + fmtSet(typeOf(s, e.name), last[0]) : ''}`;
+}
 
-/** The exercise's tick: shows on its own once every KG and REPS box is filled. Not a button. */
+/** The exercise's tick: shows once every set is ticked. Not a button. */
 function StatusTick({ on }) {
   return <div className={'check' + (on ? ' on' : '')} role="img" aria-label={on ? 'Exercise complete' : 'Not complete yet'}><Check size={13} strokeWidth={3.5} /></div>;
 }
@@ -146,21 +162,55 @@ function StatusTick({ on }) {
 function ExpandedRow({ row, today, meta }) {
   const s = useData();
   const { e, i, need } = row;
-  const sets = Array.from({ length: need }, (_, k) => row.sets[k] || { w: '', r: '', done: false });
-  const active = sets.findIndex(x => !filled(x));
+  const ty = typeOf(s, e.name);
+  const F = fieldsOf(ty);
+  const timeF = F.filter(f => f.time);
+  const prev = lastSets(s, e.name, today);
+  const sets = Array.from({ length: need }, (_, k) => row.sets[k] || { done: false });
+  const active = sets.findIndex(x => !x.done);
   const box = useRef(null);
-  // keep this exercise open while typing; once it's complete and you leave its boxes, move on to the next one
+  const [run, setRun] = useState(null);          // { k, key, start } while a timed set runs
+  const [, setTick] = useState(0);
+  useEffect(() => { if (!run) return; const id = setInterval(() => setTick(x => x + 1), 250); return () => clearInterval(id); }, [run]);
+
   const onFocus = () => useUI.setState({ expandEx: e.name });
-  const onBlur = () => setTimeout(() => {
-    if (box.current && box.current.contains(document.activeElement)) return;
-    const cur = useData.getState().logs[today]?.sets[e.name] || [];
-    const complete = Array.from({ length: need }, (_, k) => cur[k] || {}).every(x => filled({ w: x.w ?? '', r: x.r ?? '' }));
-    if (complete && useUI.getState().expandEx === e.name) useUI.setState({ expandEx: null });
-  }, 250);
-  const patch = (k, p) => {
-    const now = filled({ ...sets[k], ...p });
-    s.setSet(today, meta, e.name, need, k, { ...p, done: now });   // the rest timer is only started by its own buttons
+  const patch = (k, p) => s.setSet(today, meta, e.name, need, k, p);
+  const prevSet = k => prev ? (prev[k] || prev[prev.length - 1]) : null;
+  // hint: the same set last time; on a first go, what you typed in an earlier set today
+  const hint = (k, f) => {
+    const p = prevSet(k);
+    if (p && String(p[f.key] ?? '').trim()) return String(p[f.key]);
+    for (let j = k - 1; j >= 0; j--) { const v = String(sets[j][f.key] ?? '').trim(); if (v) return v; }
+    return '';
   };
+  const elapsed = () => run ? Math.floor((Date.now() - run.start) / 1000) : 0;
+  const stopTimer = () => { if (!run) return null; const v = fmtTime(elapsed()); patch(run.k, { [run.key]: v }); setRun(null); return run; };
+  const startTimer = k => {
+    const was = stopTimer();
+    if (was && was.k === k) return;              // tapping ■ on the same set just stops it
+    const x = sets[k];
+    const f = timeF.find(f => !String(x[f.key] ?? '').trim()) || timeF[0];
+    setRun({ k, key: f.key, start: Date.now() });
+    onFocus();
+  };
+  const toggle = k => {
+    const x = sets[k];
+    if (x.done) { patch(k, { done: false }); return; }
+    let cur = x;
+    if (run && run.k === k) { const v = fmtTime(elapsed()); cur = { ...x, [run.key]: v }; setRun(null); }
+    const fill = {};
+    for (const f of F) {
+      let v = String(cur[f.key] ?? '').trim() || hint(k, f);
+      if (!v) { box.current?.querySelector(`[data-set="${k}"][data-key="${f.key}"]`)?.focus(); return; }
+      if (f.time) v = fmtTime(parseTime(v));
+      fill[f.key] = v;
+    }
+    patch(k, { ...fill, done: true });
+    if (navigator.vibrate) navigator.vibrate(12);
+    const allDone = sets.every((y, j) => j === k || y.done);
+    if (allDone) setTimeout(() => { if (useUI.getState().expandEx === e.name || !useUI.getState().expandEx) useUI.setState({ expandEx: null }); }, 450);
+  };
+  const cols = `26px minmax(52px, 64px) ${F.map(() => 'minmax(0,1fr)').join(' ')}${timeF.length ? ' 40px' : ''} 40px`;
   return (
     <div ref={box} style={{ padding: 14, background: 'rgba(212,255,58,0.06)', borderBottom: '1px solid #222220' }}>
       <div className="flex" style={{ gap: 12 }}>
@@ -172,15 +222,29 @@ function ExpandedRow({ row, today, meta }) {
         <button className="linkbtn" onClick={() => useUI.getState().nav({ openEx: e.name, exFrom: 'workout' })}>History ›</button>
         <StatusTick on={active === -1} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '34px minmax(0,1fr) minmax(0,1fr)', gap: 8, alignItems: 'center', marginTop: 12 }}>
-        <span className="colhead">SET</span><span className="colhead" style={{ textAlign: 'center' }}>KG</span><span className="colhead" style={{ textAlign: 'center' }}>REPS</span>
-        {sets.map((st, k) => [
-          <span key={'n' + k} className="cond" style={{ fontSize: 20, color: filled(st) ? '#d4ff3a' : k === active ? '#f4f4f0' : '#6d6d66' }}>{k + 1}</span>,
-          <input key={'w' + k} className="input num" inputMode="decimal" value={st.w} placeholder="–" aria-label={`Set ${k + 1} kg`}
-            onFocus={onFocus} onBlur={onBlur} onChange={ev => patch(k, { w: ev.target.value.replace(',', '.') })} />,
-          <input key={'r' + k} className="input num" inputMode="numeric" value={st.r} placeholder="–" aria-label={`Set ${k + 1} reps`}
-            onFocus={onFocus} onBlur={onBlur} onChange={ev => patch(k, { r: ev.target.value })} />
-        ])}
+      <div className="setgrid" style={{ gridTemplateColumns: cols }}>
+        <span className="colhead">SET</span><span className="colhead" style={{ textAlign: 'center' }}>LAST</span>
+        {F.map(f => <span key={f.key} className="colhead" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{f.label}</span>)}
+        {timeF.length > 0 && <span />}<span />
+        {sets.map((st, k) => {
+          const p = prevSet(k);
+          const live = run && run.k === k;
+          return [
+            <span key={'n' + k} className="cond" style={{ fontSize: 20, color: st.done ? '#d4ff3a' : k === active ? '#f4f4f0' : '#6d6d66' }}>{k + 1}</span>,
+            <span key={'l' + k} className="setlast">{prev ? fmtSet(ty, p) : '–'}</span>,
+            ...F.map(f => {
+              const isLive = live && run.key === f.key;
+              return <input key={f.key + k} data-set={k} data-key={f.key} className={'input num' + (isLive ? ' live' : '')} inputMode={f.mode}
+                value={isLive ? fmtTime(elapsed()) : (st[f.key] ?? '')} placeholder={hint(k, f)} aria-label={`Set ${k + 1} ${f.label.toLowerCase()}`}
+                readOnly={isLive} onFocus={onFocus}
+                onChange={ev => patch(k, { [f.key]: f.mode === 'decimal' ? ev.target.value.replace(',', '.') : ev.target.value })} />;
+            }),
+            timeF.length > 0 && <button key={'p' + k} className={'setplay' + (live ? ' run' : '')} aria-label={live ? 'Stop timer' : 'Start timer'} onClick={() => startTimer(k)}>
+              {live ? <svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" /></svg> : <svg viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z" /></svg>}
+            </button>,
+            <button key={'c' + k} className={'setck' + (st.done ? ' on' : '')} aria-label={st.done ? `Undo set ${k + 1}` : `Log set ${k + 1}`} onClick={() => toggle(k)}><Check size={16} strokeWidth={3.5} /></button>
+          ];
+        })}
       </div>
     </div>
   );
@@ -268,7 +332,7 @@ function HistoryCard({ hist, today }) {
       </>
     );
   }
-  const logRows = [...hist].reverse().slice(0, 30).flatMap(h => h.sets.map((x, k) => ({ key: h.date + k, date: k === 0 ? fmtMD(h.date) : '', set: x.set, kg: x.w || '–', reps: x.r || '–' })));
+  const logRows = [...hist].reverse().slice(0, 30).flatMap(h => h.sets.map((x, k) => ({ key: h.date + k, date: k === 0 ? fmtMD(h.date) : '', set: x.set, kg: x.w || '–', reps: x.r || [x.t, x.t2].filter(Boolean).join(' · ') || (x.m ? x.m + ' min' : '–') })));
 
   return (
     <Card className="compact">
@@ -447,7 +511,7 @@ function DayEditor({ planId, di }) {
   const addEx = name => {
     if (has(name)) { setErr(`“${name}” is already in this day.`); return false; }
     setErr('');
-    patchDay({ ex: day.ex.concat([{ name, sets: '3', reps: '12', kg: '' }]) });
+    patchDay({ ex: day.ex.concat([{ name, sets: '3' }]) });
     if (!MUSCLE[name]) resolveMuscles([name]);
     setFlash(name);
     if (navigator.vibrate) navigator.vibrate(10);
@@ -495,14 +559,7 @@ function DayEditor({ planId, di }) {
                 </div>
                 <button className="xbtn" onClick={() => patchDay({ ex: day.ex.filter((_, j) => j !== ei) })} aria-label="Remove"><X size={14} /></button>
               </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                {[['sets', 'numeric'], ['reps', 'text'], ['kg', 'decimal']].map(([k, mode]) => (
-                  <div key={k} style={{ flex: 1, minWidth: 0 }}>
-                    <input className="input sm" inputMode={mode} placeholder={k} value={e[k]} onChange={ev => patchEx(ei, { [k]: ev.target.value.replace(',', '.') })} />
-                    <div style={{ textAlign: 'center', fontSize: 9, fontWeight: 700, letterSpacing: '.1em', color: '#6d6d66', marginTop: 4 }}>{k.toUpperCase()}</div>
-                  </div>
-                ))}
-              </div>
+              <ExOptions name={e.name} sets={e.sets} onSets={v => patchEx(ei, { sets: String(v) })} />
             </div>
           ))}
           {!day.ex.length && <div className="empty">No exercises yet — tap “+ Add exercise”.</div>}
@@ -540,6 +597,53 @@ function DayEditor({ planId, di }) {
         <button className="linkbtn" style={{ alignSelf: 'center', color: '#e8705f', fontSize: 13, padding: '18px 12px 6px' }} onClick={() => {
           if (confirm(`Remove "${day.label}" from this plan?`)) { s.removeDay(plan.id, di); history.back(); }
         }}>Remove this {unit} from the plan</button>
+      )}
+    </div>
+  );
+}
+
+/** Day editor, under each exercise: how many sets, and how it's logged. */
+function ExOptions({ name, sets, onSets }) {
+  const s = useData();
+  const ty = typeOf(s, name);
+  const [open, setOpen] = useState(false);
+  const n = parseInt(sets, 10) || 3;
+  const wrap = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = ev => { if (wrap.current && !wrap.current.contains(ev.target)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  return (
+    <div ref={wrap} className="exopts">
+      <div className="exopt-row">
+        <div className="stepper" aria-label="Sets">
+          <button onClick={() => onSets(Math.max(1, n - 1))} aria-label="Fewer sets" disabled={n <= 1}>−</button>
+          <span><b>{n}</b> {n === 1 ? 'set' : 'sets'}</span>
+          <button onClick={() => onSets(Math.min(12, n + 1))} aria-label="More sets" disabled={n >= 12}>+</button>
+        </div>
+        <button className={'logas' + (ty.type === 'kgreps' ? ' main' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="Log as">
+          {TYPE_NAME[ty.type]}{ty.side && ty.type !== 'cardio' ? ' · SIDE' : ''}<span className="car">▾</span>
+        </button>
+      </div>
+      {open && (
+        <div className="logas-menu" role="menu">
+          {EX_TYPES.map(([k, label, ex], idx) => [
+            <button key={k} role="menuitemradio" aria-checked={ty.type === k} className={'logas-item' + (idx === 0 ? ' first' : '')}
+              onClick={() => { s.setExType(name, { type: k }); setOpen(false); }}>
+              <span className="c">{ty.type === k ? '✓' : ''}</span><span className="t">{label}</span><span className="e">{ex}</span>
+            </button>,
+            idx === 0 && <div key="sep" className="logas-sep" />
+          ])}
+          {ty.type !== 'cardio' && <>
+            <div className="logas-sep" />
+            <button className="logas-side" onClick={() => s.setExType(name, { side: !ty.side })}>
+              <span><b>Per side</b><small>Left and right, counted as 1 set</small></span>
+              <span className={'toggle' + (ty.side ? ' on' : '')}><div /></span>
+            </button>
+          </>}
+        </div>
       )}
     </div>
   );

@@ -50,7 +50,7 @@ export default function Schedule({ today }) {
         : { badge: 'NOT LOGGED', tone: 'grey', title: 'No workout', sub: 'You didn’t log a workout or mark a rest on this day.' };
     } else if (sel <= horizon) {
       const info = dayInfo(s, sel, today);
-      if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}${e.kg ? ' · ' + e.kg + ' kg' : ''}` })) };
+      if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} sets` })) };
       else if (info.kind === 'rest') card = { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: 'No workout scheduled.' };
     }
   }
@@ -69,7 +69,7 @@ export default function Schedule({ today }) {
 
   const yearCount = Object.keys(s.logs).filter(k => k.startsWith(String(y)) && workedOn(s, k)).length;
   const goToday = () => { setYm({ y: t.getFullYear(), m: t.getMonth() }); useUI.setState({ calSel: today }); setOpen(false); };
-  const shown = card || (next && { badge: next.k === today ? 'TODAY' : next.k === addDays(today, 1) ? 'TOMORROW' : 'UP NEXT', tone: 'grey', dateKey: next.k, title: next.info.day.label, rows: next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} × ${e.reps}` })) });
+  const shown = card || (next && { badge: next.k === today ? 'TODAY' : next.k === addDays(today, 1) ? 'TOMORROW' : 'UP NEXT', tone: 'grey', dateKey: next.k, title: next.info.day.label, rows: next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} sets` })) });
   const shownKey = card ? sel : next?.k;
   const muscles = shown?.rows ? [...new Set(shown.rows.map(r => r.muscle).filter(Boolean))].slice(0, 3).join(' · ') : '';
 

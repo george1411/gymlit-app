@@ -40,6 +40,7 @@ export const initialData = () => {
     muscleGoals: {},    // per muscle group, e.g. { Biceps: 12 }; missing → muscleGoal
     restTarget: 90,
     customMuscles: {},  // { exerciseName: muscle } from AI or set by hand
+    exTypes: {},        // { exerciseName: { type, side } } set by hand; missing → guessed from the name
     lastBackup: null,
     backupSnooze: null,
     waterGoal: 8,
@@ -181,6 +182,7 @@ export const useData = create(persist((setS, getS) => ({
   })),
   deleteTemplate: id => setS(s => ({ savedWorkouts: s.savedWorkouts.filter(w => w.id !== id) })),
   setMuscle: (name, muscle) => setS(s => ({ customMuscles: { ...s.customMuscles, [name]: muscle } })),
+  setExType: (name, patch) => setS(s => ({ exTypes: { ...(s.exTypes || {}), [name]: { ...(s.exTypes?.[name] || {}), ...patch } } })),
   saveWorkout: (name, ex) => setS(s => ({ savedWorkouts: s.savedWorkouts.concat([{ id: uid(), name, ex: ex.map(e => ({ ...e })) }]) })),
 
   // ---------- nutrition ----------

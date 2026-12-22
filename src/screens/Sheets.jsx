@@ -502,7 +502,7 @@ function WorkoutPreviewSheet({ today }) {
               <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{e.name}</div>
               <div className="small" style={{ marginTop: 2 }}>{muscleOf(s, e.name) || ''}</div>
             </div>
-            <span className="cond" style={{ fontSize: 17, color: '#c9c9c0' }}>{e.sets} × {e.reps}</span>
+            <span className="cond" style={{ fontSize: 17, color: '#c9c9c0' }}>{e.sets} sets</span>
           </div>
         ))}
         {!info.day.ex.length && <div className="empty">No exercises on this day yet.</div>}
@@ -521,22 +521,18 @@ function FreeAddSheet({ today }) {
   const ex = s.freeDays?.[today]?.ex || [];
   const [q, setQ] = useState('');
   const [sets, setSets] = useState('3');
-  const [reps, setReps] = useState('10');
   const [flash, setFlash] = useState('');
-  const loggedFor = name => (s.logs[today]?.sets?.[name] || []).some(x => String(x.w ?? '').trim() || String(x.r ?? '').trim());
+  const loggedFor = name => (s.logs[today]?.sets?.[name] || []).some(x => x.done || ['w', 'r', 't', 't2', 'm'].some(k => String(x[k] ?? '').trim()));
   const add = name => {
     const n = name.trim(); if (!n) return;
     if (ex.some(e => e.name.toLowerCase() === n.toLowerCase())) { setFlash(`${n} is already in`); return; }
-    s.addFreeEx(today, { name: n, sets: sets || '3', reps: reps || '10', kg: '' });
+    s.addFreeEx(today, { name: n, sets: sets || '3' });
     setFlash(`✓ Added ${n}`); setQ('');
   };
   const list = LIB.filter(([n, m]) => !q.trim() || (n + ' ' + m).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <Sheet title="Add exercise">
-      <div className="flex" style={{ gap: 8 }}>
-        <label style={{ flex: 1 }}><span className="fieldlabel">SETS</span><input className="field" inputMode="numeric" value={sets} onChange={e => setSets(e.target.value.replace(/\D/g, ''))} /></label>
-        <label style={{ flex: 1 }}><span className="fieldlabel">REPS</span><input className="field" value={reps} onChange={e => setReps(e.target.value)} /></label>
-      </div>
+      <label><span className="fieldlabel">SETS</span><input className="field" inputMode="numeric" value={sets} onChange={e => setSets(e.target.value.replace(/\D/g, ''))} /></label>
       <input className="field" placeholder="Search, or type a new exercise" value={q} onChange={e => { setQ(e.target.value); setFlash(''); }} onKeyDown={e => { if (e.key === 'Enter') add(q); }} />
       <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? '#d4ff3a' : '#9a9a92' }}>{flash || 'Tap an exercise to add it.'}</div>
       {ex.length > 0 && (
@@ -544,7 +540,7 @@ function FreeAddSheet({ today }) {
           {ex.map(e => (
             <div key={e.name} className="flex" style={{ gap: 10, padding: '10px 0', borderBottom: '1px solid #222220' }}>
               <div className="grow ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{e.name}</div>
-              <span className="small">{e.sets} × {e.reps}</span>
+              <span className="small">{e.sets} sets</span>
               {!loggedFor(e.name) && <button className="xbtn" aria-label={`Remove ${e.name}`} onClick={() => s.removeFreeEx(today, e.name)}><X size={14} /></button>}
             </div>
           ))}

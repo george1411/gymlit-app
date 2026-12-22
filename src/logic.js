@@ -70,7 +70,7 @@ export function dayInfo(s, key, today) {
 
 /** Anything typed into a set today? Then today's workout is locked in. */
 export const startedToday = (s, today) =>
-  Object.values(s.logs[today]?.sets || {}).some(a => a.some(x => String(x.w ?? '').trim() || String(x.r ?? '').trim()));
+  Object.values(s.logs[today]?.sets || {}).some(a => a.some(x => x.done || ['w', 'r', 't', 't2', 'm'].some(k => String(x[k] ?? '').trim())));
 
 /**
  * "Do a later workout today": jump ahead to it, and the plan carries on from there.
@@ -191,8 +191,8 @@ export function todayRows(s, today, info) {
   const rows = [...info.day.ex, ...extras].map((e, i) => {
     const sets = log?.sets[e.name] || [];
     const need = e.extra ? sets.length : (parseInt(e.sets, 10) || 3);
-    // a set counts only when both KG and REPS are filled in
-    const nDone = sets.filter(x => String(x.w ?? '').trim() !== '' && String(x.r ?? '').trim() !== '').length;
+    // a set counts once it's ticked (✓)
+    const nDone = sets.filter(x => x.done).length;
     return { e, i, need, nDone, done: need > 0 && nDone >= need, sets };
   });
   const current = rows.find(r => !r.done) || null;
