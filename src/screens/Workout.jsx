@@ -144,12 +144,7 @@ function Today({ today }) {
         </div>
       </>}
 
-      {!anyLogged && !info.free && (
-        <button className="btn2 outline" style={{ flex: 'none', padding: '12px 16px' }} onClick={() => s.toggleRestToday(today)}>
-          <div>{isCalendarPlan(info.plan) ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#969799', marginTop: 3 }}>{info.plan.type === 'month' ? 'Month plans keep fixed dates, so it won’t be repeated' : info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
-        </button>
-      )}
+      {!anyLogged && !info.free && <RestLink s={s} today={today} info={info} />}
       <div style={{ height: 64 }} aria-hidden="true" />{/* room for the floating rest timer */}
     </div>
   );
@@ -170,6 +165,28 @@ function LeaveFree({ s, today, info }) {
       <div className="btnrow" style={{ marginTop: 12 }}>
         <button className="btn2 outline" onClick={() => setSure(false)}>Keep going</button>
         <button className="btn2 solid" style={{ background: '#f2f3f5' }} onClick={go}>Leave</button>
+      </div>
+    </Card>
+  );
+}
+
+/** A quiet "Not training today? Rest instead" line; tapping asks first. */
+function RestLink({ s, today, info }) {
+  const [sure, setSure] = useState(false);
+  const name = dayTitle(info.day.label);
+  const what = info.plan.type === 'month' ? `${name} is skipped; month plans keep fixed dates.`
+    : info.plan.type === 'weekly' ? `${name} is skipped; weekly plans keep fixed days.`
+    : `${name} moves to tomorrow and the rest of your plan shifts by one day.`;
+  if (!sure) return (
+    <button className="restlink" onClick={() => setSure(true)}><Moon size={15} />Not training today? Rest instead</button>
+  );
+  return (
+    <Card className="compact">
+      <div style={{ fontSize: 14, fontWeight: 700 }}>Rest today?</div>
+      <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>{what}</div>
+      <div className="btnrow" style={{ marginTop: 12 }}>
+        <button className="btn2 outline" onClick={() => setSure(false)}>Cancel</button>
+        <button className="btn2 solid" style={{ background: '#f2f3f5' }} onClick={() => { s.toggleRestToday(today); setSure(false); }}>Rest today</button>
       </div>
     </Card>
   );
