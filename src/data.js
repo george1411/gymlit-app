@@ -70,20 +70,26 @@ export const seedPlans = () => [
       { label: 'Sunday', rest: true, ex: [] }
     ]
   },
-  {
-    id: 'shred', name: '30-Day Shred', type: 'fixed',
-    days: Array.from({ length: 30 }, (_, i) => ({ label: 'Day ' + (i + 1), rest: (i + 1) % 4 === 0, ex: [] }))
-  }
+  (() => {
+    const d = new Date(), ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    return { id: 'shred', name: 'My Month', type: 'month', months: { [ym]: Array.from({ length: n }, (_, i) => ({ label: 'Day ' + (i + 1), rest: (i + 1) % 4 === 0, ex: [] })) } };
+  })()
 ];
 
-export const TYPE_LABEL = { weekly: 'WEEKLY', fixed: 'PROGRAM', split: 'CYCLE' };
-export const TYPE_NAME = { weekly: 'Same days every week', fixed: 'Program', split: 'Cycle' };
+export const TYPE_LABEL = { weekly: 'WEEKLY', fixed: 'PROGRAM', split: 'CYCLE', month: 'MONTH' };
+export const TYPE_NAME = { weekly: 'Same days every week', fixed: 'Program', split: 'Cycle', month: 'Month' };
 export const TYPE_HELP = {
   weekly: 'Each weekday has its own workout, and it repeats every week. Resting today just skips today.',
   fixed: 'Goes day by day from Day 1 to the last day, starting the day you begin. Resting today pauses it — tomorrow picks up where you left off.',
+  month: 'Every day of a calendar month, with its date. A missed day stays missed; nothing moves.',
   split: 'Workouts go in order (e.g. Push → Pull → Legs). The next one only comes up after you log a workout, so skipped days never mess up the order.'
 };
-export const planMeta = p => p.type === 'weekly'
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const monthName = ym => MONTHS[parseInt(ym.slice(5, 7), 10) - 1] + ' ' + ym.slice(0, 4);
+export const planMeta = p => p.type === 'month'
+  ? (() => { const ks = Object.keys(p.months || {}).sort(); const k = ks[ks.length - 1]; return k ? monthName(k) + ' · ' + p.months[k].filter(d => !d.rest && d.ex.length).length + ' workouts' : 'Month plan'; })()
+  : p.type === 'weekly'
   ? 'Same days every week · ' + p.days.filter(d => !d.rest).length + ' training'
   : p.type === 'fixed' ? p.days.length + '-day program'
   : p.days.length + '-workout cycle';

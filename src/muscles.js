@@ -58,7 +58,7 @@ export async function resolveMuscles(names) {
 
 export function allExerciseNames(s) {
   const out = [];
-  s.plans.forEach(p => p.days.forEach(d => d.ex.forEach(e => out.push(e.name))));
+  s.plans.forEach(p => (p.type === 'month' ? Object.values(p.months || {}).flat() : p.days).forEach(d => d.ex.forEach(e => out.push(e.name))));
   Object.values(s.logs).forEach(l => Object.keys(l.sets).forEach(n => out.push(n)));
   s.savedWorkouts.forEach(w => w.ex.forEach(e => out.push(e.name)));
   return out;

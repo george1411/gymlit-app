@@ -3,7 +3,7 @@
 // so the AI's numbers match what Home shows.
 import { muscleOf, GROUP, PART, weeklyGroups } from './muscles';
 import { addDays, fromKey, weekStart, DOW_LONG } from './dates';
-import { activePlan, sumMeals, dayInfo } from './logic';
+import { activePlan, sumMeals, dayInfo, planDays, ymOf } from './logic';
 import { typeOf, fmtSet, TYPE_NAME } from './exTypes';
 
 const dow = k => DOW_LONG[fromKey(k).getDay()].slice(0, 3);
@@ -22,8 +22,8 @@ export function buildAskContext(s, today) {
 
   const p = activePlan(s);
   if (p) {
-    L.push(`\nACTIVE PLAN "${p.name}" (${p.type}):`);
-    p.days.forEach((d, i) => L.push(`  ${i + 1}. ${d.label}: ${d.ex.map(e => `${e.name} ${e.sets} sets`).join(', ') || 'no exercises'}`));
+    L.push(`\nACTIVE PLAN "${p.name}" (${p.type}${p.type === 'month' ? ', this month; day n = date n' : ''}):`);
+    (planDays(p, ymOf(today)) || []).forEach((d, i) => L.push(`  ${i + 1}. ${d.label}: ${d.ex.map(e => `${e.name} ${e.sets} sets`).join(', ') || 'no exercises'}`));
   }
 
   // weekly sets per group and per muscle, same numbers as the Home widget (sets/goal; goal 0 = not tracked)

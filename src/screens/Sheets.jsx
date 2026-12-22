@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import { ArrowUp, Info, Download, Upload, X, Eye, EyeOff, Minus, Plus, SkipForward } from 'lucide-react';
 import { useData, useUI, downloadBackup, undoSkipPatch } from '../store';
 import { Sheet, Pills, Seg } from '../ui';
-import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText } from '../logic';
+import { calcGoals, fmt, dayInfo, startedToday, planSkip, skipText, ymOf, addMonths } from '../logic';
 import { muscleOf, muscleList, goalFor, GROUPS, PARTS } from '../muscles';
-import { LIB } from '../data';
+import { LIB, monthName } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
 import { ExOptions } from './Workout';
@@ -196,17 +196,17 @@ function NewPlanSheet() {
   const s = useData();
   const [name, setName] = useState('');
   const [type, setType] = useState('split');
-  const [len, setLen] = useState('30');
+  const thisYm = ymOf(todayKey());
+  const [ym, setYm] = useState(thisYm);
   const types = [
     ['split', 'Cycle', 'Workouts in order, e.g. Push → Pull → Legs. The next one comes up whenever you train — great if your gym days vary.'],
     ['weekly', 'Same days every week', 'Monday is always Monday — e.g. Mon Upper, Tue Lower. Best for a fixed weekly routine.'],
-    ['fixed', 'Program', 'A set number of days (Day 1, Day 2…) from start to finish, like a 30-day challenge.']
+    ['month', 'Month', 'Every day of a month with its date (Day 1 = the 1st). Fill the days you train; copy it to next month when it ends.']
   ];
-  const n = Math.max(1, Math.min(120, parseInt(len, 10) || 0));
   const create = () => {
     if (!name.trim()) return;
-    const id = s.addPlan(name.trim(), type, n);
-    useUI.setState({ sheet: null, openPlan: id, openDay: null });
+    const id = s.addPlan(name.trim(), type, ym);
+    useUI.setState({ sheet: null, openPlan: id, openDay: null, openMonth: type === 'month' ? ym : null });
   };
   return (
     <Sheet title="New plan">
@@ -222,10 +222,11 @@ function NewPlanSheet() {
           <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{desc}</div>
         </button>
       ))}
-      {type === 'fixed' && (
-        <div className="flex" style={{ gap: 12 }}>
-          <span className="small grow">How many days?</span>
-          <input className="field" inputMode="numeric" value={len} onChange={e => setLen(e.target.value.replace(/\D/g, ''))} style={{ width: 90, textAlign: 'center' }} />
+      {type === 'month' && (
+        <div className="flex" style={{ gap: 8 }}>
+          {[thisYm, addMonths(thisYm, 1)].map(m => (
+            <button key={m} className={'pill-opt' + (ym === m ? ' on' : '')} style={{ flex: 1, padding: '10px 0', borderRadius: 10, textAlign: 'center' }} onClick={() => setYm(m)}>{monthName(m)}</button>
+          ))}
         </div>
       )}
       <button className="btn" disabled={!name.trim()} onClick={create}>Create plan</button>
@@ -236,7 +237,7 @@ function NewPlanSheet() {
 function CopySheet() {
   const s = useData();
   const { openPlan, openDay } = useUI.getState();
-  const days = s.plans.flatMap(p => p.days.map((d, di) => ({ p, d, di })))
+  const days = s.plans.flatMap(p => (p.days || []).map((d, di) => ({ p, d, di })))
     .filter(x => x.d.ex.length && !(x.p.id === openPlan && x.di === openDay));
   const copy = ex => { s.patchDay(openPlan, openDay, { ex: ex.map(e => ({ ...e })), rest: false }); close(); };
   const Row = ({ title, sub, onClick, onDelete }) => (
@@ -269,7 +270,7 @@ function SaveSheet() {
   const s = useData();
   const { openPlan, openDay, sheetData } = useUI.getState();
   // a plan day, or a free workout handed over in sheetData
-  const day = sheetData?.ex ? { label: sheetData.label, ex: sheetData.ex } : s.plans.find(p => p.id === openPlan)?.days[openDay];
+  const day = sheetData?.ex ? { label: sheetData.label, ex: sheetData.ex } : s.plans.find(p => p.id === openPlan)?.days?.[openDay];
   const [name, setName] = useState(day?.label || '');
   if (!day) return null;
   const save = () => { if (!name.trim()) return; s.saveWorkout(name.trim(), day.ex); close(); };
@@ -463,7 +464,7 @@ function MuscleGoalSheet() {
 function DayOptionsSheet() {
   const s = useData();
   const { openPlan, openDay } = useUI.getState();
-  const day = s.plans.find(p => p.id === openPlan)?.days[openDay];
+  const day = s.plans.find(p => p.id === openPlan)?.days?.[openDay];
   if (!day) return null;
   // swap to the chosen sheet in place, so closing it returns straight to the day
   const go = sheet => useUI.setState({ sheet });

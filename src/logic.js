@@ -2,6 +2,16 @@ import { addDays, diffDays, weekdayMon0 } from './dates';
 
 export const activePlan = s => s.plans.find(p => p.id === s.activePlanId) || null;
 
+// ---------- month plans: one day per calendar date (Day 1 = the 1st) ----------
+export const ymOf = key => key.slice(0, 7);
+export const daysInMonth = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+export const emptyMonth = ym => Array.from({ length: daysInMonth(ym) }, (_, i) => ({ label: 'Day ' + (i + 1), rest: false, ex: [] }));
+export const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+/** Plans where each day is a fixed date: a skip only changes today, nothing shifts. */
+export const isCalendarPlan = p => p?.type === 'weekly' || p?.type === 'month';
+/** A plan's days; for a month plan, the days of month `ym` (null if that month isn't planned). */
+export const planDays = (plan, ym) => (plan.type === 'month' ? plan.months?.[ym] || null : plan.days);
+
 export const workedOn = (s, k) => {
   const l = s.logs[k];
   if (!l) return false;
@@ -31,6 +41,7 @@ export function splitIdxUntil(s, plan, key) {
 function naturalIndex(s, plan, key, today) {
   const start = s.activeStart || today;
   if (plan.type === 'weekly') return weekdayMon0(key);
+  if (plan.type === 'month') return parseInt(key.slice(8, 10), 10) - 1;
   if (plan.type === 'fixed') {
     // rest-marked days pause the program
     const paused = new Set([...Object.keys(s.restMarks), ...Object.keys(s.freeDays || {})].filter(k => k >= start && k < key)).size;
@@ -48,23 +59,26 @@ function naturalIndex(s, plan, key, today) {
 /** What the active plan says for a date. kind: none | finished | rest | train */
 export function dayInfo(s, key, today) {
   const plan = activePlan(s);
-  if (!plan || !plan.days.length) return { kind: 'none' };
+  if (!plan) return { kind: 'none' };
+  const days = planDays(plan, ymOf(key));
+  if (plan.type !== 'month' && !days.length) return { kind: 'none' };
   const start = s.activeStart || today;
-  if (key < start) return { kind: 'none', plan };
+  if (key < start && plan.type !== 'month') return { kind: 'none', plan };
   // a free workout: an extra day built from scratch; the plan waits until tomorrow
   const free = s.freeDays?.[key];
   if (free) return { kind: 'train', free: true, plan, index: -1, day: { label: 'Free workout', rest: false, ex: free.ex }, dayNo: diffDays(start, key) + 1 };
+  if (!days) return { kind: 'none', plan, noMonth: ymOf(key) };
   const nat = naturalIndex(s, plan, key, today);
   if (nat < 0) return { kind: 'finished', plan };
   // weekly plans: a skip only changes today
   const sw = s.swap && s.swap.plan === plan.id && s.swap.date === key ? s.swap : null;
   const index = sw && sw.index != null ? sw.index : nat;
-  const day = plan.days[index];
+  const day = days[index];
   const restMarked = !!s.restMarks[key];
   return {
     kind: restMarked || day.rest ? 'rest' : 'train',
-    restMarked, day, index, plan, skipped: !!sw,
-    dayNo: diffDays(start, key) + 1
+    restMarked, day, index, plan, skipped: !!sw, nDays: days.length,
+    dayNo: plan.type === 'month' ? index + 1 : diffDays(start, key) + 1
   };
 }
 
@@ -82,10 +96,11 @@ export const startedToday = (s, today) =>
 export function planSkip(s, today, target) {
   const plan = activePlan(s);
   if (!plan || target <= today) return null;
+  if (plan.type === 'month' && ymOf(target) !== ymOf(today)) return null;
   const from = naturalIndex(s, plan, today, today), to = naturalIndex(s, plan, target, today);
   if (from < 0 || to < 0 || from === to) return null;
+  if (isCalendarPlan(plan)) return { plan, from, to, skipped: [], next: null };
   const n = plan.days.length;
-  if (plan.type === 'weekly') return { plan, from, to, skipped: [], next: null };
   const steps = plan.type === 'split' ? (to - from + n) % n : to - from;
   const skipped = [];
   for (let k = 0; k < steps; k++) { const d = plan.days[(from + k) % n]; if (!d.rest) skipped.push(d.label); }
@@ -97,6 +112,7 @@ export function planSkip(s, today, target) {
 export function skipText(sk, todayLabel) {
   if (!sk) return '';
   if (sk.plan.type === 'weekly') return `Just for today — ${todayLabel} is skipped and the rest of the week stays the same.`;
+  if (sk.plan.type === 'month') return `Just for today — ${todayLabel} is skipped and the rest of the month stays the same.`;
   const list = sk.skipped.length <= 2 ? sk.skipped.join(' & ') : `${sk.skipped.length} workouts`;
   return `Skips ${list || 'nothing'}.` + (sk.next ? ` Then the plan continues: ${sk.next} next.` : '');
 }
@@ -105,8 +121,9 @@ export function skipText(sk, todayLabel) {
 export function badgeText(info) {
   if (!info?.day) return '';
   if (info.free) return 'Extra day';
-  const n = info.plan.days.length;
   if (info.plan.type === 'weekly') return info.day.label;
+  if (info.plan.type === 'month') return `Day ${info.index + 1} of ${info.nDays}`;
+  const n = info.plan.days.length;
   if (info.plan.type === 'fixed') return `Day ${info.index + 1} of ${n}`;
   return `${info.day.label} · ${info.index + 1} of ${n}`;
 }

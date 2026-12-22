@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { get, set, del } from 'idb-keyval';
 import { todayKey, addDays } from './dates';
-import { activePlan, splitIdxUntil, startedToday, planSkip } from './logic';
+import { activePlan, splitIdxUntil, startedToday, planSkip, isCalendarPlan, ymOf, emptyMonth } from './logic';
 
 // IndexedDB storage — survives app restarts, much roomier than localStorage.
 const idbStorage = {
@@ -10,6 +10,18 @@ const idbStorage = {
   setItem: (name, value) => set(name, value),
   removeItem: name => del(name)
 };
+
+/** Old "Program" plans (Day 1…N from a start date) become month plans for the current month. */
+export function programsToMonths(state) {
+  if (!state || !Array.isArray(state.plans)) return state;
+  const ym = ymOf(todayKey());
+  const plans = state.plans.map(p => {
+    if (p.type !== 'fixed') return p;
+    const days = emptyMonth(ym).map((d, i) => (p.days[i] ? { ...p.days[i], label: d.label } : d));
+    return { id: p.id, name: p.name.replace(/\b\d+-Day\b/i, 'Monthly').replace(/^30-Day /i, ''), type: 'month', months: { [ym]: days } };
+  });
+  return { ...state, plans };
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
@@ -114,7 +126,7 @@ export const useData = create(persist((setS, getS) => ({
     const sk = planSkip(base, today, target);
     if (!sk) return {};
     const swap = { plan: sk.plan.id, date: today };
-    if (sk.plan.type === 'weekly') return { ...undo, swap: { ...swap, index: sk.to } };
+    if (isCalendarPlan(sk.plan)) return { ...undo, swap: { ...swap, index: sk.to } };
     if (sk.plan.type === 'fixed') return { ...undo, swap: { ...swap, prevStart: base.activeStart }, activeStart: addDays(base.activeStart || today, -sk.steps) };
     return { ...undo, swap: { ...swap, prevAnchor: base.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
   }),
@@ -147,10 +159,14 @@ export const useData = create(persist((setS, getS) => ({
     const today = todayKey();
     return { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today }, swap: null };
   }),
-  addPlan: (name, type, len = 30) => {
+  addPlan: (name, type, ym) => {
+    if (type === 'month') {
+      const id = uid(); const m = ym || ymOf(todayKey());
+      setS(s => ({ plans: s.plans.concat([{ id, name, type: 'month', months: { [m]: emptyMonth(m) } }]) }));
+      return id;
+    }
     const days = type === 'weekly'
       ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(l => ({ label: l, rest: false, ex: [] }))
-      : type === 'fixed' ? Array.from({ length: len }, (_, i) => ({ label: 'Day ' + (i + 1), rest: false, ex: [] }))
       : ['Workout A', 'Workout B', 'Workout C'].map(l => ({ label: l, rest: false, ex: [] }));
     const id = uid();
     setS(s => ({ plans: s.plans.concat([{ id, name, type, days }]) }));
@@ -161,12 +177,29 @@ export const useData = create(persist((setS, getS) => ({
     plans: s.plans.filter(p => p.id !== id),
     activePlanId: s.activePlanId === id ? null : s.activePlanId
   })),
-  patchDay: (id, di, patch) => setS(s => ({
+  patchDay: (id, di, patch, ym) => setS(s => ({
     plans: s.plans.map(p => {
       if (p.id !== id) return p;
+      if (p.type === 'month') {
+        const days = (p.months?.[ym] || emptyMonth(ym)).slice();
+        days[di] = { ...days[di], ...patch };
+        return { ...p, months: { ...p.months, [ym]: days } };
+      }
       const days = p.days.slice();
       days[di] = { ...days[di], ...patch };
       return { ...p, days };
+    })
+  })),
+  // month plans: fill month `to` (empty, or a copy of month `from`, day by day)
+  setMonth: (id, to, from) => setS(s => ({
+    plans: s.plans.map(p => {
+      if (p.id !== id || p.type !== 'month') return p;
+      const src = from ? p.months?.[from] : null;
+      const days = emptyMonth(to).map((d, i) => {
+        const x = src && (src[i] || src[src.length - 1]);
+        return x ? { label: d.label, rest: x.rest, ex: x.ex.map(e => ({ ...e })) } : d;
+      });
+      return { ...p, months: { ...p.months, [to]: days } };
     })
   })),
   addDay: id => setS(s => ({
@@ -211,14 +244,19 @@ export const useData = create(persist((setS, getS) => ({
   importData: obj => {
     if (!obj || typeof obj !== 'object' || !Array.isArray(obj.plans)) throw new Error('Not a GymLit backup');
     const base = initialData();
-    setS({ ...Object.fromEntries(DATA_KEYS.map(k => [k, obj[k] ?? base[k]])), onboarded: true });
+    setS(programsToMonths({ ...Object.fromEntries(DATA_KEYS.map(k => [k, obj[k] ?? base[k]])), onboarded: true }));
   },
   resetAll: () => setS(initialData())
 }), {
   name: 'gymlit',
-  version: 2,
-  // installs from before the first-run setup existed are already set up
-  migrate: (p, v) => (v < 2 ? { ...p, onboarded: true } : p),
+  version: 3,
+  // v2: installs from before the first-run setup existed are already set up
+  // v3: "Program" plans became month plans
+  migrate: (p, v) => {
+    let s = v < 2 ? { ...p, onboarded: true } : p;
+    if (v < 3) s = programsToMonths(s);
+    return s;
+  },
   storage: createJSONStorage(() => idbStorage),
   partialize: s => Object.fromEntries(DATA_KEYS.map(k => [k, s[k]]))
 }));
@@ -245,6 +283,7 @@ export const useUI = create((setS, getS) => ({
   exFrom: null,        // 'workout' | 'progress'
   openPlan: null,      // plan id
   openDay: null,       // day index
+  openMonth: null,     // month plans: the month being viewed ('YYYY-MM'); null = this month
   strengthOpen: false,
   sheetData: null,
   sheet: null,         // 'food' | 'weight' | 'plan' | 'copy' | 'save' | 'goals' | 'steps' | 'settings'

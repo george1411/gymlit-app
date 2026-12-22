@@ -315,3 +315,9 @@ input.muscle-edit { color: #f4f4f0; }
 .logas-side { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px; text-align: left; }
 .logas-side b { display: block; font-size: 14px; }
 .logas-side small { display: block; font-size: 11.5px; color: #9a9a92; margin-top: 1px; }
+
+/* Month plans */
+.monthbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.monthbar button { width: 36px; height: 36px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); color: #c9c9c0; font-size: 18px; }
+.monthbar span { font-family: var(--cond); font-weight: 800; font-size: 17px; letter-spacing: .06em; }
+.todaytag { font-family: var(--cond); font-weight: 800; font-size: 10px; letter-spacing: .1em; color: #0b0b0b; background: #d4ff3a; border-radius: 5px; padding: 2px 5px; margin-left: 7px; vertical-align: 1px; }

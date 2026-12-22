@@ -89,7 +89,7 @@ export function exercisePicks(s, query, LIB, muscleOf, n = 5, exclude = []) {
   const byDate = Object.keys(s.logs).sort().reverse();
   const recent = [];
   for (const d of byDate) for (const [name, sets] of Object.entries(s.logs[d].sets)) if (sets.some(x => x.done)) recent.push(name);
-  const planNames = (s.plans || []).flatMap(p => p.days.flatMap(d => (d.ex || []).map(e => e.name)));
+  const planNames = (s.plans || []).flatMap(p => (p.type === 'month' ? Object.values(p.months || {}).flat() : p.days || []).flatMap(d => (d.ex || []).map(e => e.name)));
   const all = [...recent, ...planNames, ...LIB.map(([x]) => x), ...Object.keys(s.customMuscles || {})];
   if (!q) { for (const name of all) { push(name); if (out.length >= n) break; } return out; }
   const starts = [], has = [];

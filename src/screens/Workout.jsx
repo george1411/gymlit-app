@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check, Info } from 'lucide-react';
 import { useData, useUI } from '../store';
 import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
-import { fmtLong, fmtMD, addDays, fmtShort } from '../dates';
-import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday } from '../logic';
-import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta } from '../data';
+import { fmtLong, fmtMD, addDays, fmtShort, fromKey, DOW_LONG } from '../dates';
+import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday, isCalendarPlan, planDays, ymOf, addMonths, workedOn } from '../logic';
+import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta, monthName } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
 import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, parseTime, fmtTime, bodyShare, exercisePicks, canonicalName } from '../exTypes';
 
@@ -12,7 +12,7 @@ export default function Workout({ today }) {
   const ui = useUI();
   if (ui.openEx) return <ExerciseDetail name={ui.openEx} from="workout" today={today} />;
   if (ui.workoutView === 'plans') {
-    if (ui.openPlan && ui.openDay != null) return <DayEditor planId={ui.openPlan} di={ui.openDay} />;
+    if (ui.openPlan && ui.openDay != null) return <DayEditor planId={ui.openPlan} di={ui.openDay} ym={ui.openMonth || ymOf(today)} />;
     if (ui.openPlan) return <PlanEditor planId={ui.openPlan} today={today} />;
     return <Plans />;
   }
@@ -39,22 +39,24 @@ function Today({ today }) {
         <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
         {info.kind === 'rest' ? <>
           <div>
-            <div className="between"><span className="eyebrow">{info.restMarked ? (info.plan.type === 'weekly' ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span><PlanLink plan={info.plan} /></div>
+            <div className="between"><span className="eyebrow">{info.restMarked ? (isCalendarPlan(info.plan) ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span><PlanLink plan={info.plan} /></div>
             <h1 className="mega">REST</h1>
             <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6, lineHeight: 1.45 }}>{info.restMarked
-              ? (info.plan.type === 'weekly'
-                ? <>Today's <b style={{ color: '#f4f4f0' }}>{info.day.label}</b> workout is skipped. Weekly plans keep fixed days, so tomorrow is its usual workout.</>
+              ? (isCalendarPlan(info.plan)
+                ? <>Today's <b style={{ color: '#f4f4f0' }}>{info.day.label}</b> workout is skipped. {info.plan.type === 'month' ? 'Month plans keep fixed dates' : 'Weekly plans keep fixed days'}, so tomorrow is its usual workout.</>
                 : <><b style={{ color: '#d4ff3a' }}>{dayTitle(info.day.label)}</b> moves to tomorrow ({fmtShort(addDays(today, 1))}), and the rest of your plan shifts by one day. Nothing is skipped.</>)
               : 'Planned rest day. Enjoy your recovery!'}</div>
           </div>
           {info.restMarked && <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>UNDO — TRAIN {info.day.label.toUpperCase()} TODAY</button>}
         </> : <>
           <div>
-            <div className="eyebrow">{info.kind === 'finished' ? 'Program finished' : 'No plan in use'}</div>
-            <h1 className="mega">NO PLAN</h1>
-            <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>Open a plan and tap “Use this plan”.</div>
+            <div className="eyebrow">{info.noMonth ? info.plan.name : info.kind === 'finished' ? 'Program finished' : 'No plan in use'}</div>
+            <h1 className="mega">{info.noMonth ? 'NEW MONTH' : 'NO PLAN'}</h1>
+            <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet. Copy last month or start it empty.` : 'Open a plan and tap “Use this plan”.'}</div>
           </div>
-          <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => useUI.setState({ workoutView: 'plans' })}>GO TO PLANS</button>
+          {info.noMonth
+            ? <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); useUI.getState().nav({ openPlan: info.plan.id, openDay: null, openMonth: info.noMonth }); }}>PLAN {monthName(info.noMonth).split(' ')[0].toUpperCase()}</button>
+            : <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => useUI.setState({ workoutView: 'plans' })}>GO TO PLANS</button>}
         </>}
       </div>
     );
@@ -137,8 +139,8 @@ function Today({ today }) {
 
       {!anyLogged && !info.free && (
         <button className="btn2 outline" style={{ flex: 'none', padding: '12px 16px' }} onClick={() => s.toggleRestToday(today)}>
-          <div>{info.plan.type === 'weekly' ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#9a9a92', marginTop: 3 }}>{info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
+          <div>{isCalendarPlan(info.plan) ? 'Rest today — skip this workout' : `Rest today — move ${info.day.label} to tomorrow`}</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#9a9a92', marginTop: 3 }}>{info.plan.type === 'month' ? 'Month plans keep fixed dates, so it won’t be repeated' : info.plan.type === 'weekly' ? 'Weekly plans keep fixed days, so it won’t be repeated' : 'The rest of your plan shifts by one day'}</div>
         </button>
       )}
       <div style={{ height: 64 }} aria-hidden="true" />{/* room for the floating rest timer */}
@@ -438,6 +440,7 @@ function PlanEditor({ planId, today }) {
   const { nav } = useUI.getState();
   const plan = s.plans.find(p => p.id === planId);
   if (!plan) return null;
+  if (plan.type === 'month') return <MonthEditor plan={plan} today={today} />;
   const isActive = s.activePlanId === plan.id;
   const info = isActive ? dayInfo(s, today, today) : null;
   const todayIdx = info && (info.kind === 'train' || info.kind === 'rest') ? info.index : -1;
@@ -480,14 +483,12 @@ function PlanEditor({ planId, today }) {
         </button>
       )}
 
-      <button className="btn2 danger" style={{ flex: 'none', marginTop: 8 }} onClick={() => {
-        if (confirm(`Delete "${plan.name}"? Your logged workouts are kept.`)) { s.deletePlan(plan.id); history.back(); }
-      }}>Delete plan</button>
+      <DeletePlan plan={plan} />
     </div>
   );
 }
 
-function DayEditor({ planId, di }) {
+function DayEditor({ planId, di, ym }) {
   const s = useData();
   const ui = useUI();
   const [adding, setAdding] = useState(false);
@@ -495,16 +496,17 @@ function DayEditor({ planId, di }) {
   const [flash, setFlash] = useState(null);
   const [err, setErr] = useState('');
   const plan = s.plans.find(p => p.id === planId);
-  const day = plan?.days[di];
+  const isMonth = plan?.type === 'month';
+  const day = plan ? (planDays(plan, ym) || [])[di] : null;
   const sort = useDragSort(day?.ex.length || 0, (from, to) => {
     const ex = day.ex.slice();
     const [moved] = ex.splice(from, 1);
     ex.splice(to, 0, moved);
-    s.patchDay(plan.id, di, { ex });
+    s.patchDay(plan.id, di, { ex }, ym);
   });
   useEffect(() => { if (!flash) return; const id = setTimeout(() => setFlash(null), 1600); return () => clearTimeout(id); }, [flash]);
   if (!day) return null;
-  const patchDay = p => s.patchDay(plan.id, di, p);
+  const patchDay = p => s.patchDay(plan.id, di, p, ym);
   const patchEx = (ei, p) => { const ex = day.ex.slice(); ex[ei] = { ...ex[ei], ...p }; patchDay({ ex }); };
   const has = name => day.ex.some(e => e.name.trim().toLowerCase() === name.trim().toLowerCase());
   const addEx = name => {
@@ -519,7 +521,8 @@ function DayEditor({ planId, di }) {
   const addCustom = () => { if (custom.trim() && addEx(canonicalName(s, custom, LIB))) setCustom(''); };
   const picks = exercisePicks(s, custom, LIB, muscleOf, 5, day.ex.map(e => e.name));
   const exact = custom.trim() && picks.some(([n]) => n.toLowerCase() === custom.trim().toLowerCase());
-  const editableLabel = plan.type !== 'weekly';
+  const editableLabel = plan.type !== 'weekly' && !isMonth;
+  const dateKey = isMonth ? ym + '-' + String(di + 1).padStart(2, '0') : null;
   const unit = plan.type === 'split' ? 'workout' : 'day';
 
   return (
@@ -537,6 +540,7 @@ function DayEditor({ planId, di }) {
             <div className={'toggle' + (day.rest ? ' on' : '')}><div /></div>
           </button>
         </div>
+        {dateKey && <div style={{ fontSize: 13, color: '#9a9a92', marginTop: 4 }}>{DOW_LONG[fromKey(dateKey).getDay()].slice(0, 3)} {di + 1} {monthName(ym)}</div>}
       </div>
 
       {day.rest ? (
@@ -597,7 +601,7 @@ function DayEditor({ planId, di }) {
         )}
       </>}
 
-      {plan.type !== 'weekly' && plan.days.length > 1 && (
+      {!isCalendarPlan(plan) && plan.days.length > 1 && (
         <button className="linkbtn" style={{ alignSelf: 'center', color: '#e8705f', fontSize: 13, padding: '18px 12px 6px' }} onClick={() => {
           if (confirm(`Remove "${day.label}" from this plan?`)) { s.removeDay(plan.id, di); history.back(); }
         }}>Remove this {unit} from the plan</button>
@@ -650,5 +654,111 @@ export function ExOptions({ name, sets, onSets }) {
         </div>
       )}
     </div>
+  );
+}
+
+/* ---------------- Month plan: one row per calendar day ---------------- */
+function MonthEditor({ plan, today }) {
+  const s = useData();
+  const ui = useUI();
+  const { nav } = useUI.getState();
+  const ym = ui.openMonth || ymOf(today);
+  const days = planDays(plan, ym);
+  const isActive = s.activePlanId === plan.id;
+  const thisMonth = ym === ymOf(today);
+  const todayRef = useRef(null);
+  useEffect(() => { if (todayRef.current) todayRef.current.scrollIntoView({ block: 'center' }); }, [ym]);
+  const go = n => useUI.setState({ openMonth: addMonths(ym, n) });
+  const keyOf = i => ym + '-' + String(i + 1).padStart(2, '0');
+  const prevYm = addMonths(ym, -1), nextYm = addMonths(ym, 1);
+  const hasPrev = !!plan.months?.[prevYm], hasNext = !!plan.months?.[nextYm];
+  const planned = days ? days.filter(d => !d.rest && d.ex.length).length : 0;
+  const doneN = days ? days.filter((d, i) => !d.rest && d.ex.length && workedOn(s, keyOf(i))).length : 0;
+  const todayNo = thisMonth ? parseInt(today.slice(8, 10), 10) : 0;
+
+  return (
+    <div className="screen">
+      <div style={{ paddingTop: 6 }}>
+        <div className="flex" style={{ gap: 10, marginBottom: 14 }}><Back label="Plans" /><span className="badge">{TYPE_LABEL.month}</span></div>
+        <EditableTitle value={plan.name} label="plan" onChange={v => s.patchPlan(plan.id, { name: v })} />
+      </div>
+
+      <PlanStatus plan={plan} isActive={isActive} activeName={s.plans.find(p => p.id === s.activePlanId)?.name} onUse={() => s.setActivePlan(plan.id)} />
+
+      <div className="monthbar">
+        <button onClick={() => go(-1)} aria-label="Previous month">‹</button>
+        <span>{monthName(ym).toUpperCase()}{days ? ` · ${days.length} DAYS` : ''}</span>
+        <button onClick={() => go(1)} aria-label="Next month">›</button>
+      </div>
+
+      {!days ? (
+        <Card style={{ textAlign: 'center', padding: '26px 18px' }}>
+          <div style={{ fontSize: 15, fontWeight: 700 }}>{monthName(ym)} isn't planned yet</div>
+          <div className="small" style={{ marginTop: 6, lineHeight: 1.45 }}>Start it with the same days as {monthName(hasPrev ? prevYm : nextYm).split(' ')[0]}, or empty.</div>
+          <div className="btnrow" style={{ marginTop: 14 }}>
+            {(hasPrev || hasNext) && <button className="btn2 solid" onClick={() => s.setMonth(plan.id, ym, hasPrev ? prevYm : nextYm)}>Copy {monthName(hasPrev ? prevYm : nextYm).split(' ')[0]}</button>}
+            <button className="btn2 outline" onClick={() => s.setMonth(plan.id, ym)}>Start empty</button>
+          </div>
+        </Card>
+      ) : <>
+        {thisMonth && (
+          <div>
+            <div className="between" style={{ fontSize: 12, color: '#9a9a92', margin: '0 2px 6px' }}>
+              <span>Day <b style={{ color: '#d4ff3a' }}>{todayNo}</b> of {days.length}</span><span>{doneN} of {planned} workouts done</span>
+            </div>
+            <div style={{ height: 5, background: '#262622', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: (todayNo / days.length * 100) + '%', height: '100%', background: '#d4ff3a' }} /></div>
+          </div>
+        )}
+        <Card className="list">
+          {days.map((d, i) => {
+            const key = keyOf(i);
+            const past = key < today, isToday = key === today;
+            const training = !d.rest && d.ex.length > 0;
+            const done = training && workedOn(s, key);
+            const missed = training && past && !done;
+            const sub = d.rest ? 'Rest day' : !d.ex.length ? 'Empty — tap to add exercises' : (missed ? 'Missed · ' : '') + `${d.ex.length} exercise${d.ex.length === 1 ? '' : 's'} · ${muscleList(s, d.ex, 2).join(', ')}`;
+            return (
+              <div key={i} ref={isToday ? todayRef : null} className="row tap" style={{ opacity: d.rest ? 0.55 : past ? 0.8 : 1, background: isToday ? 'rgba(212,255,58,0.07)' : undefined }} onClick={() => nav({ openDay: i, openMonth: ym })}>
+                <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: d.rest ? 'rgba(255,255,255,0.08)' : '#d4ff3a', flexShrink: 0 }} />
+                <span className="cond" style={{ width: 28, fontSize: 21, color: isToday ? '#d4ff3a' : d.rest ? '#55554f' : '#c9c9c0' }}>{i + 1}</span>
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: d.rest ? '#666' : '#f4f4f0' }}>
+                    {DOW_LONG[fromKey(key).getDay()].slice(0, 3)} {i + 1} {monthName(ym).slice(0, 3)}
+                    {isToday && <span className="todaytag">TODAY</span>}
+                  </div>
+                  <div className="ellipsis" style={{ fontSize: 12, marginTop: 2, color: missed ? '#ff9a6a' : d.rest ? '#6d6d66' : (d.ex.length ? '#9a9a92' : '#6d6d66') }}>{sub}</div>
+                </div>
+                {done ? <Check size={15} color="#d4ff3a" strokeWidth={3} /> : missed ? <X size={15} color="#ff9a6a" strokeWidth={3} /> : d.rest ? <Moon size={14} color="#444" /> : <Chev size={14} />}
+              </div>
+            );
+          })}
+        </Card>
+        {!hasNext && (
+          <button className="btn2 outline" style={{ flex: 'none', borderStyle: 'dashed', color: '#d4ff3a', borderColor: 'rgba(212,255,58,0.45)' }}
+            onClick={() => { s.setMonth(plan.id, nextYm, ym); useUI.setState({ openMonth: nextYm }); }}>
+            Copy to {monthName(nextYm).split(' ')[0]}
+          </button>
+        )}
+      </>}
+
+      <DeletePlan plan={plan} />
+    </div>
+  );
+}
+
+/** Delete a plan, confirmed in the app (not a browser pop-up). */
+function DeletePlan({ plan }) {
+  const s = useData();
+  const [sure, setSure] = useState(false);
+  if (!sure) return <button className="btn2 danger" style={{ flex: 'none', marginTop: 8 }} onClick={() => setSure(true)}>Delete plan</button>;
+  return (
+    <Card className="compact" style={{ borderColor: 'rgba(232,112,95,0.45)', marginTop: 8 }}>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>Delete “{plan.name}”?</div>
+      <div className="small" style={{ marginTop: 4 }}>Your logged workouts are kept.</div>
+      <div className="btnrow" style={{ marginTop: 12 }}>
+        <button className="btn2 outline" onClick={() => setSure(false)}>Cancel</button>
+        <button className="btn2 danger" onClick={() => { s.deletePlan(plan.id); history.back(); }}>Delete</button>
+      </div>
+    </Card>
   );
 }

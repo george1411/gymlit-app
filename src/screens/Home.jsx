@@ -4,7 +4,8 @@ import { useData, useUI, downloadBackup, planBase } from '../store';
 import { muscleList, weeklyGroups } from '../muscles';
 import { Card, Chev, AiLowNote } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
-import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip } from '../logic';
+import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip, isCalendarPlan } from '../logic';
+import { monthName } from '../data';
 
 const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
@@ -90,12 +91,14 @@ function TodayBlock({ s, today, info, onOpen }) {
     const none = info.kind === 'none' || info.kind === 'finished';
     return (
       <div>
-        <div className="eyebrow">{none ? (info.kind === 'finished' ? 'Program finished' : 'No plan in use') : 'Today'}</div>
-        <h1 className="mega">{none ? 'NO PLAN' : 'REST'}</h1>
-        <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
-        {none
+        <div className="eyebrow">{info.noMonth ? info.plan.name : none ? (info.kind === 'finished' ? 'Program finished' : 'No plan in use') : 'Today'}</div>
+        <h1 className="mega">{info.noMonth ? 'NEW MONTH' : none ? 'NO PLAN' : 'REST'}</h1>
+        <div style={{ fontSize: 14, color: '#c9c9c0', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet.` : none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
+        {info.noMonth
+          ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); useUI.getState().nav({ openPlan: info.plan.id, openDay: null, openMonth: info.noMonth }); }}>PLAN {monthName(info.noMonth).split(' ')[0].toUpperCase()}</button>
+          : none
           ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); }}>GO TO PLANS</button>
-          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6d6d66' }}><Moon size={16} /><span className="small">{info.restMarked ? (info.plan.type === 'weekly' ? `Skipped today's ${info.day.label}` : `${dayTitle(info.day.label)} moved to tomorrow`) : 'Planned rest day'}</span></div>}
+          : <div className="flex" style={{ gap: 8, marginTop: 12, color: '#6d6d66' }}><Moon size={16} /><span className="small">{info.restMarked ? (isCalendarPlan(info.plan) ? `Skipped today's ${info.day.label}` : `${dayTitle(info.day.label)} moved to tomorrow`) : 'Planned rest day'}</span></div>}
       </div>
     );
   }
@@ -162,8 +165,8 @@ function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
 function PreviewCard({ s, base, today, ev, onSkip }) {
   const sk = ev.planned ? null : planSkip(base, today, ev.key);
   const n = ev.day.ex.length;
-  const caption = ev.planned ? 'PLANNED FOR TODAY' : !sk ? '' : sk.plan.type === 'weekly' ? 'JUST FOR TODAY' : 'SKIPS ' + (sk.skipped.length <= 2 ? sk.skipped.join(' & ') : sk.skipped.length + ' WORKOUTS').toUpperCase();
-  const after = ev.planned ? 'Back to your plan' : !sk ? '' : sk.plan.type === 'weekly' ? 'Rest of the week stays' : sk.next ? `${sk.next} comes next` : 'Plan continues';
+  const caption = ev.planned ? 'PLANNED FOR TODAY' : !sk ? '' : isCalendarPlan(sk.plan) ? 'JUST FOR TODAY' : 'SKIPS ' + (sk.skipped.length <= 2 ? sk.skipped.join(' & ') : sk.skipped.length + ' WORKOUTS').toUpperCase();
+  const after = ev.planned ? 'Back to your plan' : !sk ? '' : isCalendarPlan(sk.plan) ? (sk.plan.type === 'month' ? 'Rest of the month stays' : 'Rest of the week stays') : sk.next ? `${sk.next} comes next` : 'Plan continues';
   const open = () => useUI.getState().nav({ sheet: 'workoutpreview', sheetData: { key: ev.key } });
   return (
     <div className="todaycard" role="button" tabIndex={0} onClick={open} onKeyDown={e => { if (e.key === 'Enter') open(); }} aria-label={`See ${ev.day.label}`}>
