@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check, Info } from 'lucide-react';
-import { useData, useUI } from '../store';
+import { useData, useUI, planBase } from '../store';
 import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
 import { fmtLong, fmtMD, addDays, fmtShort, fromKey, DOW_LONG } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday, isCalendarPlan, planDays, ymOf, addMonths, workedOn } from '../logic';
@@ -125,7 +125,7 @@ function Today({ today }) {
               <span className="rownum">{String(row.i + 1).padStart(2, '0')}</span>
               <div className="grow">
                 <div className="rowtitle" style={{ color: row.done ? '#8a8a82' : '#f4f4f0' }}>{row.e.name}</div>
-                <div className="rowsub" style={{ color: row.done ? '#6d6d66' : '#9a9a92' }}>{row.e.extra ? 'Logged today · no longer in plan' : rowSub(s, row.e, today)}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} done` : ''}</div>
+                <div className="rowsub" style={{ color: row.done ? '#6d6d66' : '#9a9a92' }}>{row.e.extra ? 'Logged today · extra' : rowSub(s, row.e, today)}{row.nDone > 0 && !row.done ? ` · ${row.nDone}/${row.need} done` : ''}</div>
               </div>
               <StatusTick on={row.done} />
             </div>
@@ -140,7 +140,7 @@ function Today({ today }) {
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
-          {!startedToday(s, today) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>{info.plan ? 'Back to your plan' : 'Cancel workout'}</button>}
+          {(info.plan || !startedToday(s, today)) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>{info.plan ? `Back to ${planToday(s, today)}` : 'Cancel workout'}</button>}
         </div>
       </>}
 
@@ -153,6 +153,12 @@ function Today({ today }) {
       <div style={{ height: 64 }} aria-hidden="true" />{/* room for the floating rest timer */}
     </div>
   );
+}
+
+/** Name of the plan workout a free day replaced ("Push"), for the way back. */
+function planToday(s, today) {
+  const o = dayInfo(planBase(s, today), today, today);
+  return o.kind === 'train' && o.day ? dayTitle(o.day.label) : 'your plan';
 }
 
 /** Closed row: "3 sets · last 26 × 9" */

@@ -118,7 +118,8 @@ export const useData = create(persist((setS, getS) => ({
   // jump to a later workout today (see planSkip in logic.js). Always worked out from the original plan, so it
   // can be changed again; picking today's original workout puts the plan back as it was.
   skipTo: (today, target) => setS(s => {
-    if (startedToday(s, today) || s.restMarks[today]) return {};
+    // a free workout can always be switched back to a plan workout; its logged sets stay on today
+    if ((startedToday(s, today) && !s.freeDays?.[today]) || s.restMarks[today]) return {};
     const undo = undoSkipPatch(s, today);
     if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; undo.freeDays = fd; }
     if (target === today) return undo;
@@ -136,7 +137,7 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })) } } };
   }),
   cancelFree: today => setS(s => {
-    if (startedToday(s, today) || !s.freeDays?.[today]) return {};
+    if (!s.freeDays?.[today] || (startedToday(s, today) && !activePlan(s))) return {};
     const freeDays = { ...s.freeDays }; delete freeDays[today];
     return { freeDays };
   }),

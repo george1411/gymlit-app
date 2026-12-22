@@ -105,7 +105,7 @@ function TodayBlock({ s, today, info, onOpen }) {
     );
   }
 
-  const locked = startedToday(s, today);
+  const locked = startedToday(s, today) && !info.free;   // a free workout can still switch to a plan workout
   // choices are always worked out from the original plan: its today + the next two, minus what's on today now
   const base = planBase(s, today);
   const changed = s.swap?.date === today || !!s.freeDays?.[today];
