@@ -519,8 +519,6 @@ function DayEditor({ planId, di }) {
   const addCustom = () => { if (custom.trim() && addEx(canonicalName(s, custom, LIB))) setCustom(''); };
   const picks = exercisePicks(s, custom, LIB, muscleOf, 5, day.ex.map(e => e.name));
   const exact = custom.trim() && picks.some(([n]) => n.toLowerCase() === custom.trim().toLowerCase());
-  const prev = di > 0 ? plan.days[di - 1] : null;
-  const canCopyPrev = prev && !prev.rest && prev.ex.length;
   const editableLabel = plan.type !== 'weekly';
   const unit = plan.type === 'split' ? 'workout' : 'day';
 
@@ -567,7 +565,6 @@ function DayEditor({ planId, di }) {
           {day.ex.length > 1 && <div className="note" style={{ padding: '10px 0 8px', textAlign: 'center' }}>Hold ⋮⋮ and drag to change the order.</div>}
         </Card>
         <div className="btnrow">
-          {canCopyPrev ? <button className="btn2 tint" onClick={() => patchDay({ ex: prev.ex.map(x => ({ ...x })) })}>Copy previous {unit}</button> : null}
           <button className="btn2 solid" onClick={() => { setAdding(a => !a); setErr(''); }}>{adding ? 'Done adding' : '+ Add exercise'}</button>
         </div>
         {adding && (
