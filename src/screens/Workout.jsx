@@ -127,7 +127,7 @@ function Today({ today }) {
           </button>
         )}
       </div>
-      {rows.length > 0 && doneCount === 0 && <div className="note" style={{ marginTop: -6, textAlign: 'center' }}>Faded numbers are last time's. Tap ✓ to log a set as it is, or type over a number first. Tap the round timer to rest; pause it to reset or change the length.</div>}
+      
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
