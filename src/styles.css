@@ -326,3 +326,4 @@ input.muscle-edit { color: #f4f4f0; }
 .todaycard.noplan { display: block; width: 100%; }
 .noplan-go { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; background: #d4ff3a; color: #0b0b0b; border-radius: 12px; padding: 12px 18px; font-family: var(--cond); font-weight: 800; font-size: 16px; letter-spacing: .08em; }
 .again-btn { display: flex; align-items: center; gap: 6px; border: 1px solid #2e2e2a; border-radius: 10px; padding: 8px 11px; font-family: var(--cond); font-weight: 800; font-size: 13px; letter-spacing: .06em; color: #d4ff3a; white-space: nowrap; flex: none; }
+.rmdot { width: 26px; height: 26px; border-radius: 50%; background: #2a2a27; color: #b4b4ac; display: grid; place-items: center; flex: none; }

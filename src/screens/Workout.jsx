@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, Play, Pause, RotateCcw, Moon, Plus, X, GripVertical, Check, Info } from 'lucide-react';
+import { Clock, Play, Pause, RotateCcw, Moon, Plus, Minus, X, GripVertical, Check, Info } from 'lucide-react';
 import { useData, useUI, planBase } from '../store';
 import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
 import { fmtLong, fmtMD, addDays, fmtShort, fromKey, DOW_LONG } from '../dates';
@@ -366,18 +366,36 @@ function HistoryCard({ hist, today }) {
 function Plans() {
   const s = useData();
   const { nav } = useUI.getState();
+  const [removing, setRemoving] = useState(false);   // − mode: tap a plan to remove it
+  const [sure, setSure] = useState(null);            // plan id waiting for confirmation
+  const stop = () => { setRemoving(false); setSure(null); };
   return (
     <div className="screen">
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div className="between" style={{ marginTop: 2 }}>
         <div className="h1">Plans</div>
-        <button className="iconbtn" onClick={() => nav({ sheet: 'plan' })} aria-label="New plan"><Plus size={20} strokeWidth={2.5} /></button>
+        <div className="flex" style={{ gap: 4 }}>
+          {s.plans.length > 0 && (removing
+            ? <button className="linkbtn" style={{ color: '#f4f4f0', padding: '8px 10px' }} onClick={stop}>Done</button>
+            : <button className="iconbtn" style={{ color: '#8a8a82' }} onClick={() => setRemoving(true)} aria-label="Remove a plan"><Minus size={20} strokeWidth={2.5} /></button>)}
+          {!removing && <button className="iconbtn" onClick={() => nav({ sheet: 'plan' })} aria-label="New plan"><Plus size={20} strokeWidth={2.5} /></button>}
+        </div>
       </div>
       <div className="note" style={{ marginTop: -6 }}>Your <b style={{ color: '#d4ff3a' }}>In use</b> plan decides what shows up in Today's workout.</div>
       {[...s.plans].sort((a, b) => (b.id === s.activePlanId) - (a.id === s.activePlanId)).map(p => {
         const active = s.activePlanId === p.id;
+        if (removing && sure === p.id) return (
+          <Card key={p.id} className="compact">
+            <div style={{ fontSize: 14, fontWeight: 700 }}>Remove “{p.name}”?</div>
+            <div className="small" style={{ marginTop: 4 }}>{active ? 'It’s in use, so you’ll train without a plan until you pick another. ' : ''}Your logged workouts are kept.</div>
+            <div className="btnrow" style={{ marginTop: 12 }}>
+              <button className="btn2 outline" onClick={() => setSure(null)}>Cancel</button>
+              <button className="btn2 solid" style={{ background: '#f4f4f0' }} onClick={() => { s.deletePlan(p.id); setSure(null); if (s.plans.length <= 1) setRemoving(false); }}>Remove</button>
+            </div>
+          </Card>
+        );
         return (
-          <Card key={p.id} className="compact" onClick={() => nav({ openPlan: p.id, openDay: null })}
+          <Card key={p.id} className="compact" onClick={() => removing ? setSure(p.id) : nav({ openPlan: p.id, openDay: null })}
             style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(212,255,58,0.35)' : undefined }}>
             <div className="grow">
               <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{p.name}</div>
@@ -386,7 +404,7 @@ function Plans() {
             {active
               ? <span className="badge green" style={{ fontSize: 10, letterSpacing: '.06em' }}>IN USE</span>
               : <span className="badge" style={{ fontSize: 10, letterSpacing: '.06em' }}>{TYPE_LABEL[p.type]}</span>}
-            <Chev />
+            {removing ? <span className="rmdot" aria-label={`Remove ${p.name}`}><Minus size={14} strokeWidth={3} /></span> : <Chev />}
           </Card>
         );
       })}
@@ -480,7 +498,6 @@ function PlanEditor({ planId, today }) {
         </button>
       )}
 
-      <DeletePlan plan={plan} />
     </div>
   );
 }
@@ -738,24 +755,8 @@ function MonthEditor({ plan, today }) {
         )}
       </>}
 
-      <DeletePlan plan={plan} />
     </div>
   );
 }
 
 /** Delete a plan, confirmed in the app (not a browser pop-up). */
-function DeletePlan({ plan }) {
-  const s = useData();
-  const [sure, setSure] = useState(false);
-  if (!sure) return <button className="btn2 danger" style={{ flex: 'none', marginTop: 8 }} onClick={() => setSure(true)}>Delete plan</button>;
-  return (
-    <Card className="compact" style={{ borderColor: 'rgba(232,112,95,0.45)', marginTop: 8 }}>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>Delete “{plan.name}”?</div>
-      <div className="small" style={{ marginTop: 4 }}>Your logged workouts are kept.</div>
-      <div className="btnrow" style={{ marginTop: 12 }}>
-        <button className="btn2 outline" onClick={() => setSure(false)}>Cancel</button>
-        <button className="btn2 danger" onClick={() => { s.deletePlan(plan.id); history.back(); }}>Delete</button>
-      </div>
-    </Card>
-  );
-}
