@@ -7,6 +7,8 @@ import { muscleOf, muscleList, goalFor, GROUPS, PARTS } from '../muscles';
 import { LIB } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
+import { ExOptions } from './Workout';
+import { exercisePicks, canonicalName } from '../exTypes';
 import { syncSteps, connectGoogle } from '../googleSteps';
 import { recordAiUsage, aiCredit, fmtUsd } from '../aiCost';
 import { AiLowNote } from '../ui';
@@ -520,34 +522,36 @@ function FreeAddSheet({ today }) {
   const s = useData();
   const ex = s.freeDays?.[today]?.ex || [];
   const [q, setQ] = useState('');
-  const [sets, setSets] = useState('3');
   const [flash, setFlash] = useState('');
   const loggedFor = name => (s.logs[today]?.sets?.[name] || []).some(x => x.done || ['w', 'r', 't', 't2', 'm'].some(k => String(x[k] ?? '').trim()));
   const add = name => {
-    const n = name.trim(); if (!n) return;
+    const n = canonicalName(s, name, LIB); if (!n) return;
     if (ex.some(e => e.name.toLowerCase() === n.toLowerCase())) { setFlash(`${n} is already in`); return; }
-    s.addFreeEx(today, { name: n, sets: sets || '3' });
+    s.addFreeEx(today, { name: n, sets: '3' });
     setFlash(`✓ Added ${n}`); setQ('');
   };
-  const list = LIB.filter(([n, m]) => !q.trim() || (n + ' ' + m).toLowerCase().includes(q.trim().toLowerCase()));
+  const list = exercisePicks(s, q, LIB, muscleOf, 5, ex.map(e => e.name));
+  const exact = q.trim() && list.some(([n]) => n.toLowerCase() === q.trim().toLowerCase());
   return (
     <Sheet title="Add exercise">
-      <label><span className="fieldlabel">SETS</span><input className="field" inputMode="numeric" value={sets} onChange={e => setSets(e.target.value.replace(/\D/g, ''))} /></label>
       <input className="field" placeholder="Search, or type a new exercise" value={q} onChange={e => { setQ(e.target.value); setFlash(''); }} onKeyDown={e => { if (e.key === 'Enter') add(q); }} />
       <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? '#d4ff3a' : '#9a9a92' }}>{flash || 'Tap an exercise to add it.'}</div>
       {ex.length > 0 && (
         <div className="card" style={{ padding: '2px 14px' }}>
           {ex.map(e => (
-            <div key={e.name} className="flex" style={{ gap: 10, padding: '10px 0', borderBottom: '1px solid #222220' }}>
-              <div className="grow ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{e.name}</div>
-              <span className="small">{e.sets} sets</span>
-              {!loggedFor(e.name) && <button className="xbtn" aria-label={`Remove ${e.name}`} onClick={() => s.removeFreeEx(today, e.name)}><X size={14} /></button>}
+            <div key={e.name} style={{ padding: '10px 0 12px', borderBottom: '1px solid #222220' }}>
+              <div className="flex" style={{ gap: 10 }}>
+                <div className="grow ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{e.name}</div>
+                {!loggedFor(e.name) && <button className="xbtn" aria-label={`Remove ${e.name}`} onClick={() => s.removeFreeEx(today, e.name)}><X size={14} /></button>}
+              </div>
+              <ExOptions name={e.name} sets={e.sets} onSets={v => s.patchFreeEx(today, e.name, { sets: String(v) })} />
             </div>
           ))}
         </div>
       )}
       <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-        {q.trim() && !LIB.some(([n]) => n.toLowerCase() === q.trim().toLowerCase()) && (
+        {!q.trim() && <div className="colhead" style={{ padding: '4px 0 2px' }}>RECENT</div>}
+        {q.trim() && !exact && (
           <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid #222220' }} onClick={() => add(q)}>
             <span style={{ fontSize: 14, fontWeight: 700 }}>Add “{q.trim()}”</span><Plus size={16} color="#d4ff3a" />
           </button>

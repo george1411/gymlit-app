@@ -75,3 +75,32 @@ export function lastSets(s, name, today) {
 
 /** Share of body weight a reps-only exercise moves (for the "kg lifted" total). */
 export const bodyShare = name => /pull-?up|chin-?up|\bdips?\b|muscle-?up/i.test(name) ? 1 : 0.65;
+
+/**
+ * Exercises to offer when adding one: with no search, the 5 you used most recently
+ * (then your plan's, then the library's); with a search, every match, best first.
+ * Returns [name, muscle] pairs.
+ */
+export function exercisePicks(s, query, LIB, muscleOf, n = 5, exclude = []) {
+  const q = String(query || '').trim().toLowerCase();
+  // with no search, skip what's already added so the 5 are all addable
+  const seen = new Set(q ? [] : exclude.map(x => x.toLowerCase())), out = [];
+  const push = name => { const k = name.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push([name, muscleOf(s, name) || (LIB.find(([x]) => x === name) || [])[1] || '']); } };
+  const byDate = Object.keys(s.logs).sort().reverse();
+  const recent = [];
+  for (const d of byDate) for (const [name, sets] of Object.entries(s.logs[d].sets)) if (sets.some(x => x.done)) recent.push(name);
+  const planNames = (s.plans || []).flatMap(p => p.days.flatMap(d => (d.ex || []).map(e => e.name)));
+  const all = [...recent, ...planNames, ...LIB.map(([x]) => x), ...Object.keys(s.customMuscles || {})];
+  if (!q) { for (const name of all) { push(name); if (out.length >= n) break; } return out; }
+  const starts = [], has = [];
+  for (const name of all) { const k = name.toLowerCase(); if (k.startsWith(q)) starts.push(name); else if (k.includes(q)) has.push(name); }
+  [...starts, ...has].forEach(push);
+  return out.slice(0, 8);
+}
+
+/** "plank" → "Plank" when the library or your history already has it. */
+export function canonicalName(s, name, LIB) {
+  const k = String(name || '').trim().toLowerCase();
+  const known = [...LIB.map(([x]) => x), ...Object.keys(s.customMuscles || {}), ...Object.values(s.logs).flatMap(l => Object.keys(l.sets))];
+  return known.find(x => x.toLowerCase() === k) || String(name || '').trim();
+}

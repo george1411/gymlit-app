@@ -132,6 +132,10 @@ export const useData = create(persist((setS, getS) => ({
     const fd = s.freeDays?.[today]; if (!fd || fd.ex.some(e => e.name === ex.name)) return {};
     return { freeDays: { ...s.freeDays, [today]: { ex: fd.ex.concat([ex]) } } };
   }),
+  patchFreeEx: (today, name, patch) => setS(s => {
+    const fd = s.freeDays?.[today]; if (!fd) return {};
+    return { freeDays: { ...s.freeDays, [today]: { ex: fd.ex.map(e => (e.name === name ? { ...e, ...patch } : e)) } } };
+  }),
   removeFreeEx: (today, name) => setS(s => {
     const fd = s.freeDays?.[today]; if (!fd) return {};
     return { freeDays: { ...s.freeDays, [today]: { ex: fd.ex.filter(e => e.name !== name) } } };

@@ -6,7 +6,7 @@ import { fmtLong, fmtMD, addDays, fmtShort } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
-import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, parseTime, fmtTime, bodyShare } from '../exTypes';
+import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, parseTime, fmtTime, bodyShare, exercisePicks, canonicalName } from '../exTypes';
 
 export default function Workout({ today }) {
   const ui = useUI();
@@ -517,7 +517,9 @@ function DayEditor({ planId, di }) {
     if (navigator.vibrate) navigator.vibrate(10);
     return true;
   };
-  const addCustom = () => { if (custom.trim() && addEx(custom.trim())) setCustom(''); };
+  const addCustom = () => { if (custom.trim() && addEx(canonicalName(s, custom, LIB))) setCustom(''); };
+  const picks = exercisePicks(s, custom, LIB, muscleOf, 5, day.ex.map(e => e.name));
+  const exact = custom.trim() && picks.some(([n]) => n.toLowerCase() === custom.trim().toLowerCase());
   const prev = di > 0 ? plan.days[di - 1] : null;
   const canCopyPrev = prev && !prev.rest && prev.ex.length;
   const editableLabel = plan.type !== 'weekly';
@@ -573,14 +575,21 @@ function DayEditor({ planId, di }) {
         {adding && (
           <Card style={{ padding: '6px 18px', borderColor: 'rgba(212,255,58,0.25)' }}>
             <div style={{ display: 'flex', gap: 8, padding: '12px 0 8px' }}>
-              <input className="input sm" style={{ textAlign: 'left', padding: '10px 12px', fontSize: 13 }} placeholder="Custom exercise name…" value={custom}
+              <input className="input sm" style={{ textAlign: 'left', padding: '10px 12px', fontSize: 13 }} placeholder="Search, or type a new exercise" value={custom}
                 onChange={e => { setCustom(e.target.value); setErr(''); }} onKeyDown={e => { if (e.key === 'Enter') addCustom(); }} />
               <button className="btn2 tint" style={{ flex: 'none', padding: '10px 14px' }} onClick={addCustom}>Add</button>
             </div>
             <div style={{ minHeight: 18, paddingBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
               {err ? <span className="err">{err}</span> : flash ? <span className="small" style={{ color: '#d4ff3a' }}>✓ Added {flash}</span> : <span className="note">Tap an exercise to add it.</span>}
             </div>
-            {LIB.map(([name, muscle]) => {
+            {!custom.trim() && <div className="colhead" style={{ padding: '12px 0 2px' }}>RECENT</div>}
+            {custom.trim() && !exact && (
+              <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }} onClick={addCustom}>
+                <span style={{ fontSize: 13.5, fontWeight: 700 }}>Add “{custom.trim()}”</span><Plus size={15} color="#d4ff3a" strokeWidth={2.5} />
+              </button>
+            )}
+            {!picks.length && custom.trim() && <div className="note" style={{ padding: '10px 0' }}>No matches — add it as a new exercise.</div>}
+            {picks.map(([name, muscle]) => {
               const added = has(name);
               return (
                 <button key={name} className="between" disabled={added} style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', opacity: added ? 0.45 : 1 }} onClick={() => addEx(name)}>
@@ -603,7 +612,7 @@ function DayEditor({ planId, di }) {
 }
 
 /** Day editor, under each exercise: how many sets, and how it's logged. */
-function ExOptions({ name, sets, onSets }) {
+export function ExOptions({ name, sets, onSets }) {
   const s = useData();
   const ty = typeOf(s, name);
   const [open, setOpen] = useState(false);
