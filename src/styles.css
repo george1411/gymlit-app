@@ -105,6 +105,7 @@ input::placeholder { color: #47484a; }
 .tabbar { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; display: flex; padding: 6px; z-index: 20; }
 .tabbar button { position: relative; z-index: 1; flex: 1; text-align: center; padding: 10px 0; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #868789; transition: color .2s; }
 .tabbar button.on { color: var(--lime); transform: translateY(-10px) scale(1.3); }
+.tabbar button.on.long { transform: translateY(-10px) scale(1.12); }   /* long names (SCHEDULE) stay inside their tab */
 .tabbar button { transition: color .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
 .tabshape { position: absolute; left: 0; z-index: 0; overflow: visible; pointer-events: none; fill: #191a1c;
   filter: drop-shadow(0 0 0.6px #47484a) drop-shadow(0 8px 20px rgba(0,0,0,0.6)); }

@@ -129,7 +129,7 @@ function TabBar({ active, index, onPick }) {
         </svg>
       )}
       {TABS.map(([id, label]) => (
-        <button key={id} className={active === id ? 'on' : ''} onClick={() => onPick(id)}>{label}</button>
+        <button key={id} className={(active === id ? 'on' : '') + (label.length > 6 ? ' long' : '')} onClick={() => onPick(id)}>{label}</button>
       ))}
     </nav>
   );
