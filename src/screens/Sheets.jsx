@@ -201,16 +201,23 @@ function NewPlanSheet() {
   const types = [
     ['split', 'Cycle', 'Workouts in order, e.g. Push → Pull → Legs. The next one comes up whenever you train — great if your gym days vary.'],
     ['weekly', 'Same days every week', 'Monday is always Monday — e.g. Mon Upper, Tue Lower. Best for a fixed weekly routine.'],
-    ['month', 'Month', 'Every day of a month with its date (Day 1 = the 1st). Fill the days you train; copy it to next month when it ends.']
+    ['month', 'Month', 'Every day of a month with its date (Day 1 = the 1st). Fill the days you train; copy it to next month when it ends.'],
+    ['none', 'No plan', 'Pick each workout as you go, like a gym notebook. Start any day and repeat a past workout in one tap.']
   ];
+  const free = type === 'none';
   const create = () => {
+    if (free) {
+      s.setActivePlan(null);
+      useUI.setState({ sheet: null, workoutView: 'today', openPlan: null, openDay: null, openMonth: null });
+      return;
+    }
     if (!name.trim()) return;
     const id = s.addPlan(name.trim(), type, ym);
     useUI.setState({ sheet: null, openPlan: id, openDay: null, openMonth: type === 'month' ? ym : null });
   };
   return (
     <Sheet title="New plan">
-      <input className="field" autoFocus placeholder="Plan name, e.g. My PPL" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} />
+      {!free && <input className="field" autoFocus placeholder="Plan name, e.g. My PPL" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} />}
       <span className="fieldlabel" style={{ marginBottom: -6 }}>HOW SHOULD IT WORK?</span>
       {types.map(([t, label, desc]) => (
         <button key={t} onClick={() => setType(t)} style={{
@@ -229,7 +236,8 @@ function NewPlanSheet() {
           ))}
         </div>
       )}
-      <button className="btn" disabled={!name.trim()} onClick={create}>Create plan</button>
+      {free && s.activePlanId && <div className="note">Your plans stay saved; you can put one back in use any time.</div>}
+      <button className="btn" disabled={!free && !name.trim()} onClick={create}>{free ? 'Train without a plan' : 'Create plan'}</button>
     </Sheet>
   );
 }
