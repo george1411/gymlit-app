@@ -2,6 +2,8 @@
 // optionally "per side". Known exercises get the right type automatically; the user can change it
 // in the day editor (stored in s.exTypes[name], like custom muscles).
 
+import { histLogs } from './logic';
+
 export const EX_TYPES = [
   ['kgreps', 'KG × REPS', 'Weights · most exercises'],
   ['reps', 'REPS ONLY', 'Push-ups, pull-ups, dips'],
@@ -65,7 +67,7 @@ export function fmtSet(ty, x) {
 /** The done sets from the last day (before today) this exercise was logged, or null. */
 export function lastSets(s, name, today) {
   let best = null;
-  for (const [date, l] of Object.entries(s.logs)) {
+  for (const [date, l] of Object.entries(histLogs(s))) {
     if (date >= today) continue;
     const sets = (l.sets[name] || []).filter(x => x.done);
     if (sets.length && (!best || date > best.date)) best = { date, sets };
@@ -86,9 +88,10 @@ export function exercisePicks(s, query, LIB, muscleOf, n = 5, exclude = []) {
   // with no search, skip what's already added so the 5 are all addable
   const seen = new Set(q ? [] : exclude.map(x => x.toLowerCase())), out = [];
   const push = name => { const k = name.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push([name, muscleOf(s, name) || (LIB.find(([x]) => x === name) || [])[1] || '']); } };
-  const byDate = Object.keys(s.logs).sort().reverse();
+  const H = histLogs(s);
+  const byDate = Object.keys(H).sort().reverse();
   const recent = [];
-  for (const d of byDate) for (const [name, sets] of Object.entries(s.logs[d].sets)) if (sets.some(x => x.done)) recent.push(name);
+  for (const d of byDate) for (const [name, sets] of Object.entries(H[d].sets)) if (sets.some(x => x.done)) recent.push(name);
   const planNames = (s.plans || []).flatMap(p => (p.type === 'month' ? Object.values(p.months || {}).flat() : p.days || []).flatMap(d => (d.ex || []).map(e => e.name)));
   const all = [...recent, ...planNames, ...LIB.map(([x]) => x), ...Object.keys(s.customMuscles || {})];
   if (!q) { for (const name of all) { push(name); if (out.length >= n) break; } return out; }
@@ -101,6 +104,6 @@ export function exercisePicks(s, query, LIB, muscleOf, n = 5, exclude = []) {
 /** "plank" → "Plank" when the library or your history already has it. */
 export function canonicalName(s, name, LIB) {
   const k = String(name || '').trim().toLowerCase();
-  const known = [...LIB.map(([x]) => x), ...Object.keys(s.customMuscles || {}), ...Object.values(s.logs).flatMap(l => Object.keys(l.sets))];
+  const known = [...LIB.map(([x]) => x), ...Object.keys(s.customMuscles || {}), ...Object.values(histLogs(s)).flatMap(l => Object.keys(l.sets))];
   return known.find(x => x.toLowerCase() === k) || String(name || '').trim();
 }

@@ -1,4 +1,5 @@
 import { MUSCLE } from './data';
+import { histLogs } from './logic';
 import { useData } from './store';
 import { recordAiUsage } from './aiCost';
 
@@ -59,7 +60,7 @@ export async function resolveMuscles(names) {
 export function allExerciseNames(s) {
   const out = [];
   s.plans.forEach(p => (p.type === 'month' ? Object.values(p.months || {}).flat() : p.days).forEach(d => d.ex.forEach(e => out.push(e.name))));
-  Object.values(s.logs).forEach(l => Object.keys(l.sets).forEach(n => out.push(n)));
+  Object.values(histLogs(s)).forEach(l => Object.keys(l.sets).forEach(n => out.push(n)));
   s.savedWorkouts.forEach(w => w.ex.forEach(e => out.push(e.name)));
   return out;
 }
@@ -106,7 +107,7 @@ export const goalFor = (s, part) => {
 /** Done sets per muscle from fromKey to toKey: { Biceps: 6, ... } */
 export function partSets(s, fromKey, toKey) {
   const out = Object.fromEntries(PARTS.map(p => [p, 0]));
-  for (const [date, l] of Object.entries(s.logs)) {
+  for (const [date, l] of Object.entries(histLogs(s))) {
     if (date < fromKey || date > toKey) continue;
     for (const [name, sets] of Object.entries(l.sets)) {
       const p = PART[muscleOf(s, name)];

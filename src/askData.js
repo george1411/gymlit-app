@@ -3,7 +3,7 @@
 // so the AI's numbers match what Home shows.
 import { muscleOf, GROUP, PART, weeklyGroups } from './muscles';
 import { addDays, fromKey, weekStart, DOW_LONG } from './dates';
-import { activePlan, sumMeals, dayInfo, planDays, ymOf } from './logic';
+import { activePlan, sumMeals, dayInfo, planDays, ymOf, histLogs } from './logic';
 import { typeOf, fmtSet, TYPE_NAME } from './exTypes';
 
 const dow = k => DOW_LONG[fromKey(k).getDay()].slice(0, 3);
@@ -33,8 +33,9 @@ export function buildAskContext(s, today) {
   // workouts, newest first; only sets marked done
   L.push('\nWORKOUT LOG (newest first; date, workout, then each exercise [muscle/group, how it is logged]: done sets; kg × reps, reps only, times as m:ss, cardio in minutes):');
   const from = addDays(today, -120);
-  Object.keys(s.logs).filter(d => d >= from && d <= today).sort().reverse().forEach(d => {
-    const l = s.logs[d];
+  const H = histLogs(s);
+  Object.keys(H).filter(d => d >= from && d <= today).sort().reverse().forEach(d => {
+    const l = H[d];
     const ex = Object.entries(l.sets).map(([name, sets]) => {
       const done = sets.filter(x => x.done);
       if (!done.length) return null;

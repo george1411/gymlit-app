@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { get, set, del } from 'idb-keyval';
 import { todayKey, addDays } from './dates';
-import { activePlan, splitIdxUntil, startedToday, planSkip, isCalendarPlan, ymOf, emptyMonth } from './logic';
+import { activePlan, splitIdxUntil, startedToday, planSkip, isCalendarPlan, ymOf, emptyMonth, dayInfo } from './logic';
 
 // IndexedDB storage — survives app restarts, much roomier than localStorage.
 const idbStorage = {
@@ -39,6 +39,7 @@ export const initialData = () => {
     freeDays: {},       // date → { ex: [...] }: a free workout built from scratch (an extra day; the plan pauses)
     swap: null,         // today's skip ahead to a later workout (how to undo it) — see planSkip in logic.js
     savedWorkouts: [],
+    extraLogs: {}, // date → [{ label, sets }]: finished free workouts left for a plan workout (kept for history, not on the plan day)
     logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
     meals: {},     // { 'YYYY-MM-DD': [{ id, meal, name, qty, kcal, protein, carbs, fat }] }
     water: {},     // { 'YYYY-MM-DD': n }
@@ -83,15 +84,33 @@ export function freeComplete(s, today) {
   return fd.ex.every(e => (sets[e.name] || []).filter(x => x.done).length >= (parseInt(e.sets, 10) || 3));
 }
 
-/** Leaving a free workout: an unfinished one isn't kept — its exercises' sets are dropped from today's log. */
-function dropUnfinishedFree(s, today) {
+/**
+ * Leaving a free workout for a plan workout: its sets come off today's plan log, so the plan workout starts clean.
+ * A finished free workout is kept for history (extraLogs); an unfinished one is dropped.
+ */
+function leaveFree(s, today) {
   const fd = s.freeDays?.[today], log = s.logs[today];
-  if (!fd || !log || freeComplete(s, today)) return {};
-  const sets = { ...log.sets };
-  fd.ex.forEach(e => { delete sets[e.name]; });
+  if (!fd || !log) return {};
+  const sets = { ...log.sets }, moved = {};
+  fd.ex.forEach(e => { if (sets[e.name]) moved[e.name] = sets[e.name].filter(x => x.done); delete sets[e.name]; });
   const logs = { ...s.logs };
   if (Object.keys(sets).length) logs[today] = { ...log, sets }; else delete logs[today];
-  return { logs };
+  const out = { logs };
+  if (freeComplete(s, today)) out.extraLogs = { ...s.extraLogs, [today]: [...(s.extraLogs?.[today] || []), { label: 'Free workout', sets: moved }] };
+  return out;
+}
+
+/** v4: free-workout sets that stayed on today's plan workout (before leaving cleaned them up) move to history. */
+function extrasOffToday(s) {
+  const today = todayKey(), log = s.logs?.[today];
+  if (!log || s.freeDays?.[today] || !activePlan(s)) return s;
+  const info = dayInfo({ extraLogs: {}, freeDays: {}, restMarks: {}, ...s }, today, today);
+  if (info.kind !== 'train') return s;
+  const plan = new Set(info.day.ex.map(e => e.name));
+  const sets = {}, moved = {};
+  for (const [n, a] of Object.entries(log.sets)) (plan.has(n) ? sets : moved)[n] = a;
+  if (!Object.keys(moved).length) return s;
+  return { ...s, logs: { ...s.logs, [today]: { ...log, sets } }, extraLogs: { ...(s.extraLogs || {}), [today]: [{ label: 'Free workout', sets: moved }] } };
 }
 
 export function undoSkipPatch(s, today) {
@@ -139,7 +158,7 @@ export const useData = create(persist((setS, getS) => ({
     // a free workout can always be switched back to a plan workout; its logged sets stay on today
     if ((startedToday(s, today) && !s.freeDays?.[today]) || s.restMarks[today]) return {};
     const undo = undoSkipPatch(s, today);
-    if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; Object.assign(undo, dropUnfinishedFree(s, today), { freeDays: fd }); }
+    if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; Object.assign(undo, leaveFree(s, today), { freeDays: fd }); }
     if (target === today) return undo;
     const base = { ...s, ...undo };   // the original plan for today
     const sk = planSkip(base, today, target);
@@ -155,9 +174,9 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })) } } };
   }),
   cancelFree: today => setS(s => {
-    if (!s.freeDays?.[today] || (!activePlan(s) && freeComplete(s, today))) return {};
+    if (!s.freeDays?.[today] || (!activePlan(s) && freeComplete(s, today))) return {};  // with no plan, a finished one just stays
     const freeDays = { ...s.freeDays }; delete freeDays[today];
-    return { ...dropUnfinishedFree(s, today), freeDays };
+    return { ...leaveFree(s, today), freeDays };
   }),
   addFreeEx: (today, ex) => setS(s => {
     const fd = s.freeDays?.[today]; if (!fd || fd.ex.some(e => e.name === ex.name)) return {};
@@ -268,12 +287,13 @@ export const useData = create(persist((setS, getS) => ({
   resetAll: () => setS(initialData())
 }), {
   name: 'gymlit',
-  version: 3,
+  version: 4,
   // v2: installs from before the first-run setup existed are already set up
   // v3: "Program" plans became month plans
   migrate: (p, v) => {
     let s = v < 2 ? { ...p, onboarded: true } : p;
     if (v < 3) s = programsToMonths(s);
+    if (v < 4) s = extrasOffToday(s);
     return s;
   },
   storage: createJSONStorage(() => idbStorage),

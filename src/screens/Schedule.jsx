@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useData, useUI } from '../store';
 import { MONTHS, DOW_SHORT, fromKey, toKey, fmtShort, addDays } from '../dates';
-import { dayInfo, dayTitle, workedOn, activePlan } from '../logic';
+import { dayInfo, dayTitle, trainedOn as workedOn, activePlan, histLogs } from '../logic';
 import { muscleOf } from '../muscles';
 
 export default function Schedule({ today }) {
@@ -36,7 +36,7 @@ export default function Schedule({ today }) {
   // selected-day card data
   let card = null;
   if (sel) {
-    const log = s.logs[sel];
+    const log = histLogs(s)[sel];
     if (workedOn(s, sel)) {
       const rows = Object.entries(log.sets).filter(([, a]) => a.some(x => x.done)).map(([name, a]) => {
         const done = a.filter(x => x.done);
@@ -67,7 +67,7 @@ export default function Schedule({ today }) {
     }
   }
 
-  const yearCount = Object.keys(s.logs).filter(k => k.startsWith(String(y)) && workedOn(s, k)).length;
+  const yearCount = Object.keys(histLogs(s)).filter(k => k.startsWith(String(y)) && workedOn(s, k)).length;
   const goToday = () => { setYm({ y: t.getFullYear(), m: t.getMonth() }); useUI.setState({ calSel: today }); setOpen(false); };
   const shown = card || (next && { badge: next.k === today ? 'TODAY' : next.k === addDays(today, 1) ? 'TOMORROW' : 'UP NEXT', tone: 'grey', dateKey: next.k, title: next.info.day.label, rows: next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} sets` })) });
   const shownKey = card ? sel : next?.k;

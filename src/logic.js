@@ -12,6 +12,28 @@ export const isCalendarPlan = p => p?.type === 'weekly' || p?.type === 'month';
 /** A plan's days; for a month plan, the days of month `ym` (null if that month isn't planned). */
 export const planDays = (plan, ym) => (plan.type === 'month' ? plan.months?.[ym] || null : plan.days);
 
+/**
+ * Every logged workout by date, for history and stats: the plan workout of each day (s.logs) plus finished
+ * free workouts you left for a plan workout (s.extraLogs: date → [{ label, sets }]). Same-day sets are joined.
+ */
+const histMemo = new WeakMap();
+export function histLogs(s) {
+  const ex = s.extraLogs || {};
+  if (!Object.keys(ex).length) return s.logs;
+  const m = histMemo.get(s.logs); if (m && m.ex === ex) return m.out;
+  const out = { ...s.logs };
+  for (const [d, list] of Object.entries(ex)) for (const w of list) {
+    const base = out[d] || { label: w.label, sets: {} };
+    const sets = { ...base.sets };
+    for (const [n, a] of Object.entries(w.sets)) sets[n] = (sets[n] || []).concat(a);
+    out[d] = { ...base, sets };
+  }
+  histMemo.set(s.logs, { ex, out });
+  return out;
+}
+/** Trained at all on day k (plan workout or a finished free workout) — for the streak and calendar. */
+export const trainedOn = (s, k) => workedOn(s, k) || !!(s.extraLogs?.[k]?.length);
+
 export const workedOn = (s, k) => {
   const l = s.logs[k];
   if (!l) return false;
@@ -148,12 +170,12 @@ export function upcoming(s, today, count = 3) {
 export function streak(s, today) {
   const plan = activePlan(s);
   const ok = k => {
-    if (workedOn(s, k)) return true;
+    if (trainedOn(s, k)) return true;
     if (s.restMarks[k]) return true;
     if (plan && plan.type !== 'split') return dayInfo(s, k, today).kind === 'rest';
     return false;
   };
-  let d = workedOn(s, today) ? today : addDays(today, -1);
+  let d = trainedOn(s, today) ? today : addDays(today, -1);
   let n = 0;
   while (n < 3650 && ok(d)) { n++; d = addDays(d, -1); }
   return n;
@@ -162,7 +184,7 @@ export function streak(s, today) {
 /** Sessions for one exercise, oldest first: { date, top, sets:[{set,w,r}] } */
 export function exerciseHistory(s, name) {
   const out = [];
-  for (const [date, l] of Object.entries(s.logs)) {
+  for (const [date, l] of Object.entries(histLogs(s))) {
     const sets = l.sets[name];
     if (!sets) continue;
     const done = sets.map((x, i) => ({ ...x, set: i + 1 })).filter(x => x.done);
@@ -174,7 +196,7 @@ export function exerciseHistory(s, name) {
 
 export function allLoggedExercises(s, sinceKey) {
   const names = new Set();
-  for (const [date, l] of Object.entries(s.logs)) {
+  for (const [date, l] of Object.entries(histLogs(s))) {
     if (date < sinceKey) continue;
     for (const [name, sets] of Object.entries(l.sets)) if (sets.some(x => x.done)) names.add(name);
   }
@@ -226,8 +248,9 @@ export function todayRows(s, today, info) {
  */
 export function recentWorkouts(s, today, n, nameOf) {
   const out = [], seen = new Set();
-  for (const date of Object.keys(s.logs).filter(d => d < today).sort().reverse()) {
-    const ex = Object.entries(s.logs[date].sets)
+  const H = histLogs(s);
+  for (const date of Object.keys(H).filter(d => d < today).sort().reverse()) {
+    const ex = Object.entries(H[date].sets)
       .map(([name, sets]) => ({ name, sets: String(sets.filter(x => x.done).length) }))
       .filter(e => +e.sets > 0);
     if (!ex.length) continue;
