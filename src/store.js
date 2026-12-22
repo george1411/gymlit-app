@@ -170,7 +170,8 @@ export const useData = create(persist((setS, getS) => ({
   }),
   // free workout: today becomes an extra day you build yourself
   startFree: (today, ex = []) => setS(s => {
-    if (startedToday(s, today) || s.freeDays?.[today]) return {};
+    // with a plan, a started plan workout can't turn into a free one; with no plan there's nothing to protect
+    if ((startedToday(s, today) && activePlan(s)) || s.freeDays?.[today]) return {};
     return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })) } } };
   }),
   cancelFree: today => setS(s => {
