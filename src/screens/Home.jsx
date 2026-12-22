@@ -6,6 +6,7 @@ import { Card, Chev, AiLowNote } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
 import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip, isCalendarPlan } from '../logic';
 import { monthName } from '../data';
+import NoPlanStart from './NoPlan';
 
 const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
@@ -87,6 +88,7 @@ export default function Home({ today }) {
 
 function TodayBlock({ s, today, info, onOpen }) {
   const { setTab } = useUI.getState();
+  if (info.kind === 'none' && !info.plan) return <NoPlanStart today={today} />;
   if (info.kind !== 'train') {
     const none = info.kind === 'none' || info.kind === 'finished';
     return (

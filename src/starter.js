@@ -32,7 +32,7 @@ export const STYLES = [
   { id: 'ppl', name: 'Push / Pull / Legs', how: '3 workouts that repeat in order — Push, then Pull, then Legs. Train whenever you can; a missed day never skips one.', tag: 'CYCLE · ANY DAYS' },
   { id: 'ul', name: 'Upper / Lower', how: '4 fixed days a week: upper body Mon & Thu, legs Tue & Fri. The same days every week.', tag: '4 DAYS · MON TUE THU FRI' },
   { id: 'fb', name: 'Full body', how: '3 fixed days a week, whole body each time. Great if you\'re starting out or short on time.', tag: '3 DAYS · MON WED FRI' },
-  { id: 'own', name: "I'll build my own", how: 'Start with no plan and create one yourself in Train › Plans.', tag: 'CUSTOM' }
+  { id: 'own', name: 'No plan', how: "Pick each workout as you go, like a gym notebook. You can make a plan later in Train › Plans.", tag: 'ANY DAY' }
 ];
 
 export const EQUIPMENT = [

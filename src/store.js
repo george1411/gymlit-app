@@ -131,9 +131,9 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undo, swap: { ...swap, prevAnchor: base.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
   }),
   // free workout: today becomes an extra day you build yourself
-  startFree: today => setS(s => {
+  startFree: (today, ex = []) => setS(s => {
     if (startedToday(s, today) || s.freeDays?.[today]) return {};
-    return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: [] } } };
+    return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })) } } };
   }),
   cancelFree: today => setS(s => {
     if (startedToday(s, today) || !s.freeDays?.[today]) return {};

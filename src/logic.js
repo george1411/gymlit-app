@@ -59,7 +59,11 @@ function naturalIndex(s, plan, key, today) {
 /** What the active plan says for a date. kind: none | finished | rest | train */
 export function dayInfo(s, key, today) {
   const plan = activePlan(s);
-  if (!plan) return { kind: 'none' };
+  if (!plan) {
+    // no plan: a workout started today is a free workout
+    const free = s.freeDays?.[key];
+    return free ? { kind: 'train', free: true, plan: null, index: -1, day: { label: 'Free workout', rest: false, ex: free.ex } } : { kind: 'none' };
+  }
   const days = planDays(plan, ymOf(key));
   if (plan.type !== 'month' && !days.length) return { kind: 'none' };
   const start = s.activeStart || today;
@@ -120,7 +124,7 @@ export function skipText(sk, todayLabel) {
 /** Badge text: "Monday" · "Day 7 of 30" · "Pull · 2 of 3" */
 export function badgeText(info) {
   if (!info?.day) return '';
-  if (info.free) return 'Extra day';
+  if (info.free) return info.plan ? 'Extra day' : 'Today';
   if (info.plan.type === 'weekly') return info.day.label;
   if (info.plan.type === 'month') return `Day ${info.index + 1} of ${info.nDays}`;
   const n = info.plan.days.length;
@@ -213,5 +217,25 @@ export function todayRows(s, today, info) {
     return { e, i, need, nDone, done: need > 0 && nDone >= need, sets };
   });
   const current = rows.find(r => !r.done) || null;
-  return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan.name, label: info.day.label } };
+  return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan?.name || 'No plan', label: info.day.label } };
+}
+
+/**
+ * Recent workouts to repeat with one tap (no-plan users): the last `n` days with done sets, newest first.
+ * Each gets a name from its two main muscle groups ("Chest + Triceps") and its exercises with their set counts.
+ */
+export function recentWorkouts(s, today, n, nameOf) {
+  const out = [], seen = new Set();
+  for (const date of Object.keys(s.logs).filter(d => d < today).sort().reverse()) {
+    const ex = Object.entries(s.logs[date].sets)
+      .map(([name, sets]) => ({ name, sets: String(sets.filter(x => x.done).length) }))
+      .filter(e => +e.sets > 0);
+    if (!ex.length) continue;
+    const sig = ex.map(e => e.name).sort().join('|');
+    if (seen.has(sig)) continue;           // the same workout twice: show it once
+    seen.add(sig);
+    out.push({ date, name: nameOf(ex), ex });
+    if (out.length >= n) break;
+  }
+  return out;
 }

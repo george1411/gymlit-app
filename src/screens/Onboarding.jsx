@@ -58,7 +58,7 @@ export default function Onboarding() {
       onboarded: true
     });
     s.addWeight(today, +a.weight);
-    useUI.setState(plan ? { tab: 'home' } : { tab: 'workout', workoutView: 'plans' });
+    useUI.setState({ tab: 'home' });
   };
 
   const restore = async e => {

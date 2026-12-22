@@ -6,6 +6,7 @@ import { fmtLong, fmtMD, addDays, fmtShort, fromKey, DOW_LONG } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday, isCalendarPlan, planDays, ymOf, addMonths, workedOn } from '../logic';
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta, monthName } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
+import NoPlanStart from './NoPlan';
 import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, parseTime, fmtTime, bodyShare, exercisePicks, canonicalName } from '../exTypes';
 
 export default function Workout({ today }) {
@@ -33,6 +34,12 @@ function Today({ today }) {
   const expandEx = useUI(x => x.expandEx);
   const info = dayInfo(s, today, today);
 
+  if (info.kind === 'none' && !info.plan) return (
+    <div className="screen">
+      <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
+      <NoPlanStart today={today} inTrain />
+    </div>
+  );
   if (info.kind !== 'train') {
     return (
       <div className="screen">
@@ -133,7 +140,7 @@ function Today({ today }) {
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
-          {!startedToday(s, today) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>Back to your plan</button>}
+          {!startedToday(s, today) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>{info.plan ? 'Back to your plan' : 'Cancel workout'}</button>}
         </div>
       </>}
 
@@ -252,6 +259,7 @@ function ExpandedRow({ row, today, meta }) {
 }
 
 function PlanLink({ plan }) {
+  if (!plan) return null;
   return (
     <button className="linkbtn ellipsis" style={{ maxWidth: '55%' }}
       onClick={() => { useUI.setState({ workoutView: 'plans' }); useUI.getState().nav({ openPlan: plan.id, openDay: null }); }}>
