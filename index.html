@@ -30,8 +30,30 @@
           document.getElementById('crash-msg').textContent = errs.slice(-3).join('\n\n') + '\n\n' + navigator.userAgent;
           if (!shown) { shown = true; box.hidden = false; }
         };
+        // A stale copy of the app can ask for files from an older version that no longer exist.
+        // Then clear the old copy and reload once, by itself; the crash screen shows only if that fails.
+        function freshStart() {
+          var jobs = [];
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          return Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+        }
+        function autoFix() {
+          try {
+            var last = +sessionStorage.getItem('gl-autofix') || 0;
+            if (!navigator.onLine || Date.now() - last < 60000) return false;
+            sessionStorage.setItem('gl-autofix', String(Date.now()));
+          } catch (e) { return false; }
+          freshStart();
+          return true;
+        }
+        window.addEventListener('vite:preloadError', function (e) { if (autoFix()) e.preventDefault(); });
         window.addEventListener('error', function (e) {
-          if (e.target && e.target !== window && (e.target.src || e.target.href)) return window.__glCrash('Failed to load ' + (e.target.src || e.target.href));
+          if (e.target && e.target !== window && (e.target.src || e.target.href)) {
+            var url = e.target.src || e.target.href;
+            if (url.indexOf(location.origin + '/assets/') === 0 && autoFix()) return;
+            return window.__glCrash('Failed to load ' + url);
+          }
           if (!window.__glMounted) window.__glCrash((e.error && e.error.stack) || e.message);
         }, true);
         window.addEventListener('unhandledrejection', function (e) {
@@ -39,12 +61,7 @@
         });
         setTimeout(function () { if (!window.__glMounted) window.__glCrash('The app did not start within 8 seconds.'); }, 8000);
         document.getElementById('crash-reload').onclick = function () { location.reload(); };
-        document.getElementById('crash-update').onclick = function () {
-          var jobs = [];
-          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
-          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
-          Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
-        };
+        document.getElementById('crash-update').onclick = freshStart;
         document.getElementById('crash-backup').onclick = function () {
           var req = indexedDB.open('keyval-store');
           req.onsuccess = function () {
