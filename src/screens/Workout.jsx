@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, Play, Pause, RotateCcw, Moon, Plus, Minus, X, GripVertical, Check, Info } from 'lucide-react';
-import { useData, useUI, planBase } from '../store';
+import { useData, useUI, planBase, freeComplete } from '../store';
 import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
 import { fmtLong, fmtMD, addDays, fmtShort, fromKey, DOW_LONG } from '../dates';
 import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, startedToday, isCalendarPlan, planDays, ymOf, addMonths, workedOn } from '../logic';
@@ -140,7 +140,7 @@ function Today({ today }) {
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
-          {(info.plan || !startedToday(s, today)) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>{info.plan ? `Back to ${planToday(s, today)}` : 'Cancel workout'}</button>}
+          <LeaveFree s={s} today={today} info={info} />
         </div>
       </>}
 
@@ -152,6 +152,26 @@ function Today({ today }) {
       )}
       <div style={{ height: 64 }} aria-hidden="true" />{/* room for the floating rest timer */}
     </div>
+  );
+}
+
+/** "Back to Push Day" / "Cancel workout". An unfinished free workout isn't kept, so ask first if sets were logged. */
+function LeaveFree({ s, today, info }) {
+  const [sure, setSure] = useState(false);
+  const done = freeComplete(s, today);
+  if (!info.plan && done) return null;
+  const label = info.plan ? `Back to ${planToday(s, today)}` : 'Cancel workout';
+  const go = () => { s.cancelFree(today); setSure(false); };
+  if (!sure) return <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => (startedToday(s, today) && !done ? setSure(true) : go())}>{label}</button>;
+  return (
+    <Card className="compact" style={{ flex: 1 }}>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>This free workout isn’t finished</div>
+      <div className="small" style={{ marginTop: 4 }}>If you leave now, the sets you logged in it won’t be saved.</div>
+      <div className="btnrow" style={{ marginTop: 12 }}>
+        <button className="btn2 outline" onClick={() => setSure(false)}>Keep going</button>
+        <button className="btn2 solid" style={{ background: '#f4f4f0' }} onClick={go}>Leave</button>
+      </div>
+    </Card>
   );
 }
 

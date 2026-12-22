@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Flame, Settings, Sparkles, Download, X, Play, Moon, SkipForward, Plus } from 'lucide-react';
-import { useData, useUI, downloadBackup, planBase } from '../store';
+import { useData, useUI, downloadBackup, planBase, freeComplete } from '../store';
 import { muscleList, weeklyGroups } from '../muscles';
 import { Card, Chev, AiLowNote } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
@@ -195,6 +195,7 @@ function PreviewCard({ s, base, today, ev, onSkip }) {
           <SkipForward size={14} />DO {ev.day.label.toUpperCase()} TODAY
         </button>
       </div>
+      {s.freeDays?.[today] && startedToday(s, today) && !freeComplete(s, today) && <div className="small" style={{ marginTop: 10, color: '#8a8a82' }}>Your free workout isn’t finished, so its sets won’t be saved.</div>}
     </div>
   );
 }

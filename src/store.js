@@ -76,6 +76,24 @@ export function planBase(s, today) {
   return base;
 }
 
+/** Is today's free workout finished (every exercise has all its sets done)? */
+export function freeComplete(s, today) {
+  const fd = s.freeDays?.[today]; if (!fd || !fd.ex.length) return false;
+  const sets = s.logs[today]?.sets || {};
+  return fd.ex.every(e => (sets[e.name] || []).filter(x => x.done).length >= (parseInt(e.sets, 10) || 3));
+}
+
+/** Leaving a free workout: an unfinished one isn't kept — its exercises' sets are dropped from today's log. */
+function dropUnfinishedFree(s, today) {
+  const fd = s.freeDays?.[today], log = s.logs[today];
+  if (!fd || !log || freeComplete(s, today)) return {};
+  const sets = { ...log.sets };
+  fd.ex.forEach(e => { delete sets[e.name]; });
+  const logs = { ...s.logs };
+  if (Object.keys(sets).length) logs[today] = { ...log, sets }; else delete logs[today];
+  return { logs };
+}
+
 export function undoSkipPatch(s, today) {
   const sw = s.swap;
   if (!sw || sw.date !== today) return {};
@@ -121,7 +139,7 @@ export const useData = create(persist((setS, getS) => ({
     // a free workout can always be switched back to a plan workout; its logged sets stay on today
     if ((startedToday(s, today) && !s.freeDays?.[today]) || s.restMarks[today]) return {};
     const undo = undoSkipPatch(s, today);
-    if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; undo.freeDays = fd; }
+    if (s.freeDays?.[today]) { const fd = { ...s.freeDays }; delete fd[today]; Object.assign(undo, dropUnfinishedFree(s, today), { freeDays: fd }); }
     if (target === today) return undo;
     const base = { ...s, ...undo };   // the original plan for today
     const sk = planSkip(base, today, target);
@@ -137,9 +155,9 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })) } } };
   }),
   cancelFree: today => setS(s => {
-    if (!s.freeDays?.[today] || (startedToday(s, today) && !activePlan(s))) return {};
+    if (!s.freeDays?.[today] || (!activePlan(s) && freeComplete(s, today))) return {};
     const freeDays = { ...s.freeDays }; delete freeDays[today];
-    return { freeDays };
+    return { ...dropUnfinishedFree(s, today), freeDays };
   }),
   addFreeEx: (today, ex) => setS(s => {
     const fd = s.freeDays?.[today]; if (!fd || fd.ex.some(e => e.name === ex.name)) return {};
