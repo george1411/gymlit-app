@@ -19,7 +19,7 @@ const TABS = [
   ['home', 'HOME'],
   ['nutrition', 'FOOD'],
   ['workout', 'TRAIN'],   // the main tab sits in the middle
-  ['schedule', 'PLAN'],
+  ['schedule', 'SCHEDULE'],
   ['progress', 'STATS']
 ];
 

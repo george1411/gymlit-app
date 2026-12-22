@@ -7,7 +7,7 @@ import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, s
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta, monthName } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
 import NoPlanStart from './NoPlan';
-import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, parseTime, fmtTime, bodyShare, exercisePicks, canonicalName } from '../exTypes';
+import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, fmtTime, bodyShare, exercisePicks, canonicalName, setFilled } from '../exTypes';
 
 export default function Workout({ today }) {
   const ui = useUI();
@@ -182,15 +182,16 @@ function ExpandedRow({ row, today, meta }) {
   useEffect(() => { if (!run) return; const id = setInterval(() => setTick(x => x + 1), 250); return () => clearInterval(id); }, [run]);
 
   const onFocus = () => useUI.setState({ expandEx: e.name });
-  const patch = (k, p) => s.setSet(today, meta, e.name, need, k, p);
+  // keep this exercise open while typing; once every set is filled and you leave its boxes, move on to the next one
+  const onBlur = () => setTimeout(() => {
+    if (box.current && box.current.contains(document.activeElement)) return;
+    const cur = useData.getState().logs[today]?.sets[e.name] || [];
+    const complete = Array.from({ length: need }, (_, k) => cur[k] || {}).every(x => setFilled(ty, x));
+    if (complete && useUI.getState().expandEx === e.name) useUI.setState({ expandEx: null });
+  }, 250);
+  // a set counts as done once all its boxes are filled
+  const patch = (k, p) => s.setSet(today, meta, e.name, need, k, { ...p, done: setFilled(ty, { ...sets[k], ...p }) });
   const prevSet = k => prev ? (prev[k] || prev[prev.length - 1]) : null;
-  // hint: the same set last time; on a first go, what you typed in an earlier set today
-  const hint = (k, f) => {
-    const p = prevSet(k);
-    if (p && String(p[f.key] ?? '').trim()) return String(p[f.key]);
-    for (let j = k - 1; j >= 0; j--) { const v = String(sets[j][f.key] ?? '').trim(); if (v) return v; }
-    return '';
-  };
   const elapsed = () => run ? Math.floor((Date.now() - run.start) / 1000) : 0;
   const stopTimer = () => { if (!run) return null; const v = fmtTime(elapsed()); patch(run.k, { [run.key]: v }); setRun(null); return run; };
   const startTimer = k => {
@@ -201,24 +202,7 @@ function ExpandedRow({ row, today, meta }) {
     setRun({ k, key: f.key, start: Date.now() });
     onFocus();
   };
-  const toggle = k => {
-    const x = sets[k];
-    if (x.done) { patch(k, { done: false }); return; }
-    let cur = x;
-    if (run && run.k === k) { const v = fmtTime(elapsed()); cur = { ...x, [run.key]: v }; setRun(null); }
-    const fill = {};
-    for (const f of F) {
-      let v = String(cur[f.key] ?? '').trim() || hint(k, f);
-      if (!v) { box.current?.querySelector(`[data-set="${k}"][data-key="${f.key}"]`)?.focus(); return; }
-      if (f.time) v = fmtTime(parseTime(v));
-      fill[f.key] = v;
-    }
-    patch(k, { ...fill, done: true });
-    if (navigator.vibrate) navigator.vibrate(12);
-    const allDone = sets.every((y, j) => j === k || y.done);
-    if (allDone) setTimeout(() => { if (useUI.getState().expandEx === e.name || !useUI.getState().expandEx) useUI.setState({ expandEx: null }); }, 450);
-  };
-  const cols = `26px minmax(52px, 64px) ${F.map(() => 'minmax(0,1fr)').join(' ')}${timeF.length ? ' 40px' : ''} 40px`;
+  const cols = `26px minmax(52px, 64px) ${F.map(() => 'minmax(0,1fr)').join(' ')}${timeF.length ? ' 40px' : ''}`;
   return (
     <div ref={box} style={{ padding: 14, background: 'rgba(212,255,58,0.06)', borderBottom: '1px solid #222220' }}>
       <div className="flex" style={{ gap: 12 }}>
@@ -233,7 +217,7 @@ function ExpandedRow({ row, today, meta }) {
       <div className="setgrid" style={{ gridTemplateColumns: cols }}>
         <span className="colhead">SET</span><span className="colhead" style={{ textAlign: 'center' }}>LAST</span>
         {F.map(f => <span key={f.key} className="colhead" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{f.label}</span>)}
-        {timeF.length > 0 && <span />}<span />
+        {timeF.length > 0 && <span />}
         {sets.map((st, k) => {
           const p = prevSet(k);
           const live = run && run.k === k;
@@ -243,14 +227,13 @@ function ExpandedRow({ row, today, meta }) {
             ...F.map(f => {
               const isLive = live && run.key === f.key;
               return <input key={f.key + k} data-set={k} data-key={f.key} className={'input num' + (isLive ? ' live' : '')} inputMode={f.mode}
-                value={isLive ? fmtTime(elapsed()) : (st[f.key] ?? '')} placeholder={hint(k, f)} aria-label={`Set ${k + 1} ${f.label.toLowerCase()}`}
-                readOnly={isLive} onFocus={onFocus}
+                value={isLive ? fmtTime(elapsed()) : (st[f.key] ?? '')} placeholder="–" aria-label={`Set ${k + 1} ${f.label.toLowerCase()}`}
+                readOnly={isLive} onFocus={onFocus} onBlur={onBlur}
                 onChange={ev => patch(k, { [f.key]: f.mode === 'decimal' ? ev.target.value.replace(',', '.') : ev.target.value })} />;
             }),
             timeF.length > 0 && <button key={'p' + k} className={'setplay' + (live ? ' run' : '')} aria-label={live ? 'Stop timer' : 'Start timer'} onClick={() => startTimer(k)}>
               {live ? <svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" /></svg> : <svg viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z" /></svg>}
             </button>,
-            <button key={'c' + k} className={'setck' + (st.done ? ' on' : '')} aria-label={st.done ? `Undo set ${k + 1}` : `Log set ${k + 1}`} onClick={() => toggle(k)}><Check size={16} strokeWidth={3.5} /></button>
           ];
         })}
       </div>
