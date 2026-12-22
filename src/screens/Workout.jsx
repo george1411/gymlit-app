@@ -131,7 +131,6 @@ function Today({ today }) {
 
       {info.free && <>
         <div className="flex" style={{ gap: 18, paddingLeft: 4, marginTop: -4 }}>
-          {info.day.ex.length > 0 && <button className="linkbtn" onClick={() => useUI.getState().nav({ sheet: 'save', sheetData: { ex: info.day.ex, label: 'Free workout' } })}>Save as template</button>}
           {!startedToday(s, today) && <button className="linkbtn" style={{ color: '#9a9a92' }} onClick={() => s.cancelFree(today)}>Back to your plan</button>}
         </div>
       </>}
@@ -571,7 +570,6 @@ function DayEditor({ planId, di }) {
           {canCopyPrev ? <button className="btn2 tint" onClick={() => patchDay({ ex: prev.ex.map(x => ({ ...x })) })}>Copy previous {unit}</button> : null}
           <button className="btn2 solid" onClick={() => { setAdding(a => !a); setErr(''); }}>{adding ? 'Done adding' : '+ Add exercise'}</button>
         </div>
-        <button className="linkbtn" style={{ alignSelf: 'center', color: '#9a9a92', padding: '6px 12px' }} onClick={() => ui.nav({ sheet: 'dayoptions' })}>⋯ More options</button>
         {adding && (
           <Card style={{ padding: '6px 18px', borderColor: 'rgba(212,255,58,0.25)' }}>
             <div style={{ display: 'flex', gap: 8, padding: '12px 0 8px' }}>
