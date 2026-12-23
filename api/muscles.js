@@ -2,7 +2,7 @@
 // Uses the same env vars as parse-meal.js (ANTHROPIC_API_KEY, APP_PASSCODE, optional ANTHROPIC_MODEL).
 import { aiCaller } from '../lib/auth.js';
 
-const GROUPS = ['Chest', 'Upper chest', 'Shoulders', 'Side delts', 'Rear delts', 'Back', 'Lats', 'Traps',
+const GROUPS = ['Chest', 'Upper chest', 'Lower chest', 'Shoulders', 'Side delts', 'Rear delts', 'Back', 'Lats', 'Traps',
   'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core', 'Full body', 'Cardio'];
 
 const SYSTEM = 'You label gym exercises with the main muscle group they train. '

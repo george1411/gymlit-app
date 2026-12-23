@@ -288,13 +288,17 @@ export const useData = create(persist((setS, getS) => ({
   resetAll: () => setS(initialData())
 }), {
   name: 'gymlit',
-  version: 4,
+  version: 5,
   // v2: installs from before the first-run setup existed are already set up
   // v3: "Program" plans became month plans
   migrate: (p, v) => {
     let s = v < 2 ? { ...p, onboarded: true } : p;
     if (v < 3) s = programsToMonths(s);
     if (v < 4) s = extrasOffToday(s);
+    if (v < 5 && s.muscleGoals && 'Chest' in s.muscleGoals) {   // Chest split into Upper / Lower chest
+      const { Chest, ...rest } = s.muscleGoals;
+      s = { ...s, muscleGoals: { ...rest, 'Lower chest': Chest, ...(rest['Upper chest'] ? {} : { 'Upper chest': Chest }) } };
+    }
     return s;
   },
   storage: createJSONStorage(() => idbStorage),

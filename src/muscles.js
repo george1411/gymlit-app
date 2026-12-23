@@ -9,6 +9,7 @@ const RULES = [
   [/lateral raise|side raise|lateral fl(y|ye)/i, 'Side delts'],
   [/shoulder press|overhead press|military|arnold|front raise|upright row/i, 'Shoulders'],
   [/incline.*(press|fl(y|ye)|bench)/i, 'Upper chest'],
+  [/decline.*(press|fl(y|ye)|bench|push)/i, 'Lower chest'],
   [/leg curl|hamstring curl|romanian|\brdl\b|stiff.?leg|good morning|nordic/i, 'Hamstrings'],
   [/tricep|skull|kickback|pushdown|push-down|overhead.*extension|close.?grip|\bdips?\b/i, 'Triceps'],
   [/hammer|bicep|curl/i, 'Biceps'],
@@ -75,16 +76,17 @@ export function musclesOf(s, ex) {
 // Each exercise muscle → the single muscle we track, and its group.
 export const PART = {
   Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms',
-  Lats: 'Lats', Back: 'Upper back', Traps: 'Upper back',
-  Chest: 'Chest', 'Upper chest': 'Upper chest',
+  Lats: 'Lats', Back: 'Upper back', Traps: 'Traps',
+  // flat presses, flyes and push-ups work mostly the lower (sternal) chest; incline presses the upper chest
+  Chest: 'Lower chest', 'Lower chest': 'Lower chest', 'Upper chest': 'Upper chest',
   Shoulders: 'Front delts', 'Side delts': 'Side delts', 'Rear delts': 'Rear delts',
   Quads: 'Quads', Legs: 'Quads', Hamstrings: 'Hamstrings', Glutes: 'Glutes', Calves: 'Calves',
   Core: 'Core'
 };
 export const GROUPS = [
   ['Arms', ['Biceps', 'Triceps', 'Forearms']],
-  ['Back', ['Lats', 'Upper back']],
-  ['Chest', ['Chest', 'Upper chest']],
+  ['Back', ['Lats', 'Upper back', 'Traps']],
+  ['Chest', ['Upper chest', 'Lower chest']],
   ['Shoulders', ['Front delts', 'Side delts', 'Rear delts']],
   ['Legs', ['Quads', 'Hamstrings', 'Glutes', 'Calves']],
   ['Core', ['Core']]
@@ -95,7 +97,7 @@ export const groupOfPart = Object.fromEntries(GROUPS.flatMap(([g, ps]) => ps.map
 export const GROUP = Object.fromEntries(Object.entries(PART).map(([m, p]) => [m, groupOfPart[p]]));
 
 // Muscles that usually get enough work from other exercises: no goal unless you set one.
-const OPTIONAL = new Set(['Forearms', 'Upper chest', 'Front delts', 'Core']);
+const OPTIONAL = new Set(['Forearms', 'Traps', 'Front delts', 'Core']);
 
 /** Weekly sets goal for one muscle (0 = not tracked). */
 export const goalFor = (s, part) => {

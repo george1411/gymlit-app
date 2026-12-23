@@ -438,7 +438,7 @@ function MuscleGoalSheet() {
   const base = s.muscleGoal || 10;
   return (
     <Sheet title="Weekly sets goals">
-      <div className="note">Sets per week for each muscle. 10–20 is a common range for building muscle. Set a muscle to OFF if you don't want to track it (front delts and forearms get plenty from presses and pulls; core is off unless you turn it on).</div>
+      <div className="note">Sets per week for each muscle. 10–20 is a common range for building muscle. Set a muscle to OFF if you don't want to track it (front delts, forearms and traps get plenty from presses, pulls and rows; core is off unless you turn it on).</div>
       <div>
         <span className="fieldlabel">SET ALL MAIN MUSCLES TO</span>
         <div className="flex" style={{ gap: 6 }}>
