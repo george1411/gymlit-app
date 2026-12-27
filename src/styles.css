@@ -332,3 +332,6 @@ input.muscle-edit { color: #f2f3f5; }
 .h1, .h1x, .mega, .cond, .streak, .sheet-title, .calday span:first-child, .statval, .onb-brand, .onb-h, .onb-result b, .restdock-txt b, .restdock-len, .ask-btn, .setlast, .stepper b, .logas, .logas-item .t, .monthbar span, .todaytag, .noplan-go, .again-btn { font-style: italic; }
 .restlink { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 12px 0 4px; color: #969799; font-size: 13.5px; font-weight: 600; }
 .planbadge { font-size: 10px; letter-spacing: .06em; min-width: 72px; text-align: center; justify-content: center; }
+/* no visible scrollbars anywhere (scrolling still works) */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
