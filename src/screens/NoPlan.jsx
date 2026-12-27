@@ -10,8 +10,8 @@ const when = k => { const d = fromKey(k); return `${DOW_LONG[d.getDay()].slice(0
 export default function NoPlanStart({ today, inTrain }) {
   const s = useData();
   const recent = recentWorkouts(s, today, 3, ex => workoutName(s, ex));
-  const start = ex => {
-    s.startFree(today, ex);
+  const start = (ex, name) => {
+    s.startFree(today, ex, name);
     useUI.setState({ expandEx: null, workoutView: 'today' });
     if (!inTrain) useUI.getState().setTab('workout');
   };
@@ -33,7 +33,7 @@ export default function NoPlanStart({ today, inTrain }) {
                   <div className="rowtitle">{w.name}</div>
                   <div className="rowsub ellipsis">{when(w.date)} · {w.ex.length} exercise{w.ex.length === 1 ? '' : 's'} · {w.ex.slice(0, 2).map(e => e.name).join(', ')}</div>
                 </div>
-                <button className="again-btn" onClick={() => start(w.ex)} aria-label={`Do ${w.name} again`}><RotateCw size={13} strokeWidth={2.75} />AGAIN</button>
+                <button className="again-btn" onClick={() => start(w.ex, w.own)} aria-label={`Do ${w.name} again`}><RotateCw size={13} strokeWidth={2.75} />AGAIN</button>
               </div>
             ))}
           </div>

@@ -23,7 +23,7 @@ export function histLogs(s) {
   const m = histMemo.get(s.logs); if (m && m.ex === ex) return m.out;
   const out = { ...s.logs };
   for (const [d, list] of Object.entries(ex)) for (const w of list) {
-    const base = out[d] || { label: w.label, sets: {} };
+    const base = out[d] || { label: w.label, name: w.name, sets: {} };
     const sets = { ...base.sets };
     for (const [n, a] of Object.entries(w.sets)) sets[n] = (sets[n] || []).concat(a);
     out[d] = { ...base, sets };
@@ -84,7 +84,7 @@ export function dayInfo(s, key, today) {
   if (!plan) {
     // no plan: a workout started today is a free workout
     const free = s.freeDays?.[key];
-    return free ? { kind: 'train', free: true, plan: null, index: -1, day: { label: 'Free workout', rest: false, ex: free.ex } } : { kind: 'none' };
+    return free ? { kind: 'train', free: true, plan: null, index: -1, day: { label: free.name || 'Free workout', rest: false, ex: free.ex } } : { kind: 'none' };
   }
   const days = planDays(plan, ymOf(key));
   if (plan.type !== 'month' && !days.length) return { kind: 'none' };
@@ -92,7 +92,7 @@ export function dayInfo(s, key, today) {
   if (key < start && plan.type !== 'month') return { kind: 'none', plan };
   // a free workout: an extra day built from scratch; the plan waits until tomorrow
   const free = s.freeDays?.[key];
-  if (free) return { kind: 'train', free: true, plan, index: -1, day: { label: 'Free workout', rest: false, ex: free.ex }, dayNo: diffDays(start, key) + 1 };
+  if (free) return { kind: 'train', free: true, plan, index: -1, day: { label: free.name || 'Free workout', rest: false, ex: free.ex }, dayNo: diffDays(start, key) + 1 };
   if (!days) return { kind: 'none', plan, noMonth: ymOf(key) };
   const nat = naturalIndex(s, plan, key, today);
   if (nat < 0) return { kind: 'finished', plan };
@@ -257,7 +257,7 @@ export function recentWorkouts(s, today, n, nameOf) {
     const sig = ex.map(e => e.name).sort().join('|');
     if (seen.has(sig)) continue;           // the same workout twice: show it once
     seen.add(sig);
-    out.push({ date, name: nameOf(ex), ex });
+    out.push({ date, name: H[date].name || nameOf(ex), own: H[date].name || null, ex });
     if (out.length >= n) break;
   }
   return out;

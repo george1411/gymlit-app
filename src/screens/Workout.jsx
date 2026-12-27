@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, Play, Pause, RotateCcw, Moon, Plus, Minus, X, GripVertical, Check, Info } from 'lucide-react';
+import { Clock, Play, Pause, RotateCcw, Moon, Plus, Minus, X, Pencil, GripVertical, Check, Info } from 'lucide-react';
 import { useData, useUI, planBase, freeComplete } from '../store';
 import { Card, Back, Chev, Bar, Seg, scalePoints, ptsStr, useDragSort, EditableTitle } from '../ui';
 import { fmtLong, fmtMD, addDays, fmtShort, fromKey, DOW_LONG } from '../dates';
@@ -93,7 +93,7 @@ function Today({ today }) {
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div>
         <div className="between"><span className="eyebrow">{badgeText(info)}</span><PlanLink plan={info.plan} /></div>
-        <h1 className="mega">{info.day.label}</h1>
+        {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega">{info.day.label}</h1>}
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
 
@@ -189,6 +189,24 @@ function RestLink({ s, today, info }) {
         <button className="btn2 solid" style={{ background: '#f2f3f5' }} onClick={() => { s.toggleRestToday(today); setSure(false); }}>Rest today</button>
       </div>
     </Card>
+  );
+}
+
+/** Free workout title: tap to give it your own name (empty = back to "Free workout"). */
+function FreeTitle({ s, today, label }) {
+  const [edit, setEdit] = useState(false);
+  const own = s.freeDays?.[today]?.name || '';
+  const [draft, setDraft] = useState(own);
+  const done = () => { s.renameFree(today, draft); setEdit(false); };
+  if (edit) return (
+    <input className="title-input mega" autoFocus value={draft} placeholder="Name this workout" maxLength={40} aria-label="Workout name"
+      style={{ width: '100%' }} onChange={e => setDraft(e.target.value)} onBlur={done}
+      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(own); setEdit(false); } }} />
+  );
+  return (
+    <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own); setEdit(true); }} aria-label="Name this workout">
+      <h1 className="mega">{label}<Pencil size={18} color="#6a6b6d" style={{ marginLeft: 10, verticalAlign: 'middle' }} /></h1>
+    </button>
   );
 }
 

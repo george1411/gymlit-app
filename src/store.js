@@ -78,6 +78,9 @@ export function planBase(s, today) {
 }
 
 /** Is today's free workout finished (every exercise has all its sets done)? */
+/** A free workout's own name, saved on its log so history and Do again keep it. */
+const freeName = (s, date) => (s.freeDays?.[date]?.name ? { name: s.freeDays[date].name } : {});
+
 export function freeComplete(s, today) {
   const fd = s.freeDays?.[today]; if (!fd || !fd.ex.length) return false;
   const sets = s.logs[today]?.sets || {};
@@ -96,7 +99,7 @@ function leaveFree(s, today) {
   const logs = { ...s.logs };
   if (Object.keys(sets).length) logs[today] = { ...log, sets }; else delete logs[today];
   const out = { logs };
-  if (freeComplete(s, today)) out.extraLogs = { ...s.extraLogs, [today]: [...(s.extraLogs?.[today] || []), { label: 'Free workout', sets: moved }] };
+  if (freeComplete(s, today)) out.extraLogs = { ...s.extraLogs, [today]: [...(s.extraLogs?.[today] || []), { label: 'Free workout', ...(fd.name ? { name: fd.name } : {}), sets: moved }] };
   return out;
 }
 
@@ -131,12 +134,12 @@ export const useData = create(persist((setS, getS) => ({
     const cur = (log.sets[exName] || []).slice();
     while (cur.length < nSets) cur.push({ w: '', r: '', done: false });
     cur[i] = { ...cur[i], ...patch };
-    return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, sets: { ...log.sets, [exName]: cur } } } };
+    return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, ...freeName(s, date), sets: { ...log.sets, [exName]: cur } } } };
   }),
 
   setSets: (date, meta, exName, arr) => setS(s => {
     const log = s.logs[date] || { plan: meta.plan, label: meta.label, sets: {} };
-    return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, sets: { ...log.sets, [exName]: arr } } } };
+    return { logs: { ...s.logs, [date]: { ...log, plan: meta.plan, label: meta.label, ...freeName(s, date), sets: { ...log.sets, [exName]: arr } } } };
   }),
 
   // keeps split-cycle computation cheap: move anchor to today
@@ -169,10 +172,20 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undo, swap: { ...swap, prevAnchor: base.splitAnchor }, splitAnchor: { index: sk.to, date: today } };
   }),
   // free workout: today becomes an extra day you build yourself
-  startFree: (today, ex = []) => setS(s => {
+  startFree: (today, ex = [], name) => setS(s => {
     // with a plan, a started plan workout can't turn into a free one; with no plan there's nothing to protect
     if ((startedToday(s, today) && activePlan(s)) || s.freeDays?.[today]) return {};
-    return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })) } } };
+    return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })), ...(name ? { name } : {}) } } };
+  }),
+  /** Your own name for today's free workout ('' = back to the automatic one). */
+  renameFree: (today, name) => setS(s => {
+    const fd = s.freeDays?.[today]; if (!fd) return {};
+    const v = name.trim().slice(0, 40);
+    const { name: _, ...rest } = fd;
+    const out = { freeDays: { ...s.freeDays, [today]: v ? { ...rest, name: v } : rest } };
+    const log = s.logs[today];
+    if (log) { const { name: __, ...l } = log; out.logs = { ...s.logs, [today]: v ? { ...l, name: v } : l }; }
+    return out;
   }),
   cancelFree: today => setS(s => {
     if (!s.freeDays?.[today] || (!activePlan(s) && freeComplete(s, today))) return {};  // with no plan, a finished one just stays
