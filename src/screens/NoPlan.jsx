@@ -9,7 +9,6 @@ const when = k => { const d = fromKey(k); return `${DOW_LONG[d.getDay()].slice(0
 /** For people without a plan: start an empty workout, or repeat a recent one. */
 export default function NoPlanStart({ today, inTrain }) {
   const s = useData();
-  const recent = recentWorkouts(s, today, 3, ex => workoutName(s, ex));
   const start = (ex, name) => {
     s.startFree(today, ex, name);
     useUI.setState({ expandEx: null, workoutView: 'today' });
@@ -23,7 +22,17 @@ export default function NoPlanStart({ today, inTrain }) {
         <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 280, textAlign: 'left' }}>Add exercises as you train. Nothing is scheduled, so there's never a missed day.</div>
         <span className="noplan-go"><Play size={15} fill="currentColor" />START</span>
       </button>
-      {recent.length > 0 && (
+      <DoAgain s={s} today={today} start={start} />
+      <div className="note" style={{ textAlign: 'center' }}>Want a schedule after all? <b style={{ color: '#969799' }}>Train › Plans</b> has Cycle, Weekly and Month plans.</div>
+    </div>
+  );
+}
+
+/** Your last few different workouts, each with AGAIN. `start(ex, name)` begins it today. */
+export function DoAgain({ s, today, start }) {
+  const recent = recentWorkouts(s, today, 3, ex => workoutName(s, ex));
+  return (
+    recent.length > 0 && (
         <div>
           <div className="section-head"><span className="label">Do again</span></div>
           <div className="card list" style={{ marginTop: 10 }}>
@@ -38,8 +47,19 @@ export default function NoPlanStart({ today, inTrain }) {
             ))}
           </div>
         </div>
-      )}
-      <div className="note" style={{ textAlign: 'center' }}>Want a schedule after all? <b style={{ color: '#969799' }}>Train › Plans</b> has Cycle, Weekly and Month plans.</div>
-    </div>
+    )
   );
+}
+
+/** Do again on Home while today's Freestyle workout is still empty: AGAIN swaps it for that workout. */
+export function DoAgainHome({ today }) {
+  const s = useData();
+  const start = (ex, name) => {
+    const st = useData.getState();
+    st.cancelFree(today);
+    useData.getState().startFree(today, ex, name);
+    useUI.setState({ expandEx: null, workoutView: 'today' });
+    useUI.getState().setTab('workout');
+  };
+  return <DoAgain s={s} today={today} start={start} />;
 }

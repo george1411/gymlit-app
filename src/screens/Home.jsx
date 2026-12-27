@@ -6,7 +6,7 @@ import { Card, Chev, AiLowNote } from '../ui';
 import { fromKey, DOW_SHORT, MONTHS, addDays, diffDays, fmtShort, weekStart } from '../dates';
 import { dayInfo, dayTitle, badgeText, upcoming, streak, sumMeals, fmt, todayRows, startedToday, planSkip, isCalendarPlan } from '../logic';
 import { monthName } from '../data';
-import NoPlanStart from './NoPlan';
+import NoPlanStart, { DoAgainHome } from './NoPlan';
 
 const condDate = k => { const d = fromKey(k); return `${DOW_SHORT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()}`; };
 
@@ -62,7 +62,7 @@ export default function Home({ today }) {
         </Card>
       )}
 
-      <div>
+      {!s.activePlanId ? (s.freeDays?.[today] && !startedToday(s, today) && <DoAgainHome today={today} />) : <div>
         <div className="section-head">
           <span className="label">Coming up</span>
           <button className="linkbtn" onClick={() => setTab('schedule')}>Full schedule ›</button>
@@ -79,7 +79,7 @@ export default function Home({ today }) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       <MusclesWeek groups={weekly} onGoals={() => nav({ sheet: 'musclegoal' })} />
     </div>
