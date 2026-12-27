@@ -210,6 +210,33 @@ function FreeTitle({ s, today, label }) {
   );
 }
 
+/** Built-in "No plan" option in the plans list: free workouts, picked as you go. */
+function NoPlanCard({ s }) {
+  const [sure, setSure] = useState(false);
+  const active = !s.activePlanId;
+  if (sure) return (
+    <Card className="compact">
+      <div style={{ fontSize: 14, fontWeight: 700 }}>Train without a plan?</div>
+      <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>Today shows Start a workout and Do again. Your plans stay saved; you can put one back in use any time.</div>
+      <div className="btnrow" style={{ marginTop: 12 }}>
+        <button className="btn2 outline" onClick={() => setSure(false)}>Cancel</button>
+        <button className="btn2 solid" onClick={() => { s.setActivePlan(null); setSure(false); useUI.setState({ workoutView: 'today' }); }}>Use no plan</button>
+      </div>
+    </Card>
+  );
+  return (
+    <Card className="compact" onClick={() => !active && setSure(true)}
+      style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(0,252,147,0.35)' : undefined }}>
+      <div className="grow">
+        <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>No plan</div>
+        <div className="small" style={{ marginTop: 3 }}>Free workouts · pick each one as you go</div>
+      </div>
+      <span className={'badge' + (active ? ' green' : '')} style={{ fontSize: 10, letterSpacing: '.06em' }}>{active ? 'IN USE' : 'FREE'}</span>
+      {!active && <Chev />}
+    </Card>
+  );
+}
+
 /** Name of the plan workout a free day replaced ("Push"), for the way back. */
 function planToday(s, today) {
   const o = dayInfo(planBase(s, today), today, today);
@@ -463,7 +490,7 @@ function Plans() {
           </Card>
         );
       })}
-      {s.plans.length === 0 && <div className="empty">No plans yet — tap + to create one.</div>}
+      {!removing && <NoPlanCard s={s} />}
     </div>
   );
 }
