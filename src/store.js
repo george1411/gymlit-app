@@ -194,9 +194,15 @@ export const useData = create(persist((setS, getS) => ({
   undoSkip: today => setS(s => (startedToday(s, today) ? {} : undoSkipPatch(s, today))),
 
   // ---------- plans ----------
-  setActivePlan: id => setS(() => {
+  setActivePlan: id => setS(s => {
     const today = todayKey();
-    return { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today }, swap: null };
+    const out = { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today }, swap: null };
+    // switching to a plan: today becomes that plan's workout, not the free workout you had open
+    if (id && s.freeDays?.[today]) {
+      const freeDays = { ...s.freeDays }; delete freeDays[today];
+      Object.assign(out, leaveFree(s, today), { freeDays });
+    }
+    return out;
   }),
   addPlan: (name, type, ym) => {
     if (type === 'month') {
