@@ -456,7 +456,7 @@ function Plans() {
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div className="between" style={{ marginTop: 2 }}>
         <div className="h1">Plans</div>
-        <div className="flex" style={{ gap: 4 }}>
+        <div className="flex" style={{ gap: 18 }}>
           {s.plans.length > 0 && (removing
             ? <button className="linkbtn" style={{ color: '#f2f3f5', padding: '8px 10px' }} onClick={stop}>Done</button>
             : <button className="iconbtn" style={{ color: '#868789' }} onClick={() => setRemoving(true)} aria-label="Remove a plan"><Minus size={20} strokeWidth={2.5} /></button>)}
