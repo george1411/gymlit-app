@@ -93,7 +93,7 @@ function Today({ today }) {
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div>
         <div className="between"><span className="eyebrow">{badgeText(info)}</span><PlanLink plan={info.plan} /></div>
-        {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega">{info.day.label}</h1>}
+        {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega" style={{ fontSize: megaSize(info.day.label) }}>{info.day.label}</h1>}
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
 
@@ -192,6 +192,12 @@ function RestLink({ s, today, info }) {
   );
 }
 
+/** Big title size that keeps its longest word on one line of the screen. */
+export const megaSize = text => {
+  const L = Math.max(4, ...String(text).split(/\s+/).map(w => w.length));
+  return `min(96px, calc((100vw - 44px) / ${(L * 0.47).toFixed(2)}))`;
+};
+
 /** Free workout title: tap to give it your own name (empty = back to "Free workout"). */
 function FreeTitle({ s, today, label }) {
   const [edit, setEdit] = useState(false);
@@ -200,12 +206,12 @@ function FreeTitle({ s, today, label }) {
   const done = () => { s.renameFree(today, draft); setEdit(false); };
   if (edit) return (
     <input className="title-input mega" autoFocus value={draft} placeholder="Name this workout" maxLength={40} aria-label="Workout name"
-      style={{ width: '100%' }} onChange={e => setDraft(e.target.value)} onBlur={done}
+      style={{ width: '100%', fontSize: megaSize(draft || 'Freestyle') }} onChange={e => setDraft(e.target.value)} onBlur={done}
       onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(own); setEdit(false); } }} />
   );
   return (
     <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own); setEdit(true); }} aria-label="Name this workout">
-      <h1 className="mega">{label}</h1>
+      <h1 className="mega" style={{ fontSize: megaSize(label) }}>{label}</h1>
     </button>
   );
 }
@@ -231,8 +237,8 @@ function NoPlanCard({ s, locked }) {
         <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>Freestyle</div>
         <div className="small" style={{ marginTop: 3 }}>Build each workout as you go</div>
       </div>
-      <span className={'badge' + (active ? ' green' : '')} style={{ fontSize: 10, letterSpacing: '.06em' }}>{active ? 'IN USE' : 'FREESTYLE'}</span>
-      {!active && !locked && <Chev />}
+      <span className={'badge planbadge' + (active ? ' green' : '')}>{active ? 'IN USE' : 'FREE'}</span>
+      <span style={{ visibility: active || locked ? 'hidden' : 'visible', display: 'flex' }}><Chev /></span>
     </Card>
   );
 }
@@ -484,8 +490,8 @@ function Plans() {
               <div className="small" style={{ marginTop: 3 }}>{planMeta(p)}</div>
             </div>
             {active
-              ? <span className="badge green" style={{ fontSize: 10, letterSpacing: '.06em' }}>IN USE</span>
-              : <span className="badge" style={{ fontSize: 10, letterSpacing: '.06em' }}>{TYPE_LABEL[p.type]}</span>}
+              ? <span className="badge green planbadge">IN USE</span>
+              : <span className="badge planbadge">{TYPE_LABEL[p.type]}</span>}
             {removing ? <span className="rmdot" aria-label={`Remove ${p.name}`}><Minus size={14} strokeWidth={3} /></span> : <Chev />}
           </Card>
         );
