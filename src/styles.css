@@ -302,7 +302,7 @@ input.muscle-edit { color: #f2f3f5; }
 .stepper span { min-width: 54px; text-align: center; font-size: 13px; color: #969799; }
 .stepper b { font-family: var(--cond); font-size: 19px; color: #00fc93; }
 .logas { flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font-family: var(--cond); font-weight: 800; font-size: 15px; letter-spacing: .06em; color: #f2f3f5; }
-.logas.main { color: #00fc93; border-color: rgba(0,252,147,.3); }
+.logas.main { color: #f2f3f5; }
 .logas .car { color: #6a6b6d; font-size: 11px; }
 .logas-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; background: #1d1e20; border: 1px solid #303133; border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.55); }
 .logas-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; text-align: left; }
