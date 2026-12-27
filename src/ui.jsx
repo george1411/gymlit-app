@@ -221,15 +221,30 @@ export function useDragSort(count, onMove) {
 export function EditableTitle({ value, onChange, className = 'h1x', label = 'name' }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  const done = () => { const v = draft.trim(); if (v) onChange(v); else setDraft(value); setEditing(false); };
-  if (editing) return (
+  const box = useRef(null);
+  const save = v => { const x = String(v).trim(); if (x && x !== value) onChange(x); setEditing(false); };
+  const small = className === 'muscle-edit';
+  if (editing && small) return (
     <input className={'title-input ' + className} autoFocus value={draft} aria-label={'Edit ' + label}
-      onChange={e => setDraft(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(value); setEditing(false); } }} />
+      onChange={e => setDraft(e.target.value)} onBlur={() => save(draft)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(value); setEditing(false); } }} />
+  );
+  if (editing) return (
+    // same look as renaming a Freestyle workout: the name stays in place, underlined, with Done below
+    <div ref={box} style={{ width: '100%' }}>
+      <input className={className + ' title-edit'} autoFocus value={draft} placeholder={value} aria-label={'Edit ' + label}
+        onChange={e => setDraft(e.target.value)}
+        onBlur={() => setTimeout(() => { if (box.current && !box.current.contains(document.activeElement)) save(draft); }, 120)}
+        onKeyDown={e => { if (e.key === 'Enter') save(draft); if (e.key === 'Escape') { setDraft(value); setEditing(false); } }} />
+      <div className="between" style={{ marginTop: 8 }}>
+        <span className="small">Rename {label}</span>
+        <button className="linkbtn" onMouseDown={e => e.preventDefault()} onClick={() => save(draft)}>Done</button>
+      </div>
+    </div>
   );
   return (
     <button className={'flex ' + className} style={{ gap: 10, maxWidth: '100%', textAlign: 'left' }} onClick={() => { setDraft(value); setEditing(true); }} aria-label={'Rename ' + label}>
       <span className="ellipsis">{value}</span>
-      <Pencil size={15} color="#555" style={{ flexShrink: 0 }} />
+      {small && <Pencil size={15} color="#555" style={{ flexShrink: 0 }} />}
     </button>
   );
 }

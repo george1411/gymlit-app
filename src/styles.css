@@ -336,4 +336,5 @@ input.muscle-edit { color: #f2f3f5; }
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .title-edit { display: block; width: 100%; background: transparent; border: 0; border-bottom: 3px solid var(--lime); outline: none; padding: 0 0 4px; caret-color: var(--lime); }
-.title-edit::selection { background: rgba(0,252,147,0.25); }
+.title-edit::selection { background: transparent; }
+.title-edit::placeholder { color: rgba(255,255,255,0.22); }

@@ -202,15 +202,15 @@ export const megaSize = text => {
 function FreeTitle({ s, today, label }) {
   const [edit, setEdit] = useState(false);
   const own = s.freeDays?.[today]?.name || '';
-  const [draft, setDraft] = useState(own || label);
+  const [draft, setDraft] = useState(own);
   const box = useRef(null);
   const save = v => { s.renameFree(today, v === 'Freestyle' ? '' : v); setEdit(false); };
   // leaving the box (not for Reset / Done) saves
   const blur = () => setTimeout(() => { if (box.current && !box.current.contains(document.activeElement)) save(draft); }, 120);
   if (edit) return (
     <div ref={box}>
-      <input className="mega title-edit" autoFocus value={draft} maxLength={40} aria-label="Workout name"
-        style={{ fontSize: megaSize(draft || 'Freestyle') }} onFocus={e => e.target.select()}
+      <input className="mega title-edit" autoFocus value={draft} placeholder={label} maxLength={40} aria-label="Workout name"
+        style={{ fontSize: megaSize(draft || label) }}
         onChange={e => setDraft(e.target.value)} onBlur={blur}
         onKeyDown={e => { if (e.key === 'Enter') save(draft); if (e.key === 'Escape') setEdit(false); }} />
       <div className="between" style={{ marginTop: 10 }}>
@@ -223,7 +223,7 @@ function FreeTitle({ s, today, label }) {
     </div>
   );
   return (
-    <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own || label); setEdit(true); }} aria-label="Name this workout">
+    <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own); setEdit(true); }} aria-label="Name this workout">
       <h1 className="mega" style={{ fontSize: megaSize(label) }}>{label}</h1>
     </button>
   );
