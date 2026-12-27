@@ -68,7 +68,7 @@ export default function Home({ today }) {
           <button className="linkbtn" onClick={() => setTab('schedule')}>Full schedule ›</button>
         </div>
         <div className="card" style={{ marginTop: 10, padding: '0 14px' }}>
-          {next.length === 0 && <div className="empty">Nothing planned — pick a plan in Train › Plans.</div>}
+          {next.length === 0 && <div className="empty">{s.activePlanId ? 'Nothing planned for the next days.' : 'You’re on Freestyle, so nothing is scheduled. Each day, build your workout as you go.'}</div>}
           {next.map((ev, i) => (
             <button key={ev.key} className="flex" style={{ width: '100%', gap: 12, padding: '11px 0', borderBottom: i < next.length - 1 ? '1px solid #242527' : 0 }}
               onClick={() => { useUI.setState({ calSel: ev.key }); setTab('schedule'); }}>
