@@ -211,7 +211,7 @@ function FreeTitle({ s, today, label }) {
 }
 
 /** Built-in "No plan" option in the plans list: free workouts, picked as you go. */
-function NoPlanCard({ s }) {
+function NoPlanCard({ s, locked }) {
   const [sure, setSure] = useState(false);
   const active = !s.activePlanId;
   if (sure) return (
@@ -225,14 +225,14 @@ function NoPlanCard({ s }) {
     </Card>
   );
   return (
-    <Card className="compact" onClick={() => !active && setSure(true)}
-      style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(0,252,147,0.35)' : undefined }}>
+    <Card className="compact" onClick={() => !active && !locked && setSure(true)}
+      style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(0,252,147,0.35)' : undefined, opacity: locked ? 0.45 : 1 }}>
       <div className="grow">
         <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>No plan</div>
         <div className="small" style={{ marginTop: 3 }}>Free workouts · pick each one as you go</div>
       </div>
       <span className={'badge' + (active ? ' green' : '')} style={{ fontSize: 10, letterSpacing: '.06em' }}>{active ? 'IN USE' : 'FREE'}</span>
-      {!active && <Chev />}
+      {!active && !locked && <Chev />}
     </Card>
   );
 }
@@ -490,7 +490,7 @@ function Plans() {
           </Card>
         );
       })}
-      {!removing && <NoPlanCard s={s} />}
+      <NoPlanCard s={s} locked={removing} />
     </div>
   );
 }

@@ -201,8 +201,7 @@ function NewPlanSheet() {
   const types = [
     ['split', 'Cycle', 'Workouts in order, e.g. Push → Pull → Legs. The next one comes up whenever you train — great if your gym days vary.'],
     ['weekly', 'Same days every week', 'Monday is always Monday — e.g. Mon Upper, Tue Lower. Best for a fixed weekly routine.'],
-    ['month', 'Month', 'Every day of a month with its date (Day 1 = the 1st). Fill the days you train; copy it to next month when it ends.'],
-    ['none', 'No plan', 'Pick each workout as you go, like a gym notebook. Start any day and repeat a past workout in one tap.']
+    ['month', 'Month', 'Every day of a month with its date (Day 1 = the 1st). Fill the days you train; copy it to next month when it ends.']
   ];
   const free = type === 'none';
   const create = () => {
