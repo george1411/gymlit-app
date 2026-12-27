@@ -92,7 +92,7 @@ function Today({ today }) {
     <div className="screen">
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div>
-        <div className="between"><span className="eyebrow">{badgeText(info)}{info.free && !s.freeDays?.[today]?.name ? ' · tap the title to name it' : ''}</span><PlanLink plan={info.plan} /></div>
+        <div className="between"><span className="eyebrow">{badgeText(info)}</span><PlanLink plan={info.plan} /></div>
         {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega">{info.day.label}</h1>}
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
