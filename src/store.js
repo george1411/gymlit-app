@@ -99,7 +99,7 @@ function leaveFree(s, today) {
   const logs = { ...s.logs };
   if (Object.keys(sets).length) logs[today] = { ...log, sets }; else delete logs[today];
   const out = { logs };
-  if (freeComplete(s, today)) out.extraLogs = { ...s.extraLogs, [today]: [...(s.extraLogs?.[today] || []), { label: 'Free workout', ...(fd.name ? { name: fd.name } : {}), sets: moved }] };
+  if (freeComplete(s, today)) out.extraLogs = { ...s.extraLogs, [today]: [...(s.extraLogs?.[today] || []), { label: 'Freestyle', ...(fd.name ? { name: fd.name } : {}), sets: moved }] };
   return out;
 }
 
@@ -113,7 +113,7 @@ function extrasOffToday(s) {
   const sets = {}, moved = {};
   for (const [n, a] of Object.entries(log.sets)) (plan.has(n) ? sets : moved)[n] = a;
   if (!Object.keys(moved).length) return s;
-  return { ...s, logs: { ...s.logs, [today]: { ...log, sets } }, extraLogs: { ...(s.extraLogs || {}), [today]: [{ label: 'Free workout', sets: moved }] } };
+  return { ...s, logs: { ...s.logs, [today]: { ...log, sets } }, extraLogs: { ...(s.extraLogs || {}), [today]: [{ label: 'Freestyle', sets: moved }] } };
 }
 
 export function undoSkipPatch(s, today) {

@@ -43,7 +43,7 @@ export function buildAskContext(s, today) {
       const ty = typeOf(s, name);
       return `  ${name} [${PART[m] || m}/${GROUP[m] || '-'}, ${TYPE_NAME[ty.type]}${ty.side ? ' per side' : ''}]: ${done.map(x => fmtSet(ty, x)).join(', ')}`;
     }).filter(Boolean);
-    if (ex.length) L.push(`${d} ${dow(d)} · ${l.label || 'Workout'}${s.freeDays?.[d] ? ' (free workout)' : ''}\n${ex.join('\n')}`);
+    if (ex.length) L.push(`${d} ${dow(d)} · ${l.label || 'Workout'}${s.freeDays?.[d] ? ' (freestyle workout)' : ''}\n${ex.join('\n')}`);
   });
   const rests = Object.keys(s.restMarks || {}).filter(d => d >= from).sort();
   if (rests.length) L.push(`Rest days marked: ${rests.join(', ')}`);

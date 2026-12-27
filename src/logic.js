@@ -84,7 +84,7 @@ export function dayInfo(s, key, today) {
   if (!plan) {
     // no plan: a workout started today is a free workout
     const free = s.freeDays?.[key];
-    return free ? { kind: 'train', free: true, plan: null, index: -1, day: { label: free.name || 'Free workout', rest: false, ex: free.ex } } : { kind: 'none' };
+    return free ? { kind: 'train', free: true, plan: null, index: -1, day: { label: free.name || 'Freestyle', rest: false, ex: free.ex } } : { kind: 'none' };
   }
   const days = planDays(plan, ymOf(key));
   if (plan.type !== 'month' && !days.length) return { kind: 'none' };
@@ -92,7 +92,7 @@ export function dayInfo(s, key, today) {
   if (key < start && plan.type !== 'month') return { kind: 'none', plan };
   // a free workout: an extra day built from scratch; the plan waits until tomorrow
   const free = s.freeDays?.[key];
-  if (free) return { kind: 'train', free: true, plan, index: -1, day: { label: free.name || 'Free workout', rest: false, ex: free.ex }, dayNo: diffDays(start, key) + 1 };
+  if (free) return { kind: 'train', free: true, plan, index: -1, day: { label: free.name || 'Freestyle', rest: false, ex: free.ex }, dayNo: diffDays(start, key) + 1 };
   if (!days) return { kind: 'none', plan, noMonth: ymOf(key) };
   const nat = naturalIndex(s, plan, key, today);
   if (nat < 0) return { kind: 'finished', plan };
@@ -239,7 +239,7 @@ export function todayRows(s, today, info) {
     return { e, i, need, nDone, done: need > 0 && nDone >= need, sets };
   });
   const current = rows.find(r => !r.done) || null;
-  return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan?.name || 'No plan', label: info.day.label } };
+  return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan?.name || 'Freestyle', label: info.day.label } };
 }
 
 /**

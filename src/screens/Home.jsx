@@ -94,7 +94,7 @@ function TodayBlock({ s, today, info, onOpen }) {
     return (
       <div>
         <div className="eyebrow">{info.noMonth ? info.plan.name : none ? (info.kind === 'finished' ? 'Program finished' : 'No plan in use') : 'Today'}</div>
-        <h1 className="mega">{info.noMonth ? 'NEW MONTH' : none ? 'NO PLAN' : 'REST'}</h1>
+        <h1 className="mega">{info.noMonth ? 'NEW MONTH' : none ? 'FREESTYLE' : 'REST'}</h1>
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet.` : none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
         {info.noMonth
           ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); useUI.getState().nav({ openPlan: info.plan.id, openDay: null, openMonth: info.noMonth }); }}>PLAN {monthName(info.noMonth).split(' ')[0].toUpperCase()}</button>
@@ -145,7 +145,7 @@ function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
           <div className="tslide">
             <button className="todaycard freecard" onClick={() => { s.startFree(today); useUI.setState({ expandEx: null }); onOpen(null); }}>
               <span className="freeplus"><Plus size={30} strokeWidth={2.5} /></span>
-              <div className="cond" style={{ fontSize: 40, lineHeight: .95, color: '#f2f3f5', marginTop: 16 }}>FREE WORKOUT</div>
+              <div className="cond" style={{ fontSize: 40, lineHeight: .95, color: '#f2f3f5', marginTop: 16 }}>FREESTYLE</div>
               <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 260 }}>Build it as you go. An extra day — your plan waits, so tomorrow is still {base && dayInfo(base, today, today).day ? dayInfo(base, today, today).day.label : 'the next workout'}.</div>
             </button>
           </div>
@@ -154,7 +154,7 @@ function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
       <div className="tdots">
         {Array.from({ length: slides }, (_, i) => {
           const isFree = free && i === slides - 1;   // the free-workout card gets a small + instead of a dot
-          return <button key={i} className={(i === at ? 'on' : '') + (isFree ? ' plus' : '')} aria-label={isFree ? 'Free workout' : i ? `Preview workout ${i}` : 'Today'} onClick={() => goTo(i)}>
+          return <button key={i} className={(i === at ? 'on' : '') + (isFree ? ' plus' : '')} aria-label={isFree ? 'Freestyle' : i ? `Preview workout ${i}` : 'Today'} onClick={() => goTo(i)}>
             {isFree && <Plus size={11} strokeWidth={3.5} />}
           </button>;
         })}
@@ -195,7 +195,7 @@ function PreviewCard({ s, base, today, ev, onSkip }) {
           <SkipForward size={14} />DO {ev.day.label.toUpperCase()} TODAY
         </button>
       </div>
-      {s.freeDays?.[today] && startedToday(s, today) && !freeComplete(s, today) && <div className="small" style={{ marginTop: 10, color: '#868789' }}>Your free workout isn’t finished, so its sets won’t be saved.</div>}
+      {s.freeDays?.[today] && startedToday(s, today) && !freeComplete(s, today) && <div className="small" style={{ marginTop: 10, color: '#868789' }}>Your freestyle workout isn’t finished, so its sets won’t be saved.</div>}
     </div>
   );
 }

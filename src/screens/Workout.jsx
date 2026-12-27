@@ -58,7 +58,7 @@ function Today({ today }) {
         </> : <>
           <div>
             <div className="eyebrow">{info.noMonth ? info.plan.name : info.kind === 'finished' ? 'Program finished' : 'No plan in use'}</div>
-            <h1 className="mega">{info.noMonth ? 'NEW MONTH' : 'NO PLAN'}</h1>
+            <h1 className="mega">{info.noMonth ? 'NEW MONTH' : 'FREESTYLE'}</h1>
             <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet. Copy last month or start it empty.` : 'Open a plan and tap “Use this plan”.'}</div>
           </div>
           {info.noMonth
@@ -92,7 +92,7 @@ function Today({ today }) {
     <div className="screen">
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div>
-        <div className="between"><span className="eyebrow">{badgeText(info)}</span><PlanLink plan={info.plan} /></div>
+        <div className="between"><span className="eyebrow">{badgeText(info)}{info.free && !s.freeDays?.[today]?.name ? ' · tap the title to name it' : ''}</span><PlanLink plan={info.plan} /></div>
         {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega">{info.day.label}</h1>}
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
@@ -160,7 +160,7 @@ function LeaveFree({ s, today, info }) {
   if (!sure) return <button className="linkbtn" style={{ color: '#969799' }} onClick={() => (startedToday(s, today) && !done ? setSure(true) : go())}>{label}</button>;
   return (
     <Card className="compact" style={{ flex: 1 }}>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>This free workout isn’t finished</div>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>This freestyle workout isn’t finished</div>
       <div className="small" style={{ marginTop: 4 }}>If you leave now, the sets you logged in it won’t be saved.</div>
       <div className="btnrow" style={{ marginTop: 12 }}>
         <button className="btn2 outline" onClick={() => setSure(false)}>Keep going</button>
@@ -205,7 +205,7 @@ function FreeTitle({ s, today, label }) {
   );
   return (
     <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own); setEdit(true); }} aria-label="Name this workout">
-      <h1 className="mega">{label}<Pencil size={18} color="#6a6b6d" style={{ marginLeft: 10, verticalAlign: 'middle' }} /></h1>
+      <h1 className="mega">{label}</h1>
     </button>
   );
 }
@@ -216,11 +216,11 @@ function NoPlanCard({ s, locked }) {
   const active = !s.activePlanId;
   if (sure) return (
     <Card className="compact">
-      <div style={{ fontSize: 14, fontWeight: 700 }}>Train without a plan?</div>
-      <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>Today shows Start a workout and Do again. Your plans stay saved; you can put one back in use any time.</div>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>Switch to Freestyle?</div>
+      <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>Today shows Start freestyle and Do again. Your plans stay saved; you can put one back in use any time.</div>
       <div className="btnrow" style={{ marginTop: 12 }}>
         <button className="btn2 outline" onClick={() => setSure(false)}>Cancel</button>
-        <button className="btn2 solid" onClick={() => { s.setActivePlan(null); setSure(false); useUI.setState({ workoutView: 'today' }); }}>Use no plan</button>
+        <button className="btn2 solid" onClick={() => { s.setActivePlan(null); setSure(false); useUI.setState({ workoutView: 'today' }); }}>Use Freestyle</button>
       </div>
     </Card>
   );
@@ -228,10 +228,10 @@ function NoPlanCard({ s, locked }) {
     <Card className="compact" onClick={() => !active && !locked && setSure(true)}
       style={{ display: 'flex', alignItems: 'center', gap: 14, borderColor: active ? 'rgba(0,252,147,0.35)' : undefined, opacity: locked ? 0.45 : 1 }}>
       <div className="grow">
-        <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>No plan</div>
-        <div className="small" style={{ marginTop: 3 }}>Free workouts · pick each one as you go</div>
+        <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>Freestyle</div>
+        <div className="small" style={{ marginTop: 3 }}>Build each workout as you go</div>
       </div>
-      <span className={'badge' + (active ? ' green' : '')} style={{ fontSize: 10, letterSpacing: '.06em' }}>{active ? 'IN USE' : 'FREE'}</span>
+      <span className={'badge' + (active ? ' green' : '')} style={{ fontSize: 10, letterSpacing: '.06em' }}>{active ? 'IN USE' : 'FREESTYLE'}</span>
       {!active && !locked && <Chev />}
     </Card>
   );
