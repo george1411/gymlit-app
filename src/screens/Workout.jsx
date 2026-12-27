@@ -365,7 +365,6 @@ const mmss = sec => { const a = Math.abs(sec); return String(Math.floor(a / 60))
 export function ExerciseDetail({ name, from, today }) {
   const s = useData();
   const info = dayInfo(s, today, today);
-  const target = info.kind === 'train' ? info.day.ex.find(e => e.name === name) : null;
   const hist = exerciseHistory(s, name);
   const last = hist[hist.length - 1];
 
@@ -378,7 +377,6 @@ export function ExerciseDetail({ name, from, today }) {
         </div>
         <div className="eyebrow">Exercise history</div>
         <div className="h1x" style={{ marginTop: 4 }}>{name}</div>
-        {target && <div className="sub" style={{ marginTop: 4 }}>Today's target: {target.sets} × {target.reps}{target.kg ? ' @ ' + target.kg + ' kg' : ''}</div>}
       </div>
 
       {last && (
@@ -831,10 +829,10 @@ function MonthEditor({ plan, today }) {
             const training = !d.rest && d.ex.length > 0;
             const done = training && workedOn(s, key);
             const missed = training && past && !done;
-            const sub = d.rest ? 'Rest day' : !d.ex.length ? 'Empty — tap to add exercises' : (missed ? 'Missed · ' : '') + `${d.ex.length} exercise${d.ex.length === 1 ? '' : 's'} · ${muscleList(s, d.ex, 2).join(', ')}`;
+            const sub = d.rest ? 'Rest day' : !d.ex.length ? (past ? 'Nothing planned' : 'Empty — tap to add exercises') : (missed ? 'Missed · ' : '') + `${d.ex.length} exercise${d.ex.length === 1 ? '' : 's'} · ${muscleList(s, d.ex, 2).join(', ')}`;
             return (
-              <div key={i} ref={isToday ? todayRef : null} className="row tap" style={{ opacity: d.rest ? 0.55 : past ? 0.8 : 1, background: isToday ? 'rgba(0,252,147,0.07)' : undefined }} onClick={() => nav({ openDay: i, openMonth: ym })}>
-                <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: d.rest ? 'rgba(255,255,255,0.08)' : '#00fc93', flexShrink: 0 }} />
+              <div key={i} ref={isToday ? todayRef : null} className="row tap" style={{ opacity: d.rest ? 0.55 : past ? (training ? 0.8 : 0.45) : 1, background: isToday ? 'rgba(0,252,147,0.07)' : undefined }} onClick={() => nav({ openDay: i, openMonth: ym })}>
+                <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: training ? '#00fc93' : 'rgba(255,255,255,0.08)', flexShrink: 0 }} />
                 <span className="cond" style={{ width: 28, fontSize: 21, color: isToday ? '#00fc93' : d.rest ? '#525355' : '#c5c6c8' }}>{i + 1}</span>
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: d.rest ? '#666' : '#f2f3f5' }}>

@@ -19,8 +19,9 @@ export function defaultType(name) {
   const n = String(name || '').toLowerCase();
   const weighted = has(n, /dumbbell|barbell|weighted|kettlebell|cable|machine|db\b|kb\b/);
   let type = 'kgreps';
-  if (has(n, /\b(run|running|jog|jogging|bike|cycling|jump rope|skipping|elliptical|treadmill|walk|walking|stair)\b/)) type = 'cardio';
-  else if (has(n, /farmer|suitcase hold|carry/) ) type = 'kgtime';
+  // weighted carries first, so "Farmer Walk" isn't read as a walk
+  if (has(n, /farmer|suitcase|carry/)) type = 'kgtime';
+  else if (has(n, /\b(run|running|jog|jogging|bike|cycling|jump rope|skipping|elliptical|treadmill|walk|walking|stair)\b/)) type = 'cardio';
   else if (has(n, /plank|wall sit|dead ?hang|hollow|l-sit|hold\b|isometric|bridge hold/)) type = weighted ? 'kgtime' : 'time';
   else if (!weighted && has(n, /push-?ups?|pull-?ups?|chin-?ups?|\bdips?\b|crunch|sit-?ups?|burpee|leg raise|mountain climber|inverted row|pike/)) type = 'reps';
   const side = type !== 'cardio' && has(n, /one-?arm|single-?arm|single-?leg|one-?leg|bulgarian|lunge|step-?up|pistol|split squat|concentration|side plank|unilateral|kickstand/);
