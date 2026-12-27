@@ -146,7 +146,7 @@ export function skipText(sk, todayLabel) {
 /** Badge text: "Monday" · "Day 7 of 30" · "Pull · 2 of 3" */
 export function badgeText(info) {
   if (!info?.day) return '';
-  if (info.free) return info.plan ? 'Extra day' : 'Today';
+  if (info.free) return info.plan ? 'Extra day' : '';
   if (info.plan.type === 'weekly') return info.day.label;
   if (info.plan.type === 'month') return `Day ${info.index + 1} of ${info.nDays}`;
   const n = info.plan.days.length;

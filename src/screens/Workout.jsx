@@ -92,7 +92,7 @@ function Today({ today }) {
     <div className="screen">
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div>
-        <div className="between"><span className="eyebrow">{badgeText(info)}</span><PlanLink plan={info.plan} /></div>
+        <div className="between"><span className="eyebrow">{badgeText(info) || 'Today'}</span><PlanLink plan={info.plan} /></div>
         {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega" style={{ fontSize: megaSize(info.day.label) }}>{info.day.label}</h1>}
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
@@ -202,15 +202,28 @@ export const megaSize = text => {
 function FreeTitle({ s, today, label }) {
   const [edit, setEdit] = useState(false);
   const own = s.freeDays?.[today]?.name || '';
-  const [draft, setDraft] = useState(own);
-  const done = () => { s.renameFree(today, draft); setEdit(false); };
+  const [draft, setDraft] = useState(own || label);
+  const box = useRef(null);
+  const save = v => { s.renameFree(today, v === 'Freestyle' ? '' : v); setEdit(false); };
+  // leaving the box (not for Reset / Done) saves
+  const blur = () => setTimeout(() => { if (box.current && !box.current.contains(document.activeElement)) save(draft); }, 120);
   if (edit) return (
-    <input className="title-input mega" autoFocus value={draft} placeholder="Name this workout" maxLength={40} aria-label="Workout name"
-      style={{ width: '100%', fontSize: megaSize(draft || 'Freestyle') }} onChange={e => setDraft(e.target.value)} onBlur={done}
-      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(own); setEdit(false); } }} />
+    <div ref={box}>
+      <input className="mega title-edit" autoFocus value={draft} maxLength={40} aria-label="Workout name"
+        style={{ fontSize: megaSize(draft || 'Freestyle') }} onFocus={e => e.target.select()}
+        onChange={e => setDraft(e.target.value)} onBlur={blur}
+        onKeyDown={e => { if (e.key === 'Enter') save(draft); if (e.key === 'Escape') setEdit(false); }} />
+      <div className="between" style={{ marginTop: 10 }}>
+        <span className="small">Name this workout</span>
+        <span className="flex" style={{ gap: 18 }}>
+          <button className="linkbtn" style={{ color: '#969799' }} onMouseDown={e => e.preventDefault()} onClick={() => save('')}>Reset</button>
+          <button className="linkbtn" onMouseDown={e => e.preventDefault()} onClick={() => save(draft)}>Done</button>
+        </span>
+      </div>
+    </div>
   );
   return (
-    <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own); setEdit(true); }} aria-label="Name this workout">
+    <button style={{ textAlign: 'left', display: 'block', width: '100%' }} onClick={() => { setDraft(own || label); setEdit(true); }} aria-label="Name this workout">
       <h1 className="mega" style={{ fontSize: megaSize(label) }}>{label}</h1>
     </button>
   );

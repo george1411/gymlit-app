@@ -173,7 +173,7 @@ function PreviewCard({ s, base, today, ev, onSkip }) {
   return (
     <div className="todaycard" role="button" tabIndex={0} onClick={open} onKeyDown={e => { if (e.key === 'Enter') open(); }} aria-label={`See ${ev.day.label}`}>
       <div className="between" style={{ alignItems: 'flex-start' }}>
-        <div className="eyebrow">{ev.planned ? 'Today' : condDate(ev.key).slice(0, 6)} · {badgeText(ev)}</div>
+        <div className="eyebrow">{ev.planned ? 'Today' : condDate(ev.key).slice(0, 6)}{badgeText(ev) ? ' · ' + badgeText(ev) : ''}</div>
         <span className="cond" style={{ fontSize: 18, color: '#969799' }}>{ev.planned ? 'PLANNED' : 'NEXT'}</span>
       </div>
       <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#00fc93', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
@@ -209,7 +209,7 @@ function TodayCard({ s, today, info, onOpen }) {
   return (
     <div className="todaycard" role="button" tabIndex={0} onClick={go} onKeyDown={e => { if (e.key === 'Enter') go(); }} aria-label="Open today's workout">
       <div className="between" style={{ alignItems: 'flex-start' }}>
-        <div className="eyebrow">Today · {badgeText(info)}</div>
+        <div className="eyebrow">Today{badgeText(info) ? ' · ' + badgeText(info) : ''}</div>
         <span className="cond" style={{ fontSize: 18, color: '#00fc93' }}>{pct}%</span>
       </div>
       <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#00fc93', textTransform: 'uppercase', marginTop: 4 }}>{info.day.label}</div>
