@@ -40,6 +40,7 @@ export const initialData = () => {
     swap: null,         // today's skip ahead to a later workout (how to undo it) — see planSkip in logic.js
     savedWorkouts: [],
     extraLogs: {}, // date → [{ label, sets }]: finished free workouts left for a plan workout (kept for history, not on the plan day)
+    skips: {},     // date → [exercise names skipped today]
     logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
     meals: {},     // { 'YYYY-MM-DD': [{ id, meal, name, qty, kcal, protein, carbs, fat }] }
     water: {},     // { 'YYYY-MM-DD': n }
@@ -178,6 +179,13 @@ export const useData = create(persist((setS, getS) => ({
     return { ...undoSkipPatch(s, today), freeDays: { ...s.freeDays, [today]: { ex: ex.map(e => ({ name: e.name, sets: e.sets || '3' })), ...(name ? { name } : {}) } } };
   }),
   /** Your own name for today's free workout ('' = back to the automatic one). */
+  /** Skip an exercise for today only (or bring it back). */
+  toggleSkip: (today, name) => setS(s => {
+    const cur = s.skips?.[today] || [];
+    const next = cur.includes(name) ? cur.filter(n => n !== name) : [...cur, name];
+    const skips = { ...s.skips }; if (next.length) skips[today] = next; else delete skips[today];
+    return { skips };
+  }),
   renameFree: (today, name) => setS(s => {
     const fd = s.freeDays?.[today]; if (!fd) return {};
     const v = name.trim().slice(0, 40);

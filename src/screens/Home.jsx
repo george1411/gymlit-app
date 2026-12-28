@@ -201,7 +201,7 @@ function PreviewCard({ s, base, today, ev, onSkip }) {
 }
 
 function TodayCard({ s, today, info, onOpen }) {
-  const { rows, doneCount, current } = todayRows(s, today, info);
+  const { live: rows, doneCount, current } = todayRows(s, today, info);
   const pct = rows.length ? Math.round(doneCount / rows.length * 100) : 0;
   const allDone = rows.length > 0 && doneCount >= rows.length;
   const started = doneCount > 0 || rows.some(r => r.nDone > 0);

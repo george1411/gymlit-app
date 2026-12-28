@@ -236,10 +236,12 @@ export function todayRows(s, today, info) {
     const need = e.extra ? sets.length : (parseInt(e.sets, 10) || 3);
     // a set counts once it's ticked (✓)
     const nDone = sets.filter(x => x.done).length;
-    return { e, i, need, nDone, done: need > 0 && nDone >= need, sets };
+    const skipped = !e.extra && !!s.skips?.[today]?.includes(e.name);
+    return { e, i, need, nDone, done: !skipped && need > 0 && nDone >= need, skipped, sets };
   });
-  const current = rows.find(r => !r.done) || null;
-  return { rows, doneCount: rows.filter(r => r.done).length, current, meta: { plan: info.plan?.name || 'Freestyle', label: info.day.label } };
+  const live = rows.filter(r => !r.skipped);   // skipped today: out of the count
+  const current = live.find(r => !r.done) || null;
+  return { rows, live, doneCount: live.filter(r => r.done).length, current, meta: { plan: info.plan?.name || 'Freestyle', label: info.day.label } };
 }
 
 /**

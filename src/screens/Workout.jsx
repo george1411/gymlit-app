@@ -69,9 +69,9 @@ function Today({ today }) {
     );
   }
 
-  const { rows, doneCount, current, meta } = todayRows(s, today, info);
-  const allDone = rows.length > 0 && doneCount === rows.length;
-  const openName = rows.some(r => r.e.name === expandEx) ? expandEx : current?.e.name;
+  const { rows, live, doneCount, current, meta } = todayRows(s, today, info);
+  const allDone = live.length > 0 && doneCount === live.length;
+  const openName = live.some(r => r.e.name === expandEx) ? expandEx : current?.e.name;
   const log = s.logs[today];
   const anyLogged = Object.values(log?.sets || {}).some(a => a.some(x => x.done));
 
@@ -98,11 +98,11 @@ function Today({ today }) {
       </div>
 
       <div>
-        <div className="seglist" style={{ gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
-          {rows.map(r => <div key={r.i} className={r.done ? 'on' : ''} />)}
+        <div className="seglist" style={{ gridTemplateColumns: `repeat(${Math.max(1, live.length)}, minmax(0, 1fr))` }}>
+          {live.map(r => <div key={r.i} className={r.done ? 'on' : ''} />)}
         </div>
         <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#969799' }}>
-          <span>{doneCount} OF {rows.length} EXERCISES</span><span style={{ color: '#00fc93' }}>{rows.length ? Math.round(doneCount / rows.length * 100) : 0}%</span>
+          <span>{doneCount} OF {live.length} EXERCISES</span><span style={{ color: '#00fc93' }}>{live.length ? Math.round(doneCount / live.length * 100) : 0}%</span>
         </div>
       </div>
 
@@ -118,7 +118,18 @@ function Today({ today }) {
 
       <div className="card list">
         {rows.length === 0 && !info.free && <div className="empty">No exercises on this day — add some in Plans.</div>}
-        {rows.map(row => row.e.name === openName && !row.e.extra
+        {rows.map(row => row.skipped
+          ? (
+            <div key={row.e.name + row.i} className="row" style={{ opacity: 0.55 }}>
+              <span className="rownum">{String(row.i + 1).padStart(2, '0')}</span>
+              <div className="grow">
+                <div className="rowtitle" style={{ color: '#969799', textDecoration: 'line-through', textDecorationColor: '#6a6b6d' }}>{row.e.name}</div>
+                <div className="rowsub" style={{ color: '#6a6b6d' }}>Skipped today</div>
+              </div>
+              <button className="linkbtn" onClick={() => s.toggleSkip(today, row.e.name)}>Undo</button>
+            </div>
+          )
+          : row.e.name === openName && !row.e.extra
           ? <ExpandedRow key={row.e.name + row.i} row={row} today={today} meta={meta} />
           : (
             <div key={row.e.name + row.i} className="row tap" onClick={() => useUI.setState({ expandEx: row.e.name })}>
@@ -318,6 +329,7 @@ function ExpandedRow({ row, today, meta }) {
           <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>{active === -1 ? 'DONE' : `NOW · SET ${active + 1} OF ${need}`}</div>
           <div style={{ fontSize: 17, fontWeight: 800, marginTop: 2 }}>{e.name}</div>
         </div>
+        {active !== -1 && <button className="linkbtn" style={{ color: '#969799', marginRight: 6 }} onClick={() => { s.toggleSkip(today, e.name); useUI.setState({ expandEx: null }); }}>Skip</button>}
         <button className="linkbtn" onClick={() => useUI.getState().nav({ openEx: e.name, exFrom: 'workout' })}>History ›</button>
         <StatusTick on={active === -1} />
       </div>
