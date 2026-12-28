@@ -46,7 +46,7 @@ function Today({ today }) {
         <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
         {info.kind === 'rest' ? <>
           <div>
-            <div className="between"><span className="eyebrow">{info.restMarked ? (isCalendarPlan(info.plan) ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span><PlanLink plan={info.plan} /></div>
+            <div className="between"><span className="eyebrow">{info.restMarked ? (isCalendarPlan(info.plan) ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span></div>
             <h1 className="mega">REST</h1>
             <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6, lineHeight: 1.45 }}>{info.restMarked
               ? (isCalendarPlan(info.plan)
@@ -92,7 +92,7 @@ function Today({ today }) {
     <div className="screen">
       <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
       <div>
-        <div className="between"><span className="eyebrow">{badgeText(info) || 'Today'}</span><PlanLink plan={info.plan} /></div>
+        <div className="between"><span className="eyebrow">{badgeText(info) || 'Today'}</span></div>
         {info.free ? <FreeTitle s={s} today={today} label={info.day.label} /> : <h1 className="mega" style={{ fontSize: megaSize(info.day.label) }}>{info.day.label}</h1>}
         <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex, 4).join(' · ')}</div>
       </div>
