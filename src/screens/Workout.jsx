@@ -740,8 +740,18 @@ export function ExOptions({ name, sets, onSets }) {
   const s = useData();
   const ty = typeOf(s, name);
   const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
   const n = parseInt(sets, 10) || 3;
   const wrap = useRef(null);
+  // open the menu upward when there isn't room for it above the tab bar / screen bottom
+  const toggle = () => {
+    if (!open && wrap.current) {
+      const r = wrap.current.getBoundingClientRect();
+      const bottomLimit = window.innerHeight - 120;
+      setUp(bottomLimit - r.bottom < 400 && r.top > 400);
+    }
+    setOpen(o => !o);
+  };
   useEffect(() => {
     if (!open) return;
     const away = ev => { if (wrap.current && !wrap.current.contains(ev.target)) setOpen(false); };
@@ -756,12 +766,12 @@ export function ExOptions({ name, sets, onSets }) {
           <span><b>{n}</b> {n === 1 ? 'set' : 'sets'}</span>
           <button onClick={() => onSets(Math.min(12, n + 1))} aria-label="More sets" disabled={n >= 12}>+</button>
         </div>
-        <button className={'logas' + (ty.type === 'kgreps' ? ' main' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="Log as">
+        <button className={'logas' + (ty.type === 'kgreps' ? ' main' : '')} onClick={toggle} aria-expanded={open} aria-label="Log as">
           {TYPE_NAME[ty.type]}{ty.side && ty.type !== 'cardio' ? ' · SIDE' : ''}<span className="car">▾</span>
         </button>
       </div>
       {open && (
-        <div className="logas-menu" role="menu">
+        <div className={'logas-menu' + (up ? ' up' : '')} role="menu">
           {EX_TYPES.map(([k, label, ex], idx) => [
             <button key={k} role="menuitemradio" aria-checked={ty.type === k} className={'logas-item' + (idx === 0 ? ' first' : '')}
               onClick={() => { s.setExType(name, { type: k }); setOpen(false); }}>
