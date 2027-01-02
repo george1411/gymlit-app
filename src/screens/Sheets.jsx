@@ -601,7 +601,8 @@ function AskSheet({ today }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const endRef = useRef(null);
-  const scroll = () => setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
+  // scroll the whole sheet to its very bottom, so the newest answer ends right above the box
+  const scroll = () => setTimeout(() => { const sh = endRef.current?.closest('.sheet'); if (sh) sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }); }, 30);
 
   const ask = async text => {
     const t = text.trim();
