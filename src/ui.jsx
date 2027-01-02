@@ -45,7 +45,7 @@ export const Ring = ({ size, r, stroke, pct, children }) => {
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={c} cy={c} r={r} fill="none" stroke="#222" strokeWidth={stroke} />
-        {pct > 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="#00fc93" strokeWidth={stroke} strokeLinecap="round"
+        {pct > 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="var(--lime)" strokeWidth={stroke} strokeLinecap="round"
           transform={`rotate(-90 ${c} ${c})`} strokeDasharray={`${(C * Math.min(1, pct)).toFixed(1)} ${C.toFixed(1)}`}
           style={{ transition: 'stroke-dasharray .6s ease' }} />}
       </svg>

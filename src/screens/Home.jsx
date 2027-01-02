@@ -50,7 +50,7 @@ export default function Home({ today }) {
       </div>
 
       {backupDue && (
-        <Card style={{ border: '1px solid rgba(0,252,147,0.35)' }}>
+        <Card style={{ border: '1px solid rgb(var(--accent-rgb) / 0.35)' }}>
           <div className="between" style={{ alignItems: 'flex-start' }}>
             <div className="grow">
               <div style={{ fontSize: 14, fontWeight: 800 }}>Back up your data</div>
@@ -176,19 +176,19 @@ function PreviewCard({ s, base, today, ev, onSkip }) {
         <div className="eyebrow">{ev.planned ? 'Today' : condDate(ev.key).slice(0, 6)}{badgeText(ev) ? ' · ' + badgeText(ev) : ''}</div>
         <span className="cond" style={{ fontSize: 18, color: '#969799' }}>{ev.planned ? 'PLANNED' : 'NEXT'}</span>
       </div>
-      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#00fc93', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
+      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: 'var(--lime)', textTransform: 'uppercase', marginTop: 4 }}>{ev.day.label}</div>
       <div style={{ fontSize: 13.5, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, ev.day.ex).join(' · ') || 'No exercises yet'}</div>
 
       <div className="seglist" style={{ marginTop: 14, gridTemplateColumns: `repeat(${Math.max(1, n)}, minmax(0, 1fr))` }}>
         {ev.day.ex.map((e, i) => <div key={i} />)}
       </div>
       <div className="between" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#969799' }}>
-        <span>{n} EXERCISES</span><span style={{ color: '#00fc93' }}>See all ›</span>
+        <span>{n} EXERCISES</span><span style={{ color: 'var(--lime)' }}>See all ›</span>
       </div>
 
       <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #242527' }}>
         <div className="grow" style={{ minWidth: 0 }}>
-          <div className="ellipsis" style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>{caption}</div>
+          <div className="ellipsis" style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>{caption}</div>
           <div className="ellipsis" style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{after}</div>
         </div>
         <button className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 16px' }} onClick={e => { e.stopPropagation(); onSkip(); }}>
@@ -210,9 +210,9 @@ function TodayCard({ s, today, info, onOpen }) {
     <div className="todaycard" role="button" tabIndex={0} onClick={go} onKeyDown={e => { if (e.key === 'Enter') go(); }} aria-label="Open today's workout">
       <div className="between" style={{ alignItems: 'flex-start' }}>
         <div className="eyebrow">Today{badgeText(info) ? ' · ' + badgeText(info) : ''}</div>
-        <span className="cond" style={{ fontSize: 18, color: '#00fc93' }}>{pct}%</span>
+        <span className="cond" style={{ fontSize: 18, color: 'var(--lime)' }}>{pct}%</span>
       </div>
-      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: '#00fc93', textTransform: 'uppercase', marginTop: 4 }}>{info.day.label}</div>
+      <div className="cond" style={{ fontSize: 64, lineHeight: .9, color: 'var(--lime)', textTransform: 'uppercase', marginTop: 4 }}>{info.day.label}</div>
       <div style={{ fontSize: 13.5, color: '#c5c6c8', marginTop: 6 }}>{muscleList(s, info.day.ex).join(' · ')}</div>
 
       <div className="seglist" style={{ marginTop: 14, gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
@@ -225,8 +225,8 @@ function TodayCard({ s, today, info, onOpen }) {
           {rows.length === 0
             ? <div style={{ fontSize: 15, fontWeight: 700 }}>No exercises on this day yet</div>
             : allDone
-              ? <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>ALL DONE</div><div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>Workout complete</div></>
-              : <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: '#00fc93' }}>{current && current.nDone ? `UP NEXT · SET ${current.nDone + 1} OF ${current.need}` : 'UP NEXT'}</div>
+              ? <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>ALL DONE</div><div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>Workout complete</div></>
+              : <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>{current && current.nDone ? `UP NEXT · SET ${current.nDone + 1} OF ${current.need}` : 'UP NEXT'}</div>
                  <div className="ellipsis" style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{current?.e.name}</div></>}
         </div>
         <span className="btn2 solid flex" style={{ flex: 'none', gap: 6, padding: '11px 16px' }}>
@@ -248,10 +248,10 @@ function MuscleBar({ label, sets, goal, small, open, onClick }) {
         {label}{onClick && <Chev size={12} rotate={open ? 90 : 0} />}
       </span>
       <div style={{ flex: 1, position: 'relative', height: small ? 8 : 12, borderRadius: 4, background: '#1b1c1e' }}>
-        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? '#00fc93' : goal > 0 ? '#1f5c43' : '#37383a', transition: 'width .6s ease' }} />
+        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? 'var(--lime)' : goal > 0 ? 'var(--lime-dark)' : '#37383a', transition: 'width .6s ease' }} />
         {goal > 0 && <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6a6b6d' }} />}
       </div>
-      <span className="cond" style={{ width: 52, textAlign: 'right', fontSize: small ? 15 : 18, color: hit ? '#00fc93' : sets ? '#f2f3f5' : '#6a6b6d' }}>
+      <span className="cond" style={{ width: 52, textAlign: 'right', fontSize: small ? 15 : 18, color: hit ? 'var(--lime)' : sets ? '#f2f3f5' : '#6a6b6d' }}>
         {sets}<span style={{ fontSize: small ? 11 : 13, color: '#6a6b6d' }}>{goal > 0 ? '/' + goal : ''}</span>
       </span>
     </Tag>

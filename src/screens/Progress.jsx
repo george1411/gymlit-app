@@ -37,11 +37,11 @@ function StrengthRow({ r, last }) {
         <div style={{ fontSize: 11.5, color: '#969799', marginTop: 1 }}>{r.muscle || '—'}</div>
       </div>
       <svg width="64" height="24" viewBox="0 0 64 24" style={{ flexShrink: 0 }} aria-hidden="true">
-        {r.pts && <polyline points={r.pts} fill="none" stroke="#00fc93" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
+        {r.pts && <polyline points={r.pts} fill="none" stroke="var(--lime)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
       </svg>
       <div style={{ textAlign: 'right', width: 62, flexShrink: 0 }}>
         <div className="cond" style={{ fontSize: 22, lineHeight: 1 }}>{fmtKg(r.cur)}</div>
-        <div style={{ fontSize: 11, fontWeight: 800, color: r.delta >= 0 ? '#00fc93' : '#f87171', marginTop: 2 }}>{r.delta >= 0 ? '+' : ''}{fmtKg(r.delta)} KG</div>
+        <div style={{ fontSize: 11, fontWeight: 800, color: r.delta >= 0 ? 'var(--lime)' : '#f87171', marginTop: 2 }}>{r.delta >= 0 ? '+' : ''}{fmtKg(r.delta)} KG</div>
       </div>
     </button>
   );
@@ -88,17 +88,17 @@ function Overview({ today }) {
         <div className="flex" style={{ gap: 10, alignItems: 'baseline', marginTop: 2 }}>
           <span className="cond" style={{ fontSize: 56, lineHeight: 1 }}>{last ? fmtKg(last.kg) : '–'}</span>
           <span className="cond" style={{ fontSize: 22, fontWeight: 700, color: '#969799' }}>KG</span>
-          {delta != null && <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, padding: '4px 9px', borderRadius: 6, background: 'rgba(0,252,147,0.14)', color: '#00fc93' }}>{delta >= 0 ? '+' : '−'}{fmtKg(Math.abs(delta))} THIS WEEK</span>}
+          {delta != null && <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, padding: '4px 9px', borderRadius: 6, background: 'rgb(var(--accent-rgb) / 0.14)', color: 'var(--lime)' }}>{delta >= 0 ? '+' : '−'}{fmtKg(Math.abs(delta))} THIS WEEK</span>}
         </div>
         <svg width="100%" height="96" viewBox="0 0 354 96" preserveAspectRatio="none" style={{ display: 'block', marginTop: 12 }}>
           <line x1="0" x2="354" y1={goalY ?? 90} y2={goalY ?? 90} stroke="#47484a" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-          {wPts && <polyline points={wPts} fill="none" stroke="#00fc93" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+          {wPts && <polyline points={wPts} fill="none" stroke="var(--lime)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
           {!wPts && <text x="177" y="48" textAnchor="middle" fill="#6a6b6d" fontSize="12">{last ? 'Log another weigh-in to see your trend' : 'Tap + to log your weight'}</text>}
         </svg>
         <div className="between" style={{ marginTop: 8 }}>
           <div className="flex" style={{ gap: 6 }}>
             {['1M', '3M', '1Y'].map(r => (
-              <button key={r} onClick={() => setRange(r)} style={{ padding: '5px 10px', borderRadius: 999, fontSize: 11, fontWeight: 800, background: range === r ? '#00fc93' : '#212224', color: range === r ? '#0a0b0d' : '#969799' }}>{r}</button>
+              <button key={r} onClick={() => setRange(r)} style={{ padding: '5px 10px', borderRadius: 999, fontSize: 11, fontWeight: 800, background: range === r ? 'var(--lime)' : '#212224', color: range === r ? '#0a0b0d' : '#969799' }}>{r}</button>
             ))}
           </div>
           <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', color: '#6a6b6d' }}>GOAL {s.weightGoal} KG</span>
@@ -110,18 +110,18 @@ function Overview({ today }) {
           <span className="label">Steps · this week</span>
           <div className="flex" style={{ gap: 10 }}>
             <span className="cond" style={{ fontSize: 20 }}>{fmt(total)}</span>
-            <button className="roundbtn" style={{ width: 28, height: 28, background: '#212224', color: '#00fc93' }} onClick={() => nav({ sheet: 'steps' })} aria-label="Log steps"><Plus size={13} strokeWidth={3} /></button>
+            <button className="roundbtn" style={{ width: 28, height: 28, background: '#212224', color: 'var(--lime)' }} onClick={() => nav({ sheet: 'steps' })} aria-label="Log steps"><Plus size={13} strokeWidth={3} /></button>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 112, marginTop: 12 }}>
           {steps.map((v, i) => (
             <div key={i} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
               {/* each day's count above its bar: 8.4k, or the exact number under 1,000 */}
-              <span className="cond" style={{ fontSize: 13, lineHeight: 1, color: days[i] === today ? '#00fc93' : v ? '#c5c6c8' : '#3a3b3d', whiteSpace: 'nowrap' }}>
+              <span className="cond" style={{ fontSize: 13, lineHeight: 1, color: days[i] === today ? 'var(--lime)' : v ? '#c5c6c8' : '#3a3b3d', whiteSpace: 'nowrap' }}>
                 {v ? (v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : v) : '–'}
               </span>
-              <div style={{ width: '100%', height: Math.max(4, Math.round(v / maxS * 72)), borderRadius: 6, background: days[i] === today ? '#00fc93' : v ? '#1f5c43' : '#242527', transition: 'height .6s ease' }} />
-              <span style={{ fontSize: 10, fontWeight: 700, color: days[i] === today ? '#00fc93' : '#6a6b6d' }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</span>
+              <div style={{ width: '100%', height: Math.max(4, Math.round(v / maxS * 72)), borderRadius: 6, background: days[i] === today ? 'var(--lime)' : v ? 'var(--lime-dark)' : '#242527', transition: 'height .6s ease' }} />
+              <span style={{ fontSize: 10, fontWeight: 700, color: days[i] === today ? 'var(--lime)' : '#6a6b6d' }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</span>
             </div>
           ))}
         </div>

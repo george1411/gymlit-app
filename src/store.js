@@ -64,6 +64,7 @@ export const initialData = () => {
     aiSpendLog: {},     // date → USD, last 14 days (for the 'running out' warning)
     googleRefresh: '',  // Google Health connection (stays on this phone)
     stepsSyncedAt: null,
+    accent: 'mint',    // app colour: 'mint' | 'lime'
     googleError: ''
   };
 };

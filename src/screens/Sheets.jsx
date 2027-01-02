@@ -70,7 +70,7 @@ function FoodSheet({ today }) {
   return (
     <Sheet title="Add food">
       <AiLowNote />
-      {today !== todayKey() && <div className="eyebrow" style={{ marginTop: -8, color: '#00fc93' }}>Adding to {DOW_SHORT[fromKey(today).getDay()]} {fromKey(today).getDate()}</div>}
+      {today !== todayKey() && <div className="eyebrow" style={{ marginTop: -8, color: 'var(--lime)' }}>Adding to {DOW_SHORT[fromKey(today).getDay()]} {fromKey(today).getDate()}</div>}
       <div style={{ display: 'flex', gap: 6 }}>
         {['BREAKFAST', 'LUNCH', 'DINNER', 'SNACKS'].map(x => (
           <button key={x} className={'pill-opt' + (meal === x ? ' on' : '')} style={{ flex: 1, padding: '8px 0', fontSize: 10, textAlign: 'center', borderRadius: 10 }} onClick={() => setMeal(x)}>{x === 'SNACKS' ? 'SNACK' : x}</button>
@@ -178,7 +178,7 @@ function StepsSheet({ today }) {
     <Sheet title="Today's steps">
       {s.googleRefresh ? <>
         <div className="flex" style={{ gap: 10 }}>
-          <span className="cond" style={{ fontSize: 44, color: '#00fc93', lineHeight: 1 }}>{fmt(s.steps[today] || 0)}</span>
+          <span className="cond" style={{ fontSize: 44, color: 'var(--lime)', lineHeight: 1 }}>{fmt(s.steps[today] || 0)}</span>
           <span className="note">from Google Health{s.stepsSyncedAt ? ` · synced ${new Date(s.stepsSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
         </div>
         {s.googleError && <div className="err">{s.googleError}</div>}
@@ -221,10 +221,10 @@ function NewPlanSheet() {
       {types.map(([t, label, desc]) => (
         <button key={t} onClick={() => setType(t)} style={{
           padding: '13px 14px', borderRadius: 12, transition: 'all .15s',
-          background: type === t ? 'rgba(0,252,147,0.12)' : '#0a0b0d',
-          border: '1px solid ' + (type === t ? 'rgba(0,252,147,0.5)' : 'rgba(255,255,255,0.08)')
+          background: type === t ? 'rgb(var(--accent-rgb) / 0.12)' : '#0a0b0d',
+          border: '1px solid ' + (type === t ? 'rgb(var(--accent-rgb) / 0.5)' : 'rgba(255,255,255,0.08)')
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? '#00fc93' : '#f2f3f5' }}>{label}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: type === t ? 'var(--lime)' : '#f2f3f5' }}>{label}</div>
           <div className="small" style={{ marginTop: 3, lineHeight: 1.4 }}>{desc}</div>
         </button>
       ))}
@@ -326,7 +326,7 @@ function GoalsSheet() {
         <div style={{ background: '#0a0b0d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '12px 14px' }}>
           <div className="between">
             <span className="small">BMR {fmt(p.bmr)} → TDEE {fmt(p.tdee)} kcal</span>
-            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? '#00fc93' : '#969799' }}><Info size={15} /></button>
+            <button onClick={() => setInfo(x => !x)} aria-label="What is this?" style={{ color: info ? 'var(--lime)' : '#969799' }}><Info size={15} /></button>
           </div>
           {info && <div className="note" style={{ marginTop: 8 }}>
             <b>BMR</b> is what your body burns at complete rest. <b>TDEE</b> adds your daily activity — it's roughly what you burn in a normal day. Your target is TDEE minus 500 to lose, plus 400 to gain.
@@ -383,13 +383,14 @@ function SettingsSheet({ today }) {
         <div style={{ position: 'relative' }}>
           <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} style={{ paddingRight: 52, width: '100%' }} />
           <button type="button" onClick={() => setShowKey(x => !x)} aria-label={showKey ? 'Hide passcode' : 'Show passcode'}
-            style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? '#00fc93' : '#969799' }}>
+            style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? 'var(--lime)' : '#969799' }}>
             {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
         </div>
         <div className="note" style={{ marginTop: 6 }}>Unlocks AI meal logging and Ask GymLit. Your data stays on this phone — only what the AI needs for that request is sent (a meal, a photo, or a summary of your logs when you ask), and it isn't kept.</div>
       </div>
       <AiBalanceField />
+      <AppearanceSection />
       <GoogleSection />
       <div className="hair" style={{ paddingTop: 14 }}>
         <span className="fieldlabel">BACKUP</span>
@@ -399,12 +400,33 @@ function SettingsSheet({ today }) {
           <button className="btn2 outline flex" style={{ justifyContent: 'center', gap: 6 }} onClick={() => fileRef.current?.click()}><Upload size={14} />Restore</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
         </div>
-        {msg && <div className="small" style={{ marginTop: 8, color: '#00fc93' }}>{msg}</div>}
+        {msg && <div className="small" style={{ marginTop: 8, color: 'var(--lime)' }}>{msg}</div>}
       </div>
       <button className="btn2 danger" style={{ flex: 'none' }} onClick={() => {
         if (confirm('Erase ALL data in GymLit? This cannot be undone.')) { s.resetAll(); close(); }
       }}>Erase all data</button>
     </Sheet>
+  );
+}
+
+const ACCENT_OPTS = [['mint', 'Mint', '#00fc93'], ['lime', 'Lime', '#d4ff3a']];
+function AppearanceSection() {
+  const s = useData();
+  const cur = s.accent || 'mint';
+  return (
+    <div className="hair" style={{ paddingTop: 14 }}>
+      <span className="fieldlabel">APPEARANCE · COLOUR</span>
+      <div className="flex" style={{ gap: 10, marginTop: 8 }}>
+        {ACCENT_OPTS.map(([k, label, hex]) => (
+          <button key={k} onClick={() => s.setSettings({ accent: k })} aria-pressed={cur === k}
+            style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 14, background: '#0a0b0d', border: '1.5px solid ' + (cur === k ? hex : '#2c2d2f') }}>
+            <span style={{ width: 22, height: 22, borderRadius: '50%', background: hex, flex: 'none' }} />
+            <span style={{ fontWeight: 700, fontSize: 14, color: cur === k ? '#f2f3f5' : '#969799' }}>{label}</span>
+            {cur === k && <span style={{ marginLeft: 'auto', color: hex, fontWeight: 900 }}>✓</span>}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -416,7 +438,7 @@ function GoogleSection() {
     <div className="hair" style={{ paddingTop: 14 }}>
       <span className="fieldlabel">GOOGLE HEALTH · STEPS</span>
       {connected
-        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: '#00fc93' }}>Connected.</b> Steps update by themselves whenever you open the app (and every few minutes while it's open){s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
+        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: 'var(--lime)' }}>Connected.</b> Steps update by themselves whenever you open the app (and every few minutes while it's open){s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
         : <div className="note" style={{ marginBottom: 10 }}>Fill in your daily steps automatically from the Google Health app. Needs your AI passcode above and the Google setup on Vercel.</div>}
       {s.googleError && <div className="err" style={{ marginBottom: 10 }}>{s.googleError}</div>}
       <div className="btnrow">
@@ -455,7 +477,7 @@ function MuscleGoalSheet() {
               <div key={p} className="flex" style={{ gap: 10, padding: '4px 0' }}>
                 <span className="grow" style={{ fontSize: 15, fontWeight: 700, color: v ? '#f2f3f5' : '#6a6b6d' }}>{p}</span>
                 <button style={b} onClick={() => setOne(p, v - 1)} aria-label={`Lower ${p} goal`} disabled={v <= 0}><Minus size={15} /></button>
-                <span className="cond" style={{ width: 44, textAlign: 'center', fontSize: v ? 26 : 16, lineHeight: 1, color: v ? '#00fc93' : '#6a6b6d' }}>{v || 'OFF'}</span>
+                <span className="cond" style={{ width: 44, textAlign: 'center', fontSize: v ? 26 : 16, lineHeight: 1, color: v ? 'var(--lime)' : '#6a6b6d' }}>{v || 'OFF'}</span>
                 <button style={b} onClick={() => setOne(p, v + 1)} aria-label={`Raise ${p} goal`} disabled={v >= 40}><Plus size={15} /></button>
               </div>
             );
@@ -543,7 +565,7 @@ function FreeAddSheet({ today }) {
   return (
     <Sheet title="Add exercise">
       <input className="field" placeholder="Search, or type a new exercise" value={q} onChange={e => { setQ(e.target.value); setFlash(''); }} onKeyDown={e => { if (e.key === 'Enter') add(q); }} />
-      <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? '#00fc93' : '#969799' }}>{flash || 'Tap an exercise to add it.'}</div>
+      <div className="small" style={{ minHeight: 16, color: flash.startsWith('✓') ? 'var(--lime)' : '#969799' }}>{flash || 'Tap an exercise to add it.'}</div>
       {ex.length > 0 && (
         <div className="card" style={{ padding: '2px 14px' }}>
           {ex.map(e => (
@@ -561,7 +583,7 @@ function FreeAddSheet({ today }) {
         {!q.trim() && <div className="colhead" style={{ padding: '4px 0 2px' }}>RECENT</div>}
         {q.trim() && !exact && (
           <button className="between" style={{ width: '100%', padding: '12px 0', borderBottom: '1px solid #202123' }} onClick={() => add(q)}>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>Add “{q.trim()}”</span><Plus size={16} color="#00fc93" />
+            <span style={{ fontSize: 14, fontWeight: 700 }}>Add “{q.trim()}”</span><Plus size={16} color="var(--lime)" />
           </button>
         )}
         {list.map(([name, muscle]) => {
@@ -569,7 +591,7 @@ function FreeAddSheet({ today }) {
           return (
             <button key={name} className="between" disabled={inIt} style={{ width: '100%', padding: '11px 0', borderBottom: '1px solid #1b1c1e', opacity: inIt ? .45 : 1 }} onClick={() => add(name)}>
               <div style={{ textAlign: 'left' }}><div style={{ fontSize: 14, fontWeight: 600 }}>{name}</div><div className="small" style={{ marginTop: 1 }}>{inIt ? 'Added' : muscle}</div></div>
-              <Plus size={16} color="#00fc93" />
+              <Plus size={16} color="var(--lime)" />
             </button>
           );
         })}
@@ -668,7 +690,7 @@ function AiBalanceField() {
         <button className="btn2 solid" style={{ flex: 'none' }} disabled={!v.trim()} onClick={save}>Save</button>
       </div>
       <div className="note" style={{ marginTop: 6 }}>
-        {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : '#00fc93' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}
+        {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : 'var(--lime)' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}
         Type the credit shown at console.anthropic.com after you top up. The app estimates what each AI use costs and warns you a few days before it runs out. {c && <button className="linkbtn" style={{ fontSize: 11.5 }} onClick={() => s.setSettings({ aiBalance: null, aiSpent: 0 })}>Stop tracking</button>}
       </div>
     </div>

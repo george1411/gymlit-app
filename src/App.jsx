@@ -31,12 +31,25 @@ function Screen({ tab, today }) {
   return <Progress today={today} />;
 }
 
+export const ACCENTS = {
+  mint: { name: 'Mint', hex: '#00fc93', rgb: '0 252 147', dark: '#1f5c43' },
+  lime: { name: 'Lime', hex: '#d4ff3a', rgb: '212 255 58', dark: '#5d6b1f' }
+};
+function applyAccent(k) {
+  const a = ACCENTS[k] || ACCENTS.mint, r = document.documentElement.style;
+  r.setProperty('--lime', a.hex); r.setProperty('--lime-dark', a.dark); r.setProperty('--accent-rgb', a.rgb);
+}
+
 export default function App() {
   const [ready, setReady] = useState(useData.persist.hasHydrated());
   useEffect(() => {
     if (ready) return;
     return useData.persist.onFinishHydration(() => setReady(true));
   }, [ready]);
+
+  // app colour (Settings › Appearance)
+  const accent = useData(s => s.accent);
+  useEffect(() => { applyAccent(accent); }, [accent]);
 
   const today = useToday();
   useEffect(() => { if (ready) useData.getState().rollover(today); }, [ready, today]);

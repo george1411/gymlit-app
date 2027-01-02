@@ -18,9 +18,9 @@ export function Glasses({ today }) {
         const full = i < water;
         return (
           <button key={i} aria-label={`${i + 1} glasses`} onClick={() => setWater(today, i + 1 === water ? i : i + 1)}
-            style={{ color: full ? '#00fc93' : '#38393b', transition: 'color .15s', padding: '2px 0' }}>
+            style={{ color: full ? 'var(--lime)' : '#38393b', transition: 'color .15s', padding: '2px 0' }}>
             <svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true">
-              <path d="M6.2 13 L23.8 13 L22.1 35.5 Q21.9 37.5 19.9 37.5 L10.1 37.5 Q8.1 37.5 7.9 35.5 Z" fill={full ? 'rgba(0,252,147,0.55)' : 'transparent'} style={{ transition: 'fill .2s' }} />
+              <path d="M6.2 13 L23.8 13 L22.1 35.5 Q21.9 37.5 19.9 37.5 L10.1 37.5 Q8.1 37.5 7.9 35.5 Z" fill={full ? 'rgb(var(--accent-rgb) / 0.55)' : 'transparent'} style={{ transition: 'fill .2s' }} />
               <path d="M3 3 L27 3 L23.6 35.8 Q23.3 38.5 20.6 38.5 L9.4 38.5 Q6.7 38.5 6.4 35.8 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
             </svg>
           </button>
@@ -44,11 +44,11 @@ export function WaterCard({ today }) {
         <div className="grow">
           <div className="label">Water</div>
           <div className="flex" style={{ gap: 8, alignItems: 'baseline', marginTop: 2 }}>
-            <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: '#00fc93' }}>{litres || 0} L</span>
+            <span className="cond" style={{ fontSize: 40, lineHeight: 1, color: 'var(--lime)' }}>{litres || 0} L</span>
             <span style={{ fontSize: 13, color: '#969799' }}>of {goal * 0.25} L · {water} / {goal} glasses</span>
           </div>
         </div>
-        <button className="roundbtn" style={{ width: 44, height: 44, background: 'rgba(0,252,147,0.14)', color: '#00fc93' }} aria-label="Add a glass of water"
+        <button className="roundbtn" style={{ width: 44, height: 44, background: 'rgb(var(--accent-rgb) / 0.14)', color: 'var(--lime)' }} aria-label="Add a glass of water"
           onClick={() => { setWater(today, Math.min(goal, water + 1)); if (navigator.vibrate) navigator.vibrate(10); }}><Plus size={18} strokeWidth={3} /></button>
       </div>
       <Glasses today={today} />
@@ -116,17 +116,17 @@ export default function Nutrition({ today: realToday }) {
       <WaterCard today={today} />
 
       <div style={{ position: 'relative' }}>
-      <div className="flex" style={{ gap: 8, padding: '8px 8px 8px 16px', borderRadius: 16, background: '#141517', border: '1px solid rgba(0,252,147,0.35)' }}>
+      <div className="flex" style={{ gap: 8, padding: '8px 8px 8px 16px', borderRadius: 16, background: '#141517', border: '1px solid rgb(var(--accent-rgb) / 0.35)' }}>
         <button className="flex grow" onClick={() => nav({ sheet: 'food' })} style={{ gap: 12, minWidth: 0, padding: '6px 0' }}>
-          <Sparkles size={18} color="#00fc93" style={{ flexShrink: 0 }} />
+          <Sparkles size={18} color="var(--lime)" style={{ flexShrink: 0 }} />
           <span className="grow ellipsis" style={{ fontSize: 14, color: '#969799', textAlign: 'left' }}>Describe a meal</span>
         </button>
         <button onClick={() => setPhotoMenu(x => !x)} aria-label="Add food from a photo"
-          style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', border: '1px solid rgba(0,252,147,0.45)', color: '#00fc93', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', border: '1px solid rgb(var(--accent-rgb) / 0.45)', color: 'var(--lime)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Camera size={18} />
         </button>
         <button onClick={() => nav({ sheet: 'food' })} aria-label="Add food"
-          style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', background: '#00fc93', color: '#0a0b0d', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', background: 'var(--lime)', color: '#0a0b0d', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Plus size={17} strokeWidth={3} />
         </button>
         <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
@@ -148,7 +148,7 @@ export default function Nutrition({ today: realToday }) {
         return (
           <div key={meal} className="card" style={{ padding: '4px 14px' }}>
             <div className="between" style={{ alignItems: 'baseline', padding: '10px 0 4px' }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.12em', color: '#00fc93' }}>{meal}</span>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.12em', color: 'var(--lime)' }}>{meal}</span>
               <span className="cond" style={{ fontSize: 18 }}>{fmt(sumMeals(its).kcal)} <span style={{ color: '#6a6b6d', fontSize: 14 }}>KCAL</span></span>
             </div>
             {its.map(m => (

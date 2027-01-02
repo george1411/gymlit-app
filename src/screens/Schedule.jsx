@@ -25,7 +25,7 @@ export default function Schedule({ today }) {
 
   const horizon = addDays(today, 90);
   const dot = k => {
-    if (k <= today && workedOn(s, k)) return '#00fc93';
+    if (k <= today && workedOn(s, k)) return 'var(--lime)';
     if (k >= today && k <= horizon && !workedOn(s, k) && dayInfo(s, k, today).kind === 'train') return 'rgba(255,255,255,0.22)';
     return 'transparent';
   };
@@ -95,8 +95,8 @@ export default function Schedule({ today }) {
             const d = dot(c.key);
             return (
               <button key={i} className="calday" onClick={() => pick(c.key)} style={{
-                background: isToday ? '#00fc93' : 'transparent', borderWidth: 1.5,
-                borderColor: isSel && !isToday ? '#00fc93' : 'transparent', transition: 'border-color .15s'
+                background: isToday ? 'var(--lime)' : 'transparent', borderWidth: 1.5,
+                borderColor: isSel && !isToday ? 'var(--lime)' : 'transparent', transition: 'border-color .15s'
               }}>
                 <span style={{ color: isToday ? '#0a0b0d' : c.key < today ? '#868789' : '#f2f3f5' }}>{c.n}</span>
                 <span className="dot" style={{ background: isToday && d !== 'transparent' ? '#0a0b0d' : d }} />
@@ -105,9 +105,9 @@ export default function Schedule({ today }) {
           })}
         </div>
         <div className="flex" style={{ gap: 18, justifyContent: 'center', marginTop: 12, fontSize: 11, color: '#969799', fontWeight: 700 }}>
-          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#00fc93' }} />Done</span>
+          <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--lime)' }} />Done</span>
           <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#6a6b6d' }} />Planned</span>
-          <button className="flex" style={{ gap: 6 }} onClick={goToday}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#00fc93' }} />Today</button>
+          <button className="flex" style={{ gap: 6 }} onClick={goToday}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--lime)' }} />Today</button>
         </div>
       </div>
 
@@ -116,7 +116,7 @@ export default function Schedule({ today }) {
           <div>
             <div className="between">
               <span className="label">{fmtShort(shownKey).toUpperCase()}</span>
-              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', padding: '3px 8px', borderRadius: 6, background: shown.badge === 'COMPLETED' ? 'rgba(0,252,147,0.14)' : '#242527', color: shown.badge === 'COMPLETED' ? '#00fc93' : '#c5c6c8' }}>{shown.badge}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', padding: '3px 8px', borderRadius: 6, background: shown.badge === 'COMPLETED' ? 'rgb(var(--accent-rgb) / 0.14)' : '#242527', color: shown.badge === 'COMPLETED' ? 'var(--lime)' : '#c5c6c8' }}>{shown.badge}</span>
             </div>
             <div className="flex" style={{ gap: 10, marginTop: 4, alignItems: 'baseline' }}>
               <span className="cond" style={{ fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: shown.badge === 'REST' || shown.badge === 'NOT LOGGED' ? '#969799' : '#f2f3f5' }}>{shown.title.replace(/ Day$/, '')}</span>
@@ -141,7 +141,7 @@ function ExList({ rows }) {
             <div className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
             {r.muscle && <div style={{ fontSize: 11.5, color: '#969799', marginTop: 1 }}>{r.muscle}</div>}
           </div>
-          <span className="cond" style={{ fontSize: 17, fontWeight: 700, color: '#00fc93', whiteSpace: 'nowrap' }}>{r.detail}</span>
+          <span className="cond" style={{ fontSize: 17, fontWeight: 700, color: 'var(--lime)', whiteSpace: 'nowrap' }}>{r.detail}</span>
         </div>
       ))}
     </div>
