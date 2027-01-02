@@ -7,7 +7,7 @@ import { dayInfo, dayTitle, badgeText, exerciseHistory, fmt, fmtKg, todayRows, s
 import { LIB, MUSCLE, TYPE_LABEL, TYPE_HELP, planMeta, monthName } from '../data';
 import { muscleOf, resolveMuscles, muscleList } from '../muscles';
 import NoPlanStart from './NoPlan';
-import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, fmtTime, bodyShare, exercisePicks, canonicalName, setFilled } from '../exTypes';
+import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, fmtTime, tidyTime, bodyShare, exercisePicks, canonicalName, setFilled } from '../exTypes';
 
 export default function Workout({ today }) {
   const ui = useUI();
@@ -347,7 +347,8 @@ function ExpandedRow({ row, today, meta }) {
               const isLive = live && run.key === f.key;
               return <input key={f.key + k} data-set={k} data-key={f.key} className={'input num' + (isLive ? ' live' : '')} inputMode={f.mode}
                 value={isLive ? fmtTime(elapsed()) : (st[f.key] ?? '')} placeholder="–" aria-label={`Set ${k + 1} ${f.label.toLowerCase()}`}
-                readOnly={isLive} onFocus={onFocus} onBlur={onBlur}
+                readOnly={isLive} onFocus={onFocus}
+                onBlur={ev => { if ((f.key === 't' || f.key === 't2') && !isLive) { const v = tidyTime(ev.target.value); if (v !== ev.target.value) patch(k, { [f.key]: v }); } onBlur(); }}
                 onChange={ev => patch(k, { [f.key]: f.mode === 'decimal' ? ev.target.value.replace(',', '.') : ev.target.value })} />;
             }),
             timeF.length > 0 && <button key={'p' + k} className={'setplay' + (live ? ' run' : '')} aria-label={live ? 'Stop timer' : 'Start timer'} onClick={() => startTimer(k)}>

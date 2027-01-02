@@ -687,7 +687,7 @@ function AiBalanceField() {
       <span className="fieldlabel">AI CREDIT BALANCE ($)</span>
       <div className="flex" style={{ gap: 8 }}>
         <input className="field" inputMode="decimal" placeholder={c ? `≈ ${fmtUsd(c.left)} left — type a new balance` : 'e.g. 5.00'} value={v} onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && save()} />
-        <button className="btn2 solid" style={{ flex: 'none' }} disabled={!v.trim()} onClick={save}>Save</button>
+        <button className="btn2 solid" style={{ flex: 'none', minWidth: 80, height: 48, padding: '0 18px', borderRadius: 12 }} disabled={!v.trim()} onClick={save}>Save</button>
       </div>
       <div className="note" style={{ marginTop: 6 }}>
         {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : 'var(--lime)' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}

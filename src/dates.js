@@ -18,7 +18,7 @@ export const fmtEyebrow = k => { const d = fromKey(k); return `${DOW_LONG[d.getD
 export const fmtLong = k => { const d = fromKey(k); return `${DOW_LONG[d.getDay()]}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; };
 /** "Mon, Jul 13" */
 export const fmtShort = k => { const d = fromKey(k); return `${DOW_LONG[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; };
-/** "07-12" */
-export const fmtMD = k => k.slice(5);
+/** "12 Jul" (day first, so it can't be read as a month) */
+export const fmtMD = k => { const d = fromKey(k); return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`; };
 /** Monday of the week containing k */
 export const weekStart = k => addDays(k, -weekdayMon0(k));

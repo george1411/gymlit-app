@@ -146,7 +146,7 @@ function TodayCarousel({ s, base, today, info, later, free, onOpen }) {
             <button className="todaycard freecard" onClick={() => { s.startFree(today); useUI.setState({ expandEx: null }); onOpen(null); }}>
               <span className="freeplus"><Plus size={30} strokeWidth={2.5} /></span>
               <div className="cond" style={{ fontSize: 40, lineHeight: .95, color: '#f2f3f5', marginTop: 16 }}>FREESTYLE</div>
-              <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 260 }}>Build it as you go. An extra day — your plan waits, so tomorrow is still {base && dayInfo(base, today, today).day ? dayInfo(base, today, today).day.label : 'the next workout'}.</div>
+              <div className="small" style={{ marginTop: 8, lineHeight: 1.45, maxWidth: 260 }}>Build it as you go. An extra day{isCalendarPlan(info.plan) ? ' — your plan carries on as usual tomorrow.' : <> — your plan waits, so tomorrow is still {base && dayInfo(base, today, today).day ? dayInfo(base, today, today).day.label : 'the next workout'}.</>}</div>
             </button>
           </div>
         )}

@@ -46,6 +46,8 @@ export function parseTime(v) {
   if (s.includes(':')) { const [m, sec] = s.split(':'); return (parseInt(m, 10) || 0) * 60 + (parseInt(sec, 10) || 0); }
   return parseInt(s, 10) || 0;
 }
+/** What someone typed in a time box, tidied: "40" → "0:40", "90" → "1:30", "1:5" → "1:05". */
+export const tidyTime = v => { const s = String(v ?? '').trim(); return s && /^\d+(:\d{1,2})?$/.test(s) ? fmtTime(parseTime(s)) : s; };
 export const fmtTime = sec => Math.floor(sec / 60) + ':' + String(Math.max(0, Math.round(sec % 60))).padStart(2, '0');
 
 const val = x => String(x ?? '').trim();
@@ -55,7 +57,8 @@ export const setFilled = (ty, x) => fieldsOf(ty).every(f => val(x?.[f.key]) !== 
 export function fmtSet(ty, x) {
   if (!x) return '–';
   const F = fieldsOf(ty);
-  const v = F.map(f => val(x[f.key]));
+  // times typed as a bare number before they were tidied ("40") show as 0:40
+  const v = F.map(f => (f.key === 't' || f.key === 't2') ? tidyTime(val(x[f.key])) : val(x[f.key]));
   if (v.every(a => !a)) {
     // logged before the type changed: show whatever it has
     return val(x.w) && val(x.r) ? `${val(x.w)} × ${val(x.r)}` : val(x.r) || val(x.t) || (val(x.m) ? val(x.m) + ' min' : '–');
