@@ -113,10 +113,14 @@ function Overview({ today }) {
             <button className="roundbtn" style={{ width: 28, height: 28, background: '#212224', color: '#00fc93' }} onClick={() => nav({ sheet: 'steps' })} aria-label="Log steps"><Plus size={13} strokeWidth={3} /></button>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 92, marginTop: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 112, marginTop: 12 }}>
           {steps.map((v, i) => (
-            <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <div style={{ width: '100%', height: Math.max(4, Math.round(v / maxS * 72)), borderRadius: 6, background: days[i] === today ? '#00fc93' : v ? '#5d6b1f' : '#242527', transition: 'height .6s ease' }} />
+            <div key={i} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              {/* each day's count above its bar: 8.4k, or the exact number under 1,000 */}
+              <span className="cond" style={{ fontSize: 13, lineHeight: 1, color: days[i] === today ? '#00fc93' : v ? '#c5c6c8' : '#3a3b3d', whiteSpace: 'nowrap' }}>
+                {v ? (v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : v) : '–'}
+              </span>
+              <div style={{ width: '100%', height: Math.max(4, Math.round(v / maxS * 72)), borderRadius: 6, background: days[i] === today ? '#00fc93' : v ? '#1f5c43' : '#242527', transition: 'height .6s ease' }} />
               <span style={{ fontSize: 10, fontWeight: 700, color: days[i] === today ? '#00fc93' : '#6a6b6d' }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</span>
             </div>
           ))}

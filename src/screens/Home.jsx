@@ -248,7 +248,7 @@ function MuscleBar({ label, sets, goal, small, open, onClick }) {
         {label}{onClick && <Chev size={12} rotate={open ? 90 : 0} />}
       </span>
       <div style={{ flex: 1, position: 'relative', height: small ? 8 : 12, borderRadius: 4, background: '#1b1c1e' }}>
-        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? '#00fc93' : goal > 0 ? '#5d6b1f' : '#37383a', transition: 'width .6s ease' }} />
+        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: hit ? '#00fc93' : goal > 0 ? '#1f5c43' : '#37383a', transition: 'width .6s ease' }} />
         {goal > 0 && <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2, background: '#6a6b6d' }} />}
       </div>
       <span className="cond" style={{ width: 52, textAlign: 'right', fontSize: small ? 15 : 18, color: hit ? '#00fc93' : sets ? '#f2f3f5' : '#6a6b6d' }}>
