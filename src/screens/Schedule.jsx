@@ -24,8 +24,12 @@ export default function Schedule({ today }) {
   for (let d = 1; d <= trail; d++) cells.push({ n: d, other: true });
 
   const horizon = addDays(today, 90);
+  // a past planned day with no workout and no rest (weekly and month plans only — a cycle just waits)
+  const missedOn = k => k < today && plan && (plan.type === 'weekly' || plan.type === 'month') && (plan.type === 'month' || k >= (s.activeStart || k))
+    && !workedOn(s, k) && !s.restMarks[k] && (() => { const i = dayInfo(s, k, today); return i.kind === 'train' && !i.free && i.day.ex.length > 0; })();
   const dot = k => {
     if (k <= today && workedOn(s, k)) return 'var(--lime)';
+    if (missedOn(k)) return '#ff9a6a';
     if (k >= today && k <= horizon && !workedOn(s, k) && dayInfo(s, k, today).kind === 'train') return 'rgba(255,255,255,0.22)';
     return 'transparent';
   };
@@ -41,16 +45,18 @@ export default function Schedule({ today }) {
       const rows = Object.entries(log.sets).filter(([, a]) => a.some(x => x.done)).map(([name, a]) => {
         const done = a.filter(x => x.done);
         const top = Math.max(...done.map(x => parseFloat(x.w) || 0));
-        return { name, muscle: muscleOf(s, name), detail: `${done.length} sets${top ? ' · top ' + top + ' kg' : ''}` };
+        return { name, muscle: muscleOf(s, name), detail: `${done.length} ${done.length === 1 ? "set" : "sets"}${top ? ' · top ' + top + ' kg' : ''}` };
       });
-      card = { badge: 'COMPLETED', tone: 'green', title: dayTitle(log.label || 'Workout'), sub: `${rows.length} exercises · completed`, rows };
+      card = { badge: 'COMPLETED', tone: 'green', title: dayTitle(log.name || log.label || 'Workout'), sub: `${rows.length} exercises · completed`, rows, logDate: sel };
     } else if (sel < today) {
-      const restish = s.restMarks[sel] || (plan && plan.type !== 'split' && dayInfo(s, sel, today).kind === 'rest');
-      card = restish ? { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: 'No workout scheduled.' }
+      const restish = s.restMarks[sel] || (plan && dayInfo(s, sel, today).kind === 'rest');
+      const mi = missedOn(sel) ? dayInfo(s, sel, today) : null;
+      card = restish ? { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: s.restMarks[sel] ? 'You rested on this day.' : 'No workout scheduled.' }
+        : mi ? { badge: 'MISSED', tone: 'grey', title: dayTitle(mi.day.label), sub: `${dayTitle(mi.day.label)} was planned, but nothing was logged.` }
         : { badge: 'NOT LOGGED', tone: 'grey', title: 'No workout', sub: 'You didn’t log a workout or mark a rest on this day.' };
     } else if (sel <= horizon) {
       const info = dayInfo(s, sel, today);
-      if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} sets` })) };
+      if (info.kind === 'train') card = { badge: 'PLANNED', tone: 'grey', title: dayTitle(info.day.label), sub: `${info.day.ex.length} exercises · scheduled`, rows: info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} ${+e.sets === 1 ? "set" : "sets"}` })) };
       else if (info.kind === 'rest') card = { badge: 'REST', tone: 'grey', title: 'Rest Day', sub: 'No workout scheduled.' };
     }
   }
@@ -69,7 +75,7 @@ export default function Schedule({ today }) {
 
   const yearCount = Object.keys(histLogs(s)).filter(k => k.startsWith(String(y)) && workedOn(s, k)).length;
   const goToday = () => { setYm({ y: t.getFullYear(), m: t.getMonth() }); useUI.setState({ calSel: today }); setOpen(false); };
-  const shown = card || (next && { badge: next.k === today ? 'TODAY' : next.k === addDays(today, 1) ? 'TOMORROW' : 'UP NEXT', tone: 'grey', dateKey: next.k, title: next.info.day.label, rows: next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} sets` })) });
+  const shown = card || (next && { badge: next.k === today ? 'TODAY' : next.k === addDays(today, 1) ? 'TOMORROW' : 'UP NEXT', tone: 'grey', dateKey: next.k, title: next.info.day.label, rows: next.info.day.ex.map(e => ({ name: e.name, muscle: muscleOf(s, e.name), detail: `${e.sets} ${+e.sets === 1 ? "set" : "sets"}` })) });
   const shownKey = card ? sel : next?.k;
   const muscles = shown?.rows ? [...new Set(shown.rows.map(r => r.muscle).filter(Boolean))].slice(0, 3).join(' · ') : '';
 
@@ -107,6 +113,7 @@ export default function Schedule({ today }) {
         <div className="flex" style={{ gap: 18, justifyContent: 'center', marginTop: 12, fontSize: 11, color: '#969799', fontWeight: 700 }}>
           <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--lime)' }} />Done</span>
           <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#6a6b6d' }} />Planned</span>
+          {plan && (plan.type === 'weekly' || plan.type === 'month') && <span className="flex" style={{ gap: 6 }}><span className="dot" style={{ background: '#ff9a6a' }} />Missed</span>}
           <button className="flex" style={{ gap: 6 }} onClick={goToday}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--lime)' }} />Today</button>
         </div>
       </div>
@@ -119,12 +126,13 @@ export default function Schedule({ today }) {
               <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', padding: '3px 8px', borderRadius: 6, background: shown.badge === 'COMPLETED' ? 'rgb(var(--accent-rgb) / 0.14)' : '#242527', color: shown.badge === 'COMPLETED' ? 'var(--lime)' : '#c5c6c8' }}>{shown.badge}</span>
             </div>
             <div className="flex" style={{ gap: 10, marginTop: 4, alignItems: 'baseline' }}>
-              <span className="cond" style={{ fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: shown.badge === 'REST' || shown.badge === 'NOT LOGGED' ? '#969799' : '#f2f3f5' }}>{shown.title.replace(/ Day$/, '')}</span>
+              <span className="cond" style={{ fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: shown.badge === 'REST' || shown.badge === 'NOT LOGGED' ? '#969799' : shown.badge === 'MISSED' ? '#ff9a6a' : '#f2f3f5' }}>{shown.title.replace(/ Day$/, '')}</span>
               {muscles && <span className="ellipsis" style={{ fontSize: 13, color: '#c5c6c8' }}>{muscles}</span>}
             </div>
             {shown.sub && !shown.rows && <div className="small" style={{ marginTop: 4 }}>{shown.sub}</div>}
           </div>
           {shown.rows && <ExList rows={shown.rows} />}
+          {shown.logDate && <button className="btn2 outline" style={{ flex: 'none', marginTop: 12, height: 44 }} onClick={() => useUI.getState().nav({ sheet: 'daylog', sheetData: shown.logDate })}>See all sets</button>}
         </div>
       )}
     </div>

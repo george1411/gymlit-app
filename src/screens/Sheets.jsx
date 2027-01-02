@@ -8,7 +8,9 @@ import { LIB, monthName } from '../data';
 import { fromKey, DOW_SHORT, todayKey } from '../dates';
 import { Glasses, foodDayOf } from './Nutrition';
 import { ExOptions } from './Workout';
-import { exercisePicks, canonicalName } from '../exTypes';
+import { exercisePicks, canonicalName, typeOf, fieldsOf, fmtSet, tidyTime } from '../exTypes';
+import { histLogs } from '../logic';
+import { fmtShort } from '../dates';
 import { syncSteps, connectGoogle } from '../googleSteps';
 import { recordAiUsage, aiCredit, fmtUsd } from '../aiCost';
 import { AiLowNote } from '../ui';
@@ -19,7 +21,7 @@ export default function Sheets({ today: realToday }) {
   if (!sheet) return null;
   // food, meal and water sheets act on the day the Food tab is showing
   const today = ['food', 'meal', 'water'].includes(sheet) ? foodDayOf(fd, realToday) : realToday;
-  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet, freeadd: FreeAddSheet, ask: AskSheet }[sheet];
+  const C = { water: WaterSheet, meal: MealSheet, food: FoodSheet, weight: WeightSheet, steps: StepsSheet, plan: NewPlanSheet, copy: CopySheet, save: SaveSheet, goals: GoalsSheet, settings: SettingsSheet, musclegoal: MuscleGoalSheet, dayoptions: DayOptionsSheet, workoutpreview: WorkoutPreviewSheet, freeadd: FreeAddSheet, ask: AskSheet, daylog: DayLogSheet }[sheet];
   return C ? <C today={today} /> : null;
 }
 
@@ -721,5 +723,72 @@ function AiBalanceField() {
         Type your AI credit after you top up. The app estimates what each AI use costs and warns you a few days before it runs out. {c && <button className="linkbtn" style={{ fontSize: 11.5 }} onClick={() => s.setSettings({ aiBalance: null, aiSpent: 0 })}>Stop tracking</button>}
       </div>
     </div>
+  );
+}
+
+/* ---------- A past day: every set, with Edit ---------- */
+function DayLogSheet() {
+  const s = useData();
+  const date = useUI(u => u.sheetData);
+  const [edit, setEdit] = useState(false);
+  const own = !!s.logs[date];          // free workouts moved aside (extraLogs) are view-only
+  const log = s.logs[date] || histLogs(s)[date];
+  if (!log) return <Sheet title="Workout"><div className="small">Nothing logged on this day.</div></Sheet>;
+  const exs = Object.entries(log.sets).filter(([, a]) => a.some(x => x.done));
+  const all = exs.flatMap(([, a]) => a.filter(x => x.done));
+  const kg = Math.round(all.reduce((t, x) => t + (parseFloat(x.w) || 0) * (parseFloat(x.r) || 1) * (x.r ? 1 : 0), 0));
+  const title = log.name || log.label || 'Workout';
+  return (
+    <Sheet>
+      <div className="between" style={{ alignItems: 'flex-start', marginTop: -4 }}>
+        <div>
+          <div className="label">{fmtShort(date).toUpperCase()}</div>
+          <div className="cond" style={{ fontSize: 36, lineHeight: 1.05, textTransform: 'uppercase', marginTop: 2 }}>{String(title).replace(/ Day$/, '')}</div>
+        </div>
+        <button className="iconbtn" aria-label="Close" onClick={close} style={{ color: '#c5c6c8' }}><X size={20} /></button>
+      </div>
+      <div className="flex" style={{ gap: 8 }}>
+        {[[exs.length, 'EXERCISES'], [all.length, 'SETS'], ...(kg ? [[kg.toLocaleString(), 'KG LIFTED']] : [])].map(([v, l]) => (
+          <div key={l} style={{ flex: 1, background: '#0a0b0d', border: '1px solid #242527', borderRadius: 12, padding: '10px 12px' }}>
+            <div className="cond" style={{ fontSize: 24, lineHeight: 1 }}>{v}</div>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#969799', marginTop: 4 }}>{l}</div>
+          </div>
+        ))}
+      </div>
+      {exs.map(([name, a]) => {
+        const ty = typeOf(s, name); const F = fieldsOf(ty);
+        const rows = a.map((x, i) => [x, i]).filter(([x]) => x.done);
+        return (
+          <div key={name} style={{ borderTop: '1px solid #202123', paddingTop: 12 }}>
+            <div className="between"><span style={{ fontSize: 15, fontWeight: 700 }}>{name}</span><span className="small">{rows.length} {rows.length === 1 ? "set" : "sets"}</span></div>
+            {!edit ? (
+              <div className="flex" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                {rows.map(([x, i], n) => <span key={i} style={{ fontSize: 13.5, fontWeight: 600, padding: '6px 10px', borderRadius: 9, background: '#17181a', color: '#e6e7e9' }}><span style={{ color: '#6a6b6d', marginRight: 6 }}>{n + 1}</span>{fmtSet(ty, x)}</span>)}
+              </div>
+            ) : (
+              <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: `24px repeat(${F.length}, minmax(0,1fr)) 36px`, gap: 6, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#969799' }}>
+                  <span>#</span>{F.map(f => <span key={f.key}>{f.label}</span>)}<span />
+                </div>
+                {rows.map(([x, i], n) => (
+                  <div key={i} style={{ display: 'grid', gridTemplateColumns: `24px repeat(${F.length}, minmax(0,1fr)) 36px`, gap: 6, alignItems: 'center' }}>
+                    <span style={{ color: '#6a6b6d', fontWeight: 700 }}>{n + 1}</span>
+                    {F.map(f => <input key={f.key} className="input" inputMode={f.mode} value={x[f.key] ?? ''} aria-label={`${name} set ${n + 1} ${f.label}`}
+                      style={{ height: 40, padding: '0 10px', textAlign: 'center' }}
+                      onChange={e => s.editLogSet(date, name, i, { [f.key]: e.target.value })}
+                      onBlur={f.time ? e => s.editLogSet(date, name, i, { [f.key]: tidyTime(e.target.value) }) : undefined} />)}
+                    <button className="iconbtn" aria-label={`Delete set ${n + 1}`} onClick={() => s.removeLogSet(date, name, i)} style={{ color: '#969799' }}><Minus size={16} /></button>
+                  </div>
+                ))}
+                <button className="btn2 outline" style={{ flex: 'none', height: 40 }} onClick={() => s.addLogSet(date, name)}><Plus size={14} /> Add set</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {own
+        ? <button className={'btn2 ' + (edit ? 'solid' : 'outline')} style={{ flex: 'none' }} onClick={() => setEdit(e => !e)}>{edit ? 'Done' : 'Edit sets'}</button>
+        : <div className="small" style={{ textAlign: 'center' }}>This Freestyle workout was set aside for a plan workout, so it can’t be edited.</div>}
+    </Sheet>
   );
 }

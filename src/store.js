@@ -188,6 +188,25 @@ export const useData = create(persist((setS, getS) => ({
     const skips = { ...s.skips }; if (next.length) skips[today] = next; else delete skips[today];
     return { skips };
   }),
+  /** Edit a past day's log from the calendar: change, add or remove a set. */
+  editLogSet: (date, ex, i, patch) => setS(s => {
+    const l = s.logs[date]; if (!l?.sets[ex]) return {};
+    const a = l.sets[ex].slice(); a[i] = { ...a[i], ...patch };
+    return { logs: { ...s.logs, [date]: { ...l, sets: { ...l.sets, [ex]: a } } } };
+  }),
+  addLogSet: (date, ex) => setS(s => {
+    const l = s.logs[date]; if (!l?.sets[ex]) return {};
+    const a = l.sets[ex].filter(x => x.done); const last = a[a.length - 1] || {};
+    return { logs: { ...s.logs, [date]: { ...l, sets: { ...l.sets, [ex]: [...a, { ...last, done: true }] } } } };
+  }),
+  removeLogSet: (date, ex, i) => setS(s => {
+    const l = s.logs[date]; if (!l?.sets[ex]) return {};
+    const a = l.sets[ex].filter((_, j) => j !== i);
+    const sets = { ...l.sets }; if (a.some(x => x.done)) sets[ex] = a; else delete sets[ex];
+    return { logs: { ...s.logs, [date]: { ...l, sets } } };
+  }),
+  /** Weekdays a cycle plan never trains on (0 = Mon … 6 = Sun). */
+  toggleCycleRest: (id, wd) => setS(s => ({ plans: s.plans.map(p => p.id !== id ? p : { ...p, restDays: (p.restDays || []).includes(wd) ? p.restDays.filter(x => x !== wd) : [...(p.restDays || []), wd].sort() }) })),
   renameFree: (today, name) => setS(s => {
     const fd = s.freeDays?.[today]; if (!fd) return {};
     const v = name.trim().slice(0, 40);

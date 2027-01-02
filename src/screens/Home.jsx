@@ -95,7 +95,7 @@ function TodayBlock({ s, today, info, onOpen }) {
       <div>
         <div className="eyebrow">{info.noMonth ? info.plan.name : none ? (info.kind === 'finished' ? 'Program finished' : 'No plan in use') : 'Today'}</div>
         <h1 className="mega">{info.noMonth ? 'NEW MONTH' : none ? 'FREESTYLE' : 'REST'}</h1>
-        <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet.` : none ? 'Pick a plan to see your workouts here.' : 'Recovery day — back at it tomorrow.'}</div>
+        <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6 }}>{info.noMonth ? `${monthName(info.noMonth)} has no days planned yet.` : none ? 'Pick a plan to see your workouts here.' : info.offDay && info.next ? `Rest day — next workout is ${dayTitle(info.next.label)}.` : 'Recovery day — back at it tomorrow.'}</div>
         {info.noMonth
           ? <button className="btn2 solid" style={{ marginTop: 14, padding: '11px 20px', flex: 'none' }} onClick={() => { useUI.setState({ workoutView: 'plans' }); setTab('workout'); useUI.getState().nav({ openPlan: info.plan.id, openDay: null, openMonth: info.noMonth }); }}>PLAN {monthName(info.noMonth).split(' ')[0].toUpperCase()}</button>
           : none

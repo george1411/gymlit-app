@@ -40,6 +40,9 @@ export const workedOn = (s, k) => {
   return Object.values(l.sets).some(a => a.some(x => x.done));
 };
 
+/** A cycle plan's fixed rest weekday (plan.restDays: 0 = Mon … 6 = Sun). The cycle waits on it. */
+export const cycleRest = (plan, d) => plan?.type === 'split' && !!plan.restDays?.length && plan.restDays.includes(weekdayMon0(d));
+
 /** Days that pause the plan: marked as rest, or used for a free workout (an extra day). */
 export const pausedOn = (s, d) => !!(s.restMarks[d] || s.freeDays?.[d]);
 
@@ -50,7 +53,7 @@ export function splitIdxUntil(s, plan, key) {
   const anchor = s.splitAnchor || { index: 0, date: key };
   let idx = anchor.index, d = anchor.date, guard = 0;
   while (d < key && guard++ < 3000) {
-    if (!pausedOn(s, d)) {
+    if (!pausedOn(s, d) && !(cycleRest(plan, d) && !workedOn(s, d))) {
       const day = plan.days[idx % n];
       if (day.rest || workedOn(s, d)) idx++;
     }
@@ -74,7 +77,7 @@ function naturalIndex(s, plan, key, today) {
   // projection: assume each upcoming day is done as planned
   let index = splitIdxUntil(s, plan, today), d = today;
   const n = plan.days.length;
-  while (d < key) { if (!pausedOn(s, d)) index = (index + 1) % n; d = addDays(d, 1); }
+  while (d < key) { if (!pausedOn(s, d) && !cycleRest(plan, d)) index = (index + 1) % n; d = addDays(d, 1); }
   return index;
 }
 
@@ -101,6 +104,10 @@ export function dayInfo(s, key, today) {
   const index = sw && sw.index != null ? sw.index : nat;
   const day = days[index];
   const restMarked = !!s.restMarks[key];
+  // a cycle's rest weekday: nothing planned, the cycle waits (unless you trained anyway)
+  if (cycleRest(plan, key) && !sw && !workedOn(s, key)) {
+    return { kind: 'rest', restMarked, offDay: true, day: { label: 'Rest', rest: true, ex: [] }, next: day, index, plan, skipped: false, nDays: days.length, dayNo: diffDays(start, key) + 1 };
+  }
   return {
     kind: restMarked || day.rest ? 'rest' : 'train',
     restMarked, day, index, plan, skipped: !!sw, nDays: days.length,
@@ -147,6 +154,7 @@ export function skipText(sk, todayLabel) {
 export function badgeText(info) {
   if (!info?.day) return '';
   if (info.free) return info.plan ? 'Extra day' : '';
+  if (info.offDay) return 'Rest day';
   if (info.plan.type === 'weekly') return info.day.label;
   if (info.plan.type === 'month') return `Day ${info.index + 1} of ${info.nDays}`;
   const n = info.plan.days.length;
@@ -170,7 +178,7 @@ export function upcoming(s, today, count = 3) {
 /** Past planned rest days of the plan in use now (last 90 days), so a later plan change doesn't erase them from the streak. */
 export function keptRestDays(s, today) {
   const plan = activePlan(s);
-  if (!plan || plan.type === 'split') return s.restKept || {};
+  if (!plan || (plan.type === 'split' && !plan.restDays?.length)) return s.restKept || {};
   const out = { ...(s.restKept || {}) };
   for (let i = 0; i <= 90; i++) {            // today too: a rest day you switch away from still counts
     const k = addDays(today, -i);
@@ -186,7 +194,7 @@ export function streak(s, today) {
     if (trainedOn(s, k)) return true;
     if (s.restMarks[k]) return true;
     if (s.restKept?.[k]) return true;   // a planned rest day under the plan in use back then
-    if (plan && plan.type !== 'split') return dayInfo(s, k, today).kind === 'rest';
+    if (plan && (plan.type !== 'split' || plan.restDays?.length)) return dayInfo(s, k, today).kind === 'rest';
     return false;
   };
   let d = trainedOn(s, today) ? today : addDays(today, -1);

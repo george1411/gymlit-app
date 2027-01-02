@@ -46,13 +46,13 @@ function Today({ today }) {
         <div style={{ marginTop: 6 }}><WorkoutSeg /></div>
         {info.kind === 'rest' ? <>
           <div>
-            <div className="between"><span className="eyebrow">{info.restMarked ? (isCalendarPlan(info.plan) ? 'Skipped today' : 'Moved to tomorrow') : 'Rest · ' + badgeText(info)}</span></div>
+            <div className="between"><span className="eyebrow">{info.restMarked ? (isCalendarPlan(info.plan) ? 'Skipped today' : 'Moved to tomorrow') : (/^rest( day)?$/i.test(badgeText(info)) ? 'Rest day' : 'Rest · ' + badgeText(info))}</span></div>
             <h1 className="mega">REST</h1>
             <div style={{ fontSize: 14, color: '#c5c6c8', marginTop: 6, lineHeight: 1.45 }}>{info.restMarked
               ? (isCalendarPlan(info.plan)
                 ? <>Today's <b style={{ color: '#f2f3f5' }}>{info.day.label}</b> workout is skipped. {info.plan.type === 'month' ? 'Month plans keep fixed dates' : 'Weekly plans keep fixed days'}, so tomorrow is its usual workout.</>
                 : <><b style={{ color: 'var(--lime)' }}>{dayTitle(info.day.label)}</b> moves to tomorrow ({fmtShort(addDays(today, 1))}), and the rest of your plan shifts by one day. Nothing is skipped.</>)
-              : 'Planned rest day. Enjoy your recovery!'}</div>
+              : info.offDay && info.next ? <>One of your rest days. The cycle waits — next workout is <b style={{ color: '#f2f3f5' }}>{dayTitle(info.next.label)}</b>.</> : 'Planned rest day. Enjoy your recovery!'}</div>
           </div>
           {info.restMarked && <button className="btn2 solid" style={{ flex: 'none' }} onClick={() => s.toggleRestToday(today)}>UNDO — TRAIN {info.day.label.toUpperCase()} TODAY</button>}
         </> : <>
@@ -610,6 +610,22 @@ function PlanEditor({ planId, today }) {
         ))}
       </Card>
 
+      {plan.type === 'split' && (
+        <Card>
+          <div style={{ fontSize: 14, fontWeight: 700 }}>Rest days</div>
+          <div className="small" style={{ marginTop: 3, lineHeight: 1.45 }}>Tap the days you never train. The cycle waits on them, so no workout is skipped.</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, marginTop: 12 }}>
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, wd) => {
+              const on = (plan.restDays || []).includes(wd);
+              return <button key={wd} onClick={() => s.toggleCycleRest(plan.id, wd)} aria-pressed={on} aria-label={`${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][wd]} ${on ? 'rest' : 'train'}`}
+                style={{ height: 44, borderRadius: 12, fontWeight: 800, fontSize: 14, background: on ? '#242527' : '#0a0b0d', color: on ? '#f2f3f5' : '#6a6b6d', border: '1.5px solid ' + (on ? '#6a6b6d' : '#242527'), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                {l}{on && <Moon size={11} />}
+              </button>;
+            })}
+          </div>
+        </Card>
+      )}
+
       {plan.type !== 'weekly' && (
         <button className="btn2 outline" style={{ flex: 'none' }} onClick={() => s.addDay(plan.id)}>
           {plan.type === 'split' ? '+ Add workout to cycle' : '+ Add day'}
@@ -857,8 +873,9 @@ function MonthEditor({ plan, today }) {
             const past = key < today, isToday = key === today;
             const training = !d.rest && d.ex.length > 0;
             const done = training && workedOn(s, key);
-            const missed = training && past && !done;
-            const sub = d.rest ? 'Rest day' : !d.ex.length ? (past ? 'Nothing planned' : 'Empty — tap to add exercises') : (missed ? 'Missed · ' : '') + `${d.ex.length} exercise${d.ex.length === 1 ? '' : 's'} · ${muscleList(s, d.ex, 2).join(', ')}`;
+            const rested = !!s.restMarks[key];
+            const missed = training && past && !done && !rested;
+            const sub = d.rest ? 'Rest day' : rested && !done ? 'Rested this day' : !d.ex.length ? (past ? 'Nothing planned' : 'Empty — tap to add exercises') : (missed ? 'Missed · ' : '') + `${d.ex.length} exercise${d.ex.length === 1 ? '' : 's'} · ${muscleList(s, d.ex, 2).join(', ')}`;
             return (
               <div key={i} ref={isToday ? todayRef : null} className="row tap" style={{ opacity: d.rest ? 0.55 : past ? (training ? 0.8 : 0.45) : 1, background: isToday ? 'rgb(var(--accent-rgb) / 0.07)' : undefined }} onClick={() => nav({ openDay: i, openMonth: ym })}>
                 <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 999, background: training ? 'var(--lime)' : 'rgba(255,255,255,0.08)', flexShrink: 0 }} />
