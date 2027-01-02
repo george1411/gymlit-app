@@ -279,7 +279,7 @@ function MusclesWeek({ groups, onGoals }) {
           </div>
         ))}
       </div>
-      <div className="note" style={{ marginTop: 10 }}>Tap a group to see each muscle in it.</div>
+      <div className="note" style={{ marginTop: 10 }}>Sets you did this week / your weekly goal. Tap a group to see each muscle in it.</div>
     </div>
   );
 }

@@ -75,7 +75,7 @@ function Today({ today }) {
   const log = s.logs[today];
   const anyLogged = Object.values(log?.sets || {}).some(a => a.some(x => x.done));
 
-  let totalSets = 0, volume = 0;
+  let totalSets = 0, volume = 0, bwUsed = false;
   const bw = s.weights.length ? s.weights[s.weights.length - 1].kg : 0;
   Object.entries(log?.sets || {}).forEach(([name, a]) => {
     const ty = typeOf(s, name);
@@ -84,7 +84,7 @@ function Today({ today }) {
       totalSets++;
       const r = parseInt(x.r, 10) || 0;
       if (ty.type === 'kgreps') volume += (parseFloat(x.w) || 0) * r;
-      else if (ty.type === 'reps') volume += bw * bodyShare(name) * r;
+      else if (ty.type === 'reps') { volume += bw * bodyShare(name) * r; bwUsed = true; }
     });
   });
 
@@ -111,7 +111,7 @@ function Today({ today }) {
           <div className="check on" style={{ width: 40, height: 40 }}><Check size={18} strokeWidth={3.5} /></div>
           <div className="grow">
             <div className="cond" style={{ fontSize: 26, color: 'var(--lime)', lineHeight: 1 }}>WORKOUT COMPLETE</div>
-            <div className="small" style={{ marginTop: 3 }}>{totalSets} sets{volume ? ` · ${fmt(volume)} kg lifted` : ''} — nice work!</div>
+            <div className="small" style={{ marginTop: 3 }}>{totalSets} sets{volume ? ` · ${fmt(volume)} kg lifted` : ''} — nice work!{bwUsed && <><br /><span style={{ fontSize: 11.5 }}>Bodyweight moves count part of your body weight (about 65%, or all of it for pull-ups and dips).</span></>}</div>
           </div>
         </div>
       )}
@@ -448,7 +448,7 @@ function HistoryCard({ hist, today }) {
     <Card className="compact">
       <div className="between" style={{ alignItems: 'baseline' }}>
         <span className="label">Top set weight</span>
-        {pr != null && <span style={{ fontSize: 11, color: '#969799' }}>PR <span style={{ color: '#f2f3f5', fontWeight: 700 }}>{fmtKg(pr)} kg</span></span>}
+        {pr != null && <span style={{ fontSize: 11, color: '#969799' }}>Best ever <span style={{ color: '#f2f3f5', fontWeight: 700 }}>{fmtKg(pr)} kg</span></span>}
       </div>
       <div style={{ fontSize: 11, color: '#6a6b6d', marginTop: 2 }}>Last 30 days</div>
       {chart || <div className="empty">No sets logged yet — tick sets in Train and they'll show up here.</div>}
@@ -542,7 +542,7 @@ function PlanStatus({ plan, isActive, activeName, onUse }) {
         <div className="flex" style={{ gap: 14 }}>
           <div className="grow">
             <div style={{ fontSize: 13.5, fontWeight: 700 }}>Not in use</div>
-            <div style={{ fontSize: 11.5, color: '#969799', marginTop: 2 }}>{activeName ? <>Today's workout currently comes from <b style={{ color: '#ccc' }}>{activeName}</b>.</> : 'No plan is in use yet.'}</div>
+            <div style={{ fontSize: 11.5, color: '#969799', marginTop: 2 }}>{activeName ? <>Today's workout currently comes from <b style={{ color: '#ccc' }}>{activeName}</b>.</> : 'You’re on Freestyle right now.'}</div>
           </div>
           <button className="btn2 solid" style={{ flex: 'none', padding: '10px 16px' }} onClick={() => setConfirming(true)}>Use this plan</button>
         </div>
@@ -550,7 +550,7 @@ function PlanStatus({ plan, isActive, activeName, onUse }) {
         <div>
           <div style={{ fontSize: 13.5, fontWeight: 700 }}>Start “{plan.name}” today?</div>
           <div style={{ fontSize: 11.5, color: '#969799', marginTop: 4, lineHeight: 1.45 }}>
-            Today's workout will switch to this plan, starting from its first day.{activeName ? ` “${activeName}” stops being used.` : ''} All your logged workouts stay saved.
+            {plan.type === 'weekly' ? 'Today’s workout will switch to this plan, following its days of the week.' : plan.type === 'month' ? 'Today’s workout will switch to this plan, following its dates.' : 'Today’s workout will switch to this plan, starting with its first workout.'}{activeName ? ` “${activeName}” stops being used.` : ''} All your logged workouts stay saved.
           </div>
           <div className="btnrow" style={{ marginTop: 12 }}>
             <button className="btn2 outline" onClick={() => setConfirming(false)}>Cancel</button>
@@ -672,7 +672,7 @@ function DayEditor({ planId, di, ym }) {
       {day.rest ? (
         <Card style={{ textAlign: 'center', padding: '28px 18px' }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>Rest Day</div>
-          <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>This is always a rest day in this plan.<br />To skip just one day, use “Rest today” on Today's workout.</div>
+          <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>{dateKey ? 'This date is a rest day in your plan.' : plan.type === 'weekly' ? `Every ${day.label} is a rest day in this plan.` : 'This rest day is part of the cycle.'}<br />To skip just one day, use “Rest today” on Today's workout.</div>
         </Card>
       ) : <>
         <Card style={{ padding: '6px 18px' }}>

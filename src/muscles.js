@@ -146,6 +146,10 @@ export function workoutName(s, ex) {
     const g = p ? (groupOfPart[p] === 'Arms' ? p : groupOfPart[p]) : null;
     if (g) c[g] = (c[g] || 0) + (+e.sets || 1);
   }
-  const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g]) => g);
+  const sorted = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  const total = sorted.reduce((t, [, n]) => t + n, 0);
+  // 3+ groups and no clear main pair → it's a full-body session
+  if (sorted.length >= 3 && (sorted[0][1] + sorted[1][1]) / total < 0.7) return 'Full body';
+  const top = sorted.slice(0, 2).map(([g]) => g);
   return top.length ? top.join(' + ') : 'Workout';
 }

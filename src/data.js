@@ -88,7 +88,7 @@ export const TYPE_HELP = {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthName = ym => MONTHS[parseInt(ym.slice(5, 7), 10) - 1] + ' ' + ym.slice(0, 4);
 export const planMeta = p => p.type === 'month'
-  ? (() => { const ks = Object.keys(p.months || {}).sort(); const k = ks[ks.length - 1]; return k ? monthName(k) + ' · ' + p.months[k].filter(d => !d.rest && d.ex.length).length + ' workouts' : 'Month plan'; })()
+  ? (() => { const ks = Object.keys(p.months || {}).sort(); if (!ks.length) return 'Month plan'; const a = ks[0], z = ks[ks.length - 1]; const n = ks.reduce((t, k) => t + p.months[k].filter(d => !d.rest && d.ex.length).length, 0); const span = a === z ? monthName(a) : a.slice(0, 4) === z.slice(0, 4) ? monthName(a).split(' ')[0].slice(0, 3) + '–' + monthName(z).split(' ')[0].slice(0, 3) + ' ' + z.slice(0, 4) : monthName(a) + ' – ' + monthName(z); return span + ' · ' + n + ' workouts'; })()
   : p.type === 'weekly'
   ? 'Same days every week · ' + p.days.filter(d => !d.rest).length + ' workouts a week'
   : p.type === 'fixed' ? p.days.length + '-day program'

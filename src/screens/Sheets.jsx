@@ -195,6 +195,7 @@ function StepsSheet({ today }) {
 function NewPlanSheet() {
   const s = useData();
   const [name, setName] = useState('');
+  const [nameErr, setNameErr] = useState(false);
   const [type, setType] = useState('split');
   const thisYm = ymOf(todayKey());
   const [ym, setYm] = useState(thisYm);
@@ -210,13 +211,14 @@ function NewPlanSheet() {
       useUI.setState({ sheet: null, workoutView: 'today', openPlan: null, openDay: null, openMonth: null });
       return;
     }
-    if (!name.trim()) return;
+    if (!name.trim()) { setNameErr(true); return; }
     const id = s.addPlan(name.trim(), type, ym);
     useUI.setState({ sheet: null, openPlan: id, openDay: null, openMonth: type === 'month' ? ym : null });
   };
   return (
     <Sheet title="New plan">
-      {!free && <input className="field" autoFocus placeholder="Plan name, e.g. My PPL" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} />}
+      {!free && <input className="field" autoFocus placeholder="Plan name, e.g. My PPL" value={name} onChange={e => { setName(e.target.value); setNameErr(false); }} onKeyDown={e => { if (e.key === 'Enter') create(); }} style={nameErr ? { borderColor: '#ff9a6a' } : undefined} />}
+      {nameErr && <div className="note" style={{ color: '#ff9a6a', marginTop: -6 }}>Give your plan a name first.</div>}
       <span className="fieldlabel" style={{ marginBottom: -6 }}>HOW SHOULD IT WORK?</span>
       {types.map(([t, label, desc]) => (
         <button key={t} onClick={() => setType(t)} style={{
@@ -236,7 +238,7 @@ function NewPlanSheet() {
         </div>
       )}
       {free && s.activePlanId && <div className="note">Your plans stay saved; you can put one back in use any time.</div>}
-      <button className="btn" disabled={!free && !name.trim()} onClick={create}>{free ? 'Train without a plan' : 'Create plan'}</button>
+      <button className="btn" onClick={create}>{free ? 'Train without a plan' : 'Create plan'}</button>
     </Sheet>
   );
 }
@@ -451,6 +453,14 @@ function GoogleSection() {
 }
 
 /* ---------- Weekly sets goal per muscle group ---------- */
+/** Plain words for gym names, shown under each muscle in Goals. */
+const PLAIN = {
+  Lats: 'sides of your back (pull-ups, rows)', 'Upper back': 'middle of your back', Traps: 'top of your back and neck',
+  'Front delts': 'front of your shoulders', 'Side delts': 'outside of your shoulders', 'Rear delts': 'back of your shoulders',
+  'Upper chest': 'top part of your chest', 'Lower chest': 'main part of your chest', Quads: 'front of your thighs',
+  Hamstrings: 'back of your thighs', Glutes: 'your bum', Calves: 'lower legs', Core: 'abs and lower back', Forearms: 'grip and lower arms'
+};
+
 function MuscleGoalSheet() {
   const s = useData();
   const setOne = (p, n) => s.setSettings({ muscleGoals: { ...(s.muscleGoals || {}), [p]: Math.max(0, Math.min(40, n)) } });
@@ -459,7 +469,7 @@ function MuscleGoalSheet() {
   const base = s.muscleGoal || 10;
   return (
     <Sheet title="Weekly sets goals">
-      <div className="note">Sets per week for each muscle. 10–20 is a common range for building muscle. Set a muscle to OFF if you don't want to track it (front delts, forearms and traps get plenty from presses, pulls and rows; core is off unless you turn it on).</div>
+      <div className="note">How many sets each muscle should get per week. To build muscle most people aim for 10–20; to just stay fit, 6–10 is plenty. Turn a muscle OFF to stop counting it — front shoulders, forearms and traps already get work from presses, pulls and rows.</div>
       <div>
         <span className="fieldlabel">SET ALL MAIN MUSCLES TO</span>
         <div className="flex" style={{ gap: 6 }}>
@@ -475,7 +485,7 @@ function MuscleGoalSheet() {
             const v = goalFor(s, p);
             return (
               <div key={p} className="flex" style={{ gap: 10, padding: '4px 0' }}>
-                <span className="grow" style={{ fontSize: 15, fontWeight: 700, color: v ? '#f2f3f5' : '#6a6b6d' }}>{p}</span>
+                <span className="grow" style={{ fontSize: 15, fontWeight: 700, color: v ? '#f2f3f5' : '#6a6b6d' }}>{p}{PLAIN[p] && <span style={{ display: 'block', fontSize: 11.5, fontWeight: 500, color: '#6a6b6d', marginTop: 1 }}>{PLAIN[p]}</span>}</span>
                 <button style={b} onClick={() => setOne(p, v - 1)} aria-label={`Lower ${p} goal`} disabled={v <= 0}><Minus size={15} /></button>
                 <span className="cond" style={{ width: 44, textAlign: 'center', fontSize: v ? 26 : 16, lineHeight: 1, color: v ? 'var(--lime)' : '#6a6b6d' }}>{v || 'OFF'}</span>
                 <button style={b} onClick={() => setOne(p, v + 1)} aria-label={`Raise ${p} goal`} disabled={v >= 40}><Plus size={15} /></button>
