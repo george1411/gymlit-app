@@ -9,6 +9,8 @@ import { muscleOf, resolveMuscles, muscleList } from '../muscles';
 import NoPlanStart from './NoPlan';
 import { EX_TYPES, TYPE_NAME, typeOf, fieldsOf, fmtSet, lastSets, fmtTime, tidyTime, bodyShare, exercisePicks, canonicalName, setFilled } from '../exTypes';
 
+const monthEmpty = (plan, today) => !(plan.months?.[today.slice(0, 7)] || []).some(d => d.ex?.length);
+
 export default function Workout({ today }) {
   const ui = useUI();
   if (ui.openEx) return <ExerciseDetail name={ui.openEx} from="workout" today={today} />;
@@ -118,9 +120,10 @@ function Today({ today }) {
 
       <div className="card list">
         {rows.length === 0 && !info.free && (
-          <div className="empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-            {s.extraLogs?.[today]?.length ? 'You already logged a Freestyle workout today.' : 'No exercises on this day yet.'}
-            {info.plan && <button className="btn2 solid" onClick={() => useUI.getState().nav({ workoutView: 'plans', openPlan: info.plan.id, openDay: info.index, openMonth: info.plan.type === 'month' ? today.slice(0, 7) : null })}>+ Add exercises</button>}
+          <div className="empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, padding: '22px 18px', lineHeight: 1.45 }}>
+            {s.extraLogs?.[today]?.length ? 'You already logged a Freestyle workout today.' : info.plan?.type === 'month' && monthEmpty(info.plan, today) ? 'Your month is empty. Pick the days you train and add exercises to each one.' : 'No exercises on this day yet.'}
+            {info.plan && <button className="btn2 solid" onClick={() => useUI.getState().nav({ workoutView: 'plans', openPlan: info.plan.id, openDay: info.index, openMonth: info.plan.type === 'month' ? today.slice(0, 7) : null })} style={{ flex: 'none', height: 46, marginTop: 4 }}>{info.plan.type === 'month' ? '+ Add exercises for today' : '+ Add exercises'}</button>}
+            {info.plan?.type === 'month' && <button className="btn2 outline" style={{ flex: 'none', height: 46 }} onClick={() => useUI.getState().nav({ workoutView: 'plans', openPlan: info.plan.id, openMonth: today.slice(0, 7) })}>Plan my month</button>}
           </div>
         )}
         {rows.map(row => row.skipped

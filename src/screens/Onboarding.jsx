@@ -25,7 +25,7 @@ export default function Onboarding() {
   const fileRef = useRef(null);
   const set = p => { setA(x => ({ ...x, ...p })); setErr(''); };
 
-  const steps = ['name', 'body', 'style', ...(a.style === 'own' ? [] : ['kit']), 'extras'];
+  const steps = ['name', 'body', 'style', ...(a.style === 'own' || a.style === 'month' ? [] : ['kit']), 'extras'];
   const id = steps[step];
   const last = step === steps.length - 1;
 
@@ -154,7 +154,7 @@ export default function Onboarding() {
       </div>
 
       <div className="onb-foot">
-        <button className="btn onb-next" onClick={next}>{last ? (a.style === 'own' ? 'FINISH — BUILD MY PLAN' : "LET'S GO") : 'CONTINUE'}</button>
+        <button className="btn onb-next" onClick={next}>{last ? (a.style === 'own' || a.style === 'month' ? 'FINISH — BUILD MY PLAN' : "LET'S GO") : 'CONTINUE'}</button>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { emptyMonth } from './logic';
+import { todayKey } from './dates';
 // Builds a starter plan from the first-run setup answers.
 const ex = (name, sets = '3', reps = '12') => ({ name, sets, reps, kg: '' });
 
@@ -32,6 +34,7 @@ export const STYLES = [
   { id: 'ppl', name: 'Push / Pull / Legs', how: '3 workouts that repeat in order — Push, then Pull, then Legs. Train whenever you can; a missed day never skips one.', tag: 'CYCLE · ANY DAYS' },
   { id: 'ul', name: 'Upper / Lower', how: '4 fixed days a week: upper body Mon & Thu, legs Tue & Fri. The same days every week.', tag: '4 DAYS · MON TUE THU FRI' },
   { id: 'fb', name: 'Full body', how: '3 fixed days a week, whole body each time. Great if you\'re starting out or short on time.', tag: '3 DAYS · MON WED FRI' },
+  { id: 'month', name: 'Month plan', how: 'Pick exact dates on a calendar. Good if your weeks change, like shifts or classes.', tag: 'MONTH · YOUR OWN DATES' },
   { id: 'own', name: 'Freestyle', how: "Build each workout as you go, like a gym notebook. You can make a plan later in Train › Plans.", tag: 'ANY DAY' }
 ];
 
@@ -62,6 +65,10 @@ export function starterPlan(style, kit) {
     const A = [ex(k.squat), ex(k.chest), ex(k.row1), ex(k.press), ex(k.bi1), ex(k.core, '3', '60s')];
     const B = [ex(k.hinge), ex(k.incline), ex(k.vpull), ex(k.lateral), ex(k.tri1), ex(k.calf, '4', '15')];
     return { id, name: 'Full Body', type: 'weekly', days: week({ Monday: A, Wednesday: B, Friday: A.map(e => ({ ...e })) }) };
+  }
+  if (style === 'month') {
+    const ym = todayKey().slice(0, 7);
+    return { id, name: 'My Month', type: 'month', months: { [ym]: emptyMonth(ym) } };
   }
   return null;
 }
