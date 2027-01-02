@@ -278,7 +278,7 @@ input.muscle-edit { color: #f2f3f5; }
 .ask-in button { width: 38px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--lime); color: #0a0b0d; font-weight: 900; font-size: 18px; }
 .ask-in button:disabled { opacity: .35; }
 .streak { white-space: nowrap; }
-@media (max-width: 390px) { .ask-btn { padding: 0; width: 32px; justify-content: center; } .ask-btn span { display: none; } }
+@media (max-width: 390px) { .ask-btn { padding: 0 8px; gap: 4px; font-size: 13px; height: 28px; } }
 
 /* Set rows: last time, faded hints, ✓ per set, play for timed sets */
 .setgrid { display: grid; gap: 7px; align-items: center; margin-top: 12px; }

@@ -141,7 +141,7 @@ export default function Onboarding() {
           </div>
           <span className="fieldlabel" style={{ marginTop: 10 }}>AI PASSCODE (OPTIONAL)</span>
           <div style={{ position: 'relative' }}>
-            <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} value={a.aiKey} onChange={e => set({ aiKey: e.target.value })} placeholder="Same as APP_PASSCODE on Vercel" style={{ paddingRight: 52 }} />
+            <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} value={a.aiKey} onChange={e => set({ aiKey: e.target.value })} placeholder="AI passcode" style={{ paddingRight: 52 }} />
             <button type="button" onClick={() => setShowKey(x => !x)} aria-label={showKey ? 'Hide passcode' : 'Show passcode'}
               style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? 'var(--lime)' : '#969799' }}>
               {showKey ? <EyeOff size={19} /> : <Eye size={19} />}

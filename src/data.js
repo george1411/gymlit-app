@@ -90,6 +90,6 @@ export const monthName = ym => MONTHS[parseInt(ym.slice(5, 7), 10) - 1] + ' ' + 
 export const planMeta = p => p.type === 'month'
   ? (() => { const ks = Object.keys(p.months || {}).sort(); const k = ks[ks.length - 1]; return k ? monthName(k) + ' · ' + p.months[k].filter(d => !d.rest && d.ex.length).length + ' workouts' : 'Month plan'; })()
   : p.type === 'weekly'
-  ? 'Same days every week · ' + p.days.filter(d => !d.rest).length + ' training'
+  ? 'Same days every week · ' + p.days.filter(d => !d.rest).length + ' workouts a week'
   : p.type === 'fixed' ? p.days.length + '-day program'
   : p.days.length + '-workout cycle';

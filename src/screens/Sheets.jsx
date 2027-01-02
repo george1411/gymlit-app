@@ -381,7 +381,7 @@ function SettingsSheet({ today }) {
       <div>
         <span className="fieldlabel">AI PASSCODE</span>
         <div style={{ position: 'relative' }}>
-          <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Same as APP_PASSCODE on Vercel" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} style={{ paddingRight: 52, width: '100%' }} />
+          <input className="field" type={showKey ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="AI passcode" value={s.aiKey} onChange={e => s.setSettings({ aiKey: e.target.value.trim() })} style={{ paddingRight: 52, width: '100%' }} />
           <button type="button" onClick={() => setShowKey(x => !x)} aria-label={showKey ? 'Hide passcode' : 'Show passcode'}
             style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: showKey ? 'var(--lime)' : '#969799' }}>
             {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
@@ -439,7 +439,7 @@ function GoogleSection() {
       <span className="fieldlabel">GOOGLE HEALTH · STEPS</span>
       {connected
         ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: 'var(--lime)' }}>Connected.</b> Steps update by themselves whenever you open the app (and every few minutes while it's open){s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
-        : <div className="note" style={{ marginBottom: 10 }}>Fill in your daily steps automatically from the Google Health app. Needs your AI passcode above and the Google setup on Vercel.</div>}
+        : <div className="note" style={{ marginBottom: 10 }}>Fill in your daily steps automatically from the Google Health app. Needs your AI passcode above.</div>}
       {s.googleError && <div className="err" style={{ marginBottom: 10 }}>{s.googleError}</div>}
       <div className="btnrow">
         {connected && <button className="btn2 solid" disabled={busy} onClick={async () => { setBusy(true); await syncSteps({ force: true }); setBusy(false); }}>{busy ? 'SYNCING…' : 'SYNC NOW'}</button>}
@@ -602,7 +602,24 @@ function FreeAddSheet({ today }) {
 }
 
 /* ---------- Ask GymLit: questions about your own data ---------- */
-const ASK_SUGGEST = ['What gave me my arm sets this week?', 'Is my bench press going up?', 'Did I hit my protein this week?', 'Which muscle am I training least?'];
+/** Suggested questions that fit what this person actually logs. */
+function askSuggest(s) {
+  const logs = Object.values(s.logs || {});
+  const counts = {};
+  logs.forEach(l => Object.entries(l.sets || {}).forEach(([n, a]) => { if (a.some(x => x.done)) counts[n] = (counts[n] || 0) + 1; }));
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const hasFood = Object.keys(s.meals || {}).length > 0;
+  const hasWeight = (s.weights || []).length > 1;
+  const out = [];
+  if (logs.length) out.push('How many workouts did I do this week?');
+  if (top) out.push(`Am I getting better at ${top}?`);
+  if (logs.length) out.push('Which muscle am I training least?');
+  if (hasFood) out.push('Did I hit my protein this week?');
+  if (hasWeight) out.push('How is my weight changing?');
+  if (!logs.length) out.push('What should my first workout be?');
+  if (!hasFood) out.push('How much protein should I eat?');
+  return out.slice(0, 4);
+}
 
 function richLine(text, key) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
@@ -664,7 +681,7 @@ function AskSheet({ today }) {
       </div>
       {!chat.length && (
         <div className="ask-chips">
-          {ASK_SUGGEST.map(t => <button key={t} className="ask-chip" onClick={() => ask(t)}>{t}</button>)}
+          {askSuggest(s).map(t => <button key={t} className="ask-chip" onClick={() => ask(t)}>{t}</button>)}
         </div>
       )}
       <form className="ask-in" onSubmit={e => { e.preventDefault(); ask(q); }}>
@@ -691,7 +708,7 @@ function AiBalanceField() {
       </div>
       <div className="note" style={{ marginTop: 6 }}>
         {c ? <>About <b style={{ color: c.low ? '#ff9a6a' : 'var(--lime)' }}>{fmtUsd(c.left)}</b> left{c.perDay > 0 && isFinite(c.daysLeft) ? <> · lasts ~{c.daysLeft > 365 ? 'a year+' : Math.floor(c.daysLeft) + ' days'} at your pace</> : null}. </> : null}
-        Type the credit shown at console.anthropic.com after you top up. The app estimates what each AI use costs and warns you a few days before it runs out. {c && <button className="linkbtn" style={{ fontSize: 11.5 }} onClick={() => s.setSettings({ aiBalance: null, aiSpent: 0 })}>Stop tracking</button>}
+        Type your AI credit after you top up. The app estimates what each AI use costs and warns you a few days before it runs out. {c && <button className="linkbtn" style={{ fontSize: 11.5 }} onClick={() => s.setSettings({ aiBalance: null, aiSpent: 0 })}>Stop tracking</button>}
       </div>
     </div>
   );

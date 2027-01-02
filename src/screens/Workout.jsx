@@ -261,7 +261,7 @@ function NoPlanCard({ s, locked }) {
         <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>Freestyle</div>
         <div className="small" style={{ marginTop: 3 }}>Build each workout as you go</div>
       </div>
-      <span className={'badge planbadge' + (active ? ' green' : '')}>{active ? 'IN USE' : 'FREE'}</span>
+      <span className={'badge planbadge' + (active ? ' green' : '')}>{active ? 'IN USE' : 'ANY DAY'}</span>
       <span style={{ visibility: active || locked ? 'hidden' : 'visible', display: 'flex' }}><Chev /></span>
     </Card>
   );

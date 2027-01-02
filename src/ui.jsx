@@ -259,7 +259,7 @@ export function AiLowNote({ style }) {
     <div style={{ border: '1px solid rgba(255,154,106,0.45)', background: 'rgba(255,154,106,0.08)', borderRadius: 14, padding: '11px 13px', fontSize: 13, lineHeight: 1.45, ...style }}>
       <b style={{ color: '#ff9a6a' }}>{out ? 'AI credit used up' : 'AI credit almost used up'}</b>
       <div style={{ color: '#c5c6c8', marginTop: 2 }}>
-        {out ? 'Meal logging and Ask may stop working.' : `About ${fmtUsd(c.left)} left${isFinite(c.daysLeft) ? ` — roughly ${Math.max(1, Math.floor(c.daysLeft))} day${Math.floor(c.daysLeft) === 1 ? '' : 's'} at your pace` : ''}.`} Top up at console.anthropic.com, then type the new balance in Settings.
+        {out ? 'Meal logging and Ask may stop working.' : `About ${fmtUsd(c.left)} left${isFinite(c.daysLeft) ? ` — roughly ${Math.max(1, Math.floor(c.daysLeft))} day${Math.floor(c.daysLeft) === 1 ? '' : 's'} at your pace` : ''}.`} After topping up, type the new balance in Settings.
       </div>
     </div>
   );
