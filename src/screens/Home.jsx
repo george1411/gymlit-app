@@ -223,7 +223,9 @@ function TodayCard({ s, today, info, onOpen }) {
       <div className="flex" style={{ gap: 12, marginTop: 14, paddingTop: 14, borderTop: '1px solid #242527' }}>
         <div className="grow" style={{ minWidth: 0 }}>
           {rows.length === 0
-            ? <div style={{ fontSize: 15, fontWeight: 700 }}>No exercises on this day yet</div>
+            ? (s.extraLogs?.[today]?.length
+              ? <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>DONE TODAY</div><div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{s.extraLogs[today][0].name || 'Freestyle'} workout logged</div></>
+              : <div style={{ fontSize: 15, fontWeight: 700 }}>No exercises on this day yet</div>)
             : allDone
               ? <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>ALL DONE</div><div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>Workout complete</div></>
               : <><div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>{current && current.nDone ? `UP NEXT · SET ${current.nDone + 1} OF ${current.need}` : 'UP NEXT'}</div>

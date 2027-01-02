@@ -167,11 +167,25 @@ export function upcoming(s, today, count = 3) {
   return out;
 }
 
+/** Past planned rest days of the plan in use now (last 90 days), so a later plan change doesn't erase them from the streak. */
+export function keptRestDays(s, today) {
+  const plan = activePlan(s);
+  if (!plan || plan.type === 'split') return s.restKept || {};
+  const out = { ...(s.restKept || {}) };
+  for (let i = 0; i <= 90; i++) {            // today too: a rest day you switch away from still counts
+    const k = addDays(today, -i);
+    if (k < (s.activeStart || k)) break;
+    if (!out[k] && dayInfo(s, k, today).kind === 'rest') out[k] = true;
+  }
+  return out;
+}
+
 export function streak(s, today) {
   const plan = activePlan(s);
   const ok = k => {
     if (trainedOn(s, k)) return true;
     if (s.restMarks[k]) return true;
+    if (s.restKept?.[k]) return true;   // a planned rest day under the plan in use back then
     if (plan && plan.type !== 'split') return dayInfo(s, k, today).kind === 'rest';
     return false;
   };

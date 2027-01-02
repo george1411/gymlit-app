@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { get, set, del } from 'idb-keyval';
 import { todayKey, addDays } from './dates';
-import { activePlan, splitIdxUntil, startedToday, planSkip, isCalendarPlan, ymOf, emptyMonth, dayInfo } from './logic';
+import { activePlan, splitIdxUntil, startedToday, planSkip, isCalendarPlan, ymOf, emptyMonth, dayInfo, keptRestDays } from './logic';
 
 // IndexedDB storage — survives app restarts, much roomier than localStorage.
 const idbStorage = {
@@ -40,6 +40,7 @@ export const initialData = () => {
     swap: null,         // today's skip ahead to a later workout (how to undo it) — see planSkip in logic.js
     savedWorkouts: [],
     extraLogs: {}, // date → [{ label, sets }]: finished free workouts left for a plan workout (kept for history, not on the plan day)
+    restKept: {},  // date → true: planned rest days kept for the streak after a plan change
     skips: {},     // date → [exercise names skipped today]
     logs: {},      // { 'YYYY-MM-DD': { plan, label, sets: { [exercise]: [{ w, r, done }] } } }
     meals: {},     // { 'YYYY-MM-DD': [{ id, meal, name, qty, kcal, protein, carbs, fat }] }
@@ -218,7 +219,7 @@ export const useData = create(persist((setS, getS) => ({
   // ---------- plans ----------
   setActivePlan: id => setS(s => {
     const today = todayKey();
-    const out = { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today }, swap: null };
+    const out = { activePlanId: id, activeStart: today, splitAnchor: { index: 0, date: today }, swap: null, restKept: keptRestDays(s, today) };
     // switching to a plan: today becomes that plan's workout, not the free workout you had open
     if (id && s.freeDays?.[today]) {
       const freeDays = { ...s.freeDays }; delete freeDays[today];

@@ -117,7 +117,12 @@ function Today({ today }) {
       )}
 
       <div className="card list">
-        {rows.length === 0 && !info.free && <div className="empty">No exercises on this day — add some in Plans.</div>}
+        {rows.length === 0 && !info.free && (
+          <div className="empty" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+            {s.extraLogs?.[today]?.length ? 'You already logged a Freestyle workout today.' : 'No exercises on this day yet.'}
+            {info.plan && <button className="btn2 solid" onClick={() => useUI.getState().nav({ workoutView: 'plans', openPlan: info.plan.id, openDay: info.index, openMonth: info.plan.type === 'month' ? today.slice(0, 7) : null })}>+ Add exercises</button>}
+          </div>
+        )}
         {rows.map(row => row.skipped
           ? (
             <div key={row.e.name + row.i} className="row" style={{ opacity: 0.55 }}>
@@ -305,7 +310,8 @@ function ExpandedRow({ row, today, meta }) {
     if (box.current && box.current.contains(document.activeElement)) return;
     const cur = useData.getState().logs[today]?.sets[e.name] || [];
     const complete = Array.from({ length: need }, (_, k) => cur[k] || {}).every(x => setFilled(ty, x));
-    if (complete && useUI.getState().expandEx === e.name) useUI.setState({ expandEx: null });
+    const into = document.activeElement?.closest?.('.setgrid');
+    if (complete && !into && useUI.getState().expandEx === e.name) useUI.setState({ expandEx: null });
   }, 250);
   // a set counts as done once all its boxes are filled
   const patch = (k, p) => s.setSet(today, meta, e.name, need, k, { ...p, done: setFilled(ty, { ...sets[k], ...p }) });
@@ -323,7 +329,7 @@ function ExpandedRow({ row, today, meta }) {
   const cols = `26px minmax(52px, 64px) ${F.map(() => 'minmax(0,1fr)').join(' ')}${timeF.length ? ' 40px' : ''}`;
   return (
     <div ref={box} style={{ padding: 14, background: 'rgb(var(--accent-rgb) / 0.06)', borderBottom: '1px solid #202123' }}>
-      <div className="flex" style={{ gap: 12 }}>
+      <div className="flex" style={{ gap: 12 }} onClick={ev => { if (!ev.target.closest('button')) useUI.setState({ expandEx: e.name }); }}>
         <span className="rownum" style={{ color: 'var(--lime)' }}>{String(i + 1).padStart(2, '0')}</span>
         <div className="grow">
           <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', color: 'var(--lime)' }}>{active === -1 ? 'DONE' : `NOW · SET ${active + 1} OF ${need}`}</div>
