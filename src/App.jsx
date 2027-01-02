@@ -47,7 +47,9 @@ export default function App() {
     const onVis = () => { if (document.visibilityState === 'visible') syncSteps(); };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('hashchange', handleGoogleRedirect);
-    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('hashchange', handleGoogleRedirect); };
+    // while the app stays open, refresh steps every 5 minutes too
+    const tick = setInterval(() => { if (document.visibilityState === 'visible') syncSteps(); }, 5 * 60 * 1000);
+    return () => { clearInterval(tick); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('hashchange', handleGoogleRedirect); };
   }, [ready]);
 
   const aiKey = useData(s => s.aiKey);

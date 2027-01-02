@@ -416,7 +416,7 @@ function GoogleSection() {
     <div className="hair" style={{ paddingTop: 14 }}>
       <span className="fieldlabel">GOOGLE HEALTH · STEPS</span>
       {connected
-        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: '#00fc93' }}>Connected.</b> Steps sync when you open the app{s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
+        ? <div className="note" style={{ marginBottom: 10 }}><b style={{ color: '#00fc93' }}>Connected.</b> Steps update by themselves whenever you open the app (and every few minutes while it's open){s.stepsSyncedAt ? ` · last sync ${new Date(s.stepsSyncedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</div>
         : <div className="note" style={{ marginBottom: 10 }}>Fill in your daily steps automatically from the Google Health app. Needs your AI passcode above and the Google setup on Vercel.</div>}
       {s.googleError && <div className="err" style={{ marginBottom: 10 }}>{s.googleError}</div>}
       <div className="btnrow">

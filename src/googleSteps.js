@@ -7,7 +7,7 @@ let inflight = null;
 export function syncSteps({ force = false } = {}) {
   const s = useData.getState();
   if (!s.googleRefresh || !s.aiKey || !navigator.onLine) return Promise.resolve({ ok: false });
-  if (!force && s.stepsSyncedAt && Date.now() - s.stepsSyncedAt < 10 * 60 * 1000) return Promise.resolve({ ok: true, skipped: true });
+  if (!force && s.stepsSyncedAt && Date.now() - s.stepsSyncedAt < 2 * 60 * 1000) return Promise.resolve({ ok: true, skipped: true });
   if (inflight) return inflight;
   const end = todayKey(), start = addDays(end, -13);
   inflight = (async () => {
